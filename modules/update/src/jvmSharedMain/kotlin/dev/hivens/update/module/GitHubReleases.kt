@@ -8,6 +8,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
+import java.time.Duration
+import java.time.Instant
 
 private val log = LoggerFactory.getLogger("dev.hivens.update.module.GitHubReleases")
 
@@ -31,7 +33,9 @@ data class ReleasePolicy(
  * or nightlies read one page of `/releases` and take the highest version on it, not the first: publication order is
  * not version order, and a beta cut after a nightly leads the page while ranking below it. Nightlies are left out of
  * that page unless the person takes them. A release that carries no index for the platform is passed over, so one
- * published before sets existed, or one whose build for this platform comes later, is no update.
+ * published before sets existed, or one whose build for this platform comes later, is no update. One that has been out
+ * for [BUILDS_COME_WITHIN] with a set for other platforms and none for this one is answered as not built here
+ * ([ReleaseLocation.builtHere]), where nothing newer can be taken.
  *
  * What the update says about the release: its notes in the person's language off the `stable` branch, so a note
  * corrected after the release still arrives, else the copy frozen into its manifest, else its engineering notes
@@ -46,25 +50,25 @@ data class ReleasePolicy(
 class GitHubReleases(
     private val text: suspend (url: String) -> String,
     private val repo: String = REPO,
+    private val clock: () -> Instant = Instant::now,
 ) {
     private val api = "https://api.github.com/repos/$repo"
     private val raw = "https://raw.githubusercontent.com/$repo"
 
-    /** The newest release newer than [running] that [policy] takes and that carries a set for [platform], or null. */
+    /**
+     * The newest release newer than [running] that [policy] takes and that carries a set for [platform], else the newest
+     * one that is not built for it, or null.
+     */
     suspend fun locate(running: String, platform: String, policy: ReleasePolicy): ReleaseLocation? {
         val nightlies = policy.nightlies || ReleaseChannel.classify(running) == ReleaseChannel.Nightly
         val listed = policy.prereleases || nightlies
         val page = if (listed) releasesPage() else null
         val index = indexName(platform)
-        val release = if (page != null) {
-            page
-                .filter { it.assets.any { asset -> asset.name == index } }
-                .filter { nightlies || ReleaseChannel.classify(it.version) != ReleaseChannel.Nightly }
-                .maxWithOrNull { a, b -> LauncherVersions.compare(a.version, b.version) }
-        } else {
-            latestRelease().takeIf { latest -> latest.assets.any { it.name == index } }
-        } ?: return null
-        if (LauncherVersions.compare(release.version, running) <= 0) return null
+        val newer = (page?.filter { nightlies || ReleaseChannel.classify(it.version) != ReleaseChannel.Nightly } ?: listOf(latestRelease()))
+            .filter { LauncherVersions.compare(it.version, running) > 0 }
+            .sortedWith { a, b -> LauncherVersions.compare(b.version, a.version) }
+        val release = newer.firstOrNull { it.assets.any { asset -> asset.name == index } }
+            ?: return newer.firstOrNull(::builtForOthers)?.let { ReleaseLocation(it.version, bases = emptyList(), page = pageOf(it), builtHere = false) }
 
         val range = page ?: runCatching { releasesPage() }.getOrElse { e ->
             if (e is CancellationException) throw e
@@ -87,8 +91,16 @@ class GitHubReleases(
                 critical -> UpdateUrgency.Critical
                 else -> UpdateUrgency.Normal
             },
-            page = "https://github.com/$repo/releases/tag/${release.tagName}",
+            page = pageOf(release),
         )
+    }
+
+    private fun pageOf(release: GitHubRelease) = "https://github.com/$repo/releases/tag/${release.tagName}"
+
+    /** Whether [release] carries sets and has been out for long enough that no other is on its way. */
+    private fun builtForOthers(release: GitHubRelease): Boolean {
+        val out = runCatching { Instant.parse(release.publishedAt) }.getOrNull() ?: return false
+        return release.assets.any { it.name.startsWith(INDEX_PREFIX) } && out.plus(BUILDS_COME_WITHIN) < clock()
     }
 
     /** Whether the project's published floor is above [running], read off the small file beside the releases. */
@@ -140,11 +152,15 @@ class GitHubReleases(
         const val REPO = "Kitty-Hivens/Nexira"
         private const val PAGE_SIZE = 20
         private const val MANIFEST = "release-manifest.json"
+        private const val INDEX_PREFIX = "release-index-"
+
+        /** How long after a release a build of it may still be added. */
+        private val BUILDS_COME_WITHIN = Duration.ofDays(2)
 
         private val json = Json { ignoreUnknownKeys = true; isLenient = true; coerceInputValues = true }
 
         /** The name of a release's index for [platform]. Its signature is the same name with `.sig`. */
-        fun indexName(platform: String): String = "release-index-$platform.json"
+        fun indexName(platform: String): String = "$INDEX_PREFIX$platform.json"
 
         /**
          * The body of one `## [version]` section, the header line left out. Matched with the closing bracket, so
@@ -216,6 +232,7 @@ data class GitHubRelease(
     @SerialName("assets") val assets: List<GitHubAsset> = emptyList(),
     @SerialName("prerelease") val prerelease: Boolean = false,
     @SerialName("draft") val draft: Boolean = false,
+    @SerialName("published_at") val publishedAt: String? = null,
 ) {
     /** The version the tag names, without its `v`. */
     val version: String get() = tagName.removePrefix("v")

@@ -1,8 +1,9 @@
 package dev.hivens.packs
 
 import dev.hivens.packs.api.PackInstance
-import dev.hivens.launcher.PackOperation
-import dev.hivens.launcher.update.ReattachPreview
+import dev.hivens.packs.api.PackOperationView
+import dev.hivens.packs.api.ReattachPreview
+import dev.hivens.packs.api.ReattachPreviewView
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -18,16 +19,6 @@ import org.slf4j.LoggerFactory
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
-/** Where the comparison of a detached pack against its source's build stands. */
-sealed interface ReattachPreviewState {
-    data object Comparing : ReattachPreviewState
-
-    /** The comparison is in. Its [ReattachPreview.confirmation] is what a reattach takes. */
-    data class Ready(val preview: ReattachPreview) : ReattachPreviewState
-
-    data class Failed(val message: String) : ReattachPreviewState
-}
-
 /**
  * The latest reattach preview of each pack that asked for one, for the app.
  *
@@ -36,7 +27,7 @@ sealed interface ReattachPreviewState {
  * [ReattachPreview.confirmation] to the reattach. A preview describes the files as
  * they were measured, so when an operation on the pack (an update, a repair, a
  * reattach) starts or ends it is measured again, and shows
- * [ReattachPreviewState.Comparing] for as long as that operation runs. Other
+ * [ReattachPreviewView.Comparing] for as long as that operation runs. Other
  * changes to the files, an edit on the Content tab among them, do not refresh it.
  * It stays until whoever asked forgets it, or until [keepFor] has passed since it
  * answered, and either stops one still being measured and lets go of what it kept
@@ -48,7 +39,7 @@ sealed interface ReattachPreviewState {
  */
 class ReattachPreviews(
     private val measure: suspend (PackInstance) -> ReattachPreview,
-    operations: StateFlow<Map<String, PackOperation>>,
+    operations: StateFlow<Map<String, PackOperationView>>,
     private val scope: CoroutineScope,
     /** Lets go of what a preview kept for its reattach, run once nobody wants the preview. */
     private val discard: suspend (PackInstance) -> Unit = {},
@@ -56,10 +47,10 @@ class ReattachPreviews(
     private val keepFor: Duration = 15.minutes,
 ) {
     private val log = LoggerFactory.getLogger(ReattachPreviews::class.java)
-    private val _previews = MutableStateFlow<Map<String, ReattachPreviewState>>(emptyMap())
+    private val _previews = MutableStateFlow<Map<String, ReattachPreviewView>>(emptyMap())
 
     /** The latest preview per pack id, for each pack whose preview is wanted. */
-    val previews: StateFlow<Map<String, ReattachPreviewState>> = _previews.asStateFlow()
+    val previews: StateFlow<Map<String, ReattachPreviewView>> = _previews.asStateFlow()
 
     private val lock = Any()
     private val asked = HashMap<String, PackInstance>()
@@ -77,7 +68,7 @@ class ReattachPreviews(
             operations.collect { all ->
                 all.forEach { (id, operation) ->
                     val before = seen[id]
-                    if (before == null || before.kind != operation.kind || before.phase::class != operation.phase::class) {
+                    if (before == null || before.kind != operation.kind || before.status::class != operation.status::class) {
                         renew(id, operation.isRunning)
                     }
                 }
@@ -120,7 +111,7 @@ class ReattachPreviews(
             // exactly like a slow comparison.
             log.debug("reattach preview: {} {}", pack.instanceDirName, if (working) "waits for work on the pack" else "measured again after work on the pack")
             if (working) {
-                _previews.update { it + (packId to ReattachPreviewState.Comparing) }
+                _previews.update { it + (packId to ReattachPreviewView.Comparing) }
             } else {
                 startLocked(pack)
             }
@@ -131,11 +122,11 @@ class ReattachPreviews(
         expiries.remove(pack.id)?.cancel()
         val job = scope.launch(start = CoroutineStart.LAZY) {
             val state = try {
-                ReattachPreviewState.Ready(measure(pack))
+                ReattachPreviewView.Ready(measure(pack))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                ReattachPreviewState.Failed(e.message ?: e::class.simpleName.orEmpty())
+                ReattachPreviewView.Failed(e.message ?: e::class.simpleName.orEmpty())
             }
             val self = coroutineContext.job
             // Only the measurement still current for a pack still wanted may answer for it.
@@ -149,7 +140,7 @@ class ReattachPreviews(
             }
         }
         jobs.put(pack.id, job)?.cancel()
-        _previews.update { it + (pack.id to ReattachPreviewState.Comparing) }
+        _previews.update { it + (pack.id to ReattachPreviewView.Comparing) }
         job.start()
     }
 }

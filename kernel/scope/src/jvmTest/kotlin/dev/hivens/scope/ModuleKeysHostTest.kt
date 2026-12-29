@@ -3,6 +3,7 @@ package dev.hivens.scope
 
 import dev.hivens.services.LevelServicesHost
 import dev.hivens.services.LevelServices
+import dev.hivens.services.Offer
 import dev.hivens.services.ServiceContext
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.get
@@ -481,6 +482,43 @@ class ModuleKeysHostTest {
         assertNull(seen["by.api.counter"], "nor of a module it did not name")
         assertNull(app.services.find<Api>(), "a widget, which is no module, sees no module's service")
     }
+
+    @Test
+    fun `a service a module keeps to itself or puts under an API is not seen by one that only depends on it`() {
+        val seen = HashMap<String, Any?>()
+        val sources = SourceRegistry()
+        val services = ContributedServices()
+        fun looking(id: String) = Contribution { keys ->
+            keys.source(SourceKey<String>("test.$id")) { app ->
+                seen["$id.own"] = app.services.find<Counter>()
+                seen["$id.gated"] = app.services.find<Gated>()
+                flowSource(MutableStateFlow(id))
+            }
+        }
+        val provider = Contribution { keys ->
+            keys.service(ScopeLevel.App, Offer.Owner) { Counter() }
+            keys.service(ScopeLevel.App, Offer.Under("test.gate")) { Gated() }
+            looking("provider").declare(keys)
+        }
+        listOf("provider" to provider, "dependent" to looking("dependent"), "gated" to looking("gated")).forEach { (id, contribution) ->
+            assertIs<ModuleKeysResult.Registered>(registerModuleKeys(id, contribution, sources, CommandRegistry(), services))
+        }
+        services.see(
+            dependsOn = { mapOf("dependent" to setOf("provider"), "gated" to setOf("provider", "test.gate")).getOrDefault(it, emptySet()) },
+            providerOf = { null },
+        )
+        val app = LevelScope.app(sources, services.host(hostWith(), Dispatchers.Unconfined), Dispatchers.Unconfined)
+        listOf("provider", "dependent", "gated").forEach { app.current(SourceKey<String>("test.$it")) }
+
+        assertNotNull(seen["provider.own"], "a module sees its own whoever it is offered to")
+        assertNotNull(seen["provider.gated"])
+        assertNull(seen["dependent.own"], "and nobody else does")
+        assertNull(seen["dependent.gated"], "nor what stands under an API it did not declare")
+        assertNull(seen["gated.own"])
+        assertNotNull(seen["gated.gated"], "which one that declared it sees")
+    }
+
+    private class Gated
 
     @Test
     fun `a module cannot declare a service the host offers, and the host cannot offer one a module declared`() {

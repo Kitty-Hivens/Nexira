@@ -39,13 +39,14 @@ internal fun capeUvScale(textureWidth: Int): Float = if (textureWidth >= 64) tex
  * behind the body overlay (z = -2.5), tilted [tiltRad] so the bottom swings
  * away from the legs, and turned 180 degrees so the cape texture's OUTSIDE
  * region (1,1 10x16) lands on the world-outward face -- vanilla renders the
- * cape flipped the same way.
+ * cape flipped the same way. Without a texture the node hangs the same and holds
+ * nothing to rasterize.
  */
-fun buildCapeNode(texture: Texture, tiltRad: Float = CAPE_TILT): Node {
+fun buildCapeNode(texture: Texture?, tiltRad: Float = CAPE_TILT): Node {
     return Node(
         transform = Transform3.translate(0f, 8f, -2.5f) *
             Transform3.rotateX(tiltRad) *
             Transform3.rotateY(PI.toFloat()),
-        meshes = listOf(Mesh(CAPE_BOX.faces(), texture, capeUvScale(texture.width))),
+        meshes = listOfNotNull(texture?.let { Mesh(CAPE_BOX.faces(), it, capeUvScale(it.width)) }),
     )
 }

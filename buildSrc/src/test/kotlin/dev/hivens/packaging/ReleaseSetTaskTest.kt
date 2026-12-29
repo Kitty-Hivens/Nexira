@@ -3,6 +3,7 @@ package dev.hivens.packaging
 import org.gradle.api.GradleException
 import org.gradle.testfixtures.ProjectBuilder
 import java.io.File
+import java.util.jar.JarFile
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -52,10 +53,10 @@ class ReleaseSetTaskTest {
         val (task, out) = task()
         task.layOut()
 
-        assertEquals(
-            listOf("lib/legacy-app-desktop.jar", "lib/kotlin-stdlib-2.3.0.jar", "lib/client-core-jvm.jar", "lib/okio-jvm-3.9.0.jar", "lib/org.other-okio-jvm-3.9.0.jar"),
-            out.resolve("files/classpath").readLines(),
-        )
+        // One entry however many jars there are: Windows refuses a command line that names each by its full path.
+        assertEquals(listOf("lib/classpath.jar"), out.resolve("files/classpath").readLines())
+        val named = JarFile(out.resolve("files/lib/classpath.jar")).use { it.manifest.mainAttributes.getValue("Class-Path") }
+        assertEquals("legacy-app-desktop.jar kotlin-stdlib-2.3.0.jar client-core-jvm.jar okio-jvm-3.9.0.jar org.other-okio-jvm-3.9.0.jar", named)
         assertEquals("another okio", out.resolve("files/lib/org.other-okio-jvm-3.9.0.jar").readText(), "a second jar of one name is kept under its group")
         assertTrue(out.resolve("files/runtime/lib/modules").isFile)
         assertEquals(moduleArgs + "-Xmx512m", out.resolve("files/launch.args").readLines())
@@ -63,7 +64,7 @@ class ReleaseSetTaskTest {
         val layers = out.resolve("layers.json").readText()
         assertTrue(""""runtime": ["runtime"]""" in layers, layers)
         assertTrue(""""libraries": ["lib/kotlin-stdlib-2.3.0.jar", "lib/okio-jvm-3.9.0.jar", "lib/org.other-okio-jvm-3.9.0.jar"]""" in layers, layers)
-        assertTrue(""""app": ["lib/legacy-app-desktop.jar", "lib/client-core-jvm.jar", "classpath", "launch.args"]""" in layers, layers)
+        assertTrue(""""app": ["lib/legacy-app-desktop.jar", "lib/client-core-jvm.jar", "lib/classpath.jar", "classpath", "launch.args"]""" in layers, layers)
     }
 
     @Test

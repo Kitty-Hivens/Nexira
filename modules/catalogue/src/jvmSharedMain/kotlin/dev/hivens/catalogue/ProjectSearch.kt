@@ -1,12 +1,12 @@
 package dev.hivens.catalogue
 
+import dev.hivens.pack.content.ContentKind
+import dev.hivens.pack.content.folderName
 import dev.hivens.catalogue.api.InstallProblem
 import dev.hivens.catalogue.api.ProjectHit
 import dev.hivens.catalogue.api.ProjectKind
 import dev.hivens.catalogue.api.ProjectTypes
 import dev.hivens.catalogue.api.ScrollMark
-import dev.hivens.launcher.content.ContentKind
-import dev.hivens.launcher.content.folderName
 import dev.hivens.launcher.instance.ContentDestination
 import dev.hivens.launcher.instance.ModInstaller
 import kotlinx.coroutines.CancellationException

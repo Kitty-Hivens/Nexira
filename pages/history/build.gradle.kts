@@ -40,6 +40,7 @@ kotlin {
                 api(project(":pages:history-api"))
                 api(project(":pages:pages-api"))
                 api(project(":kernel:widget-api"))
+                implementation(project(":modules:recovery-api"))
             }
         }
 

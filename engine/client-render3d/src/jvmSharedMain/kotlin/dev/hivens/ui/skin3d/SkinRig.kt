@@ -69,20 +69,20 @@ class SkinRig internal constructor(
 
 /**
  * Builds the rig for one skin: [texture] is the decoded skin, [uvScale] its
- * HD multiple (width / 64). Starts at the identity pose.
+ * HD multiple (width / 64). Starts at the identity pose. Without a texture the
+ * nodes stand and turn the same and hold nothing to rasterize.
  */
 fun buildRig(
     model: SkinModel = SkinModel.Classic,
     legacy: Boolean = false,
-    texture: Texture,
+    texture: Texture?,
     uvScale: Float = 1f,
 ): SkinRig {
     val boxes = partBoxes(model, legacy)
     val root = Node()
     val parts = LinkedHashMap<BodyPart, Node>()
     for (part in BodyPart.entries) {
-        val faces = boxes.getValue(part).flatMap { it.faces() }
-        val node = Node(meshes = listOf(Mesh(faces, texture, uvScale)))
+        val node = Node(meshes = listOfNotNull(texture?.let { Mesh(boxes.getValue(part).flatMap(Box::faces), it, uvScale) }))
         root.attach(node)
         parts[part] = node
     }

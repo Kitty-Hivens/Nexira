@@ -22,6 +22,9 @@ interface GameHost {
      * Throws [PackPrepBlocked] when the launch must not go ahead with what exists.
      */
     suspend fun prepare(request: RuntimeRequest, onLog: (String, LauncherLogType) -> Unit): PreparedRuntime
+
+    /** The game an earlier launcher started as [process], or null where it is over or games do not outlive the launcher here. */
+    fun find(process: GameProcess): LaunchHandle? = null
 }
 
 data class RuntimeRequest(
@@ -36,6 +39,15 @@ interface PreparedRuntime {
 
     /** Names the runtime in the log, for a human. */
     val description: String
+
+    /**
+     * The major of the Java the game will run on, which is not the one asked for where the instance has a Java of its own.
+     * Null where it cannot be told.
+     */
+    val javaMajor: Int?
+
+    /** Whether the runtime starts with [args], as the runtime itself answers. False where this host has no way to ask it. */
+    suspend fun accepts(args: List<String>): Boolean = false
 
     /**
      * Starts [launch] with [workDir] as the game directory. Output lines go to

@@ -9,6 +9,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.div
@@ -51,6 +52,62 @@ class SettingsServiceTest {
     }
 
     @Test
+    fun `a file that cannot be read is kept, and only what is chosen since is written`() {
+        val file = workDir / "settings.json"
+        val broken = "{\"audioVolume\": 0.3,, }"
+        Files.writeString(file, broken)
+        val svc = SettingsService(json, file)
+        assertEquals(SettingsData(), svc.getSettings())
+        svc.updateSettings { it.copy(audioQueueIndex = 3) }
+
+        val kept = Files.list(workDir).use { all -> all.filter { "unreadable" in it.fileName.toString() }.toList() }
+        assertEquals(broken, Files.readString(kept.single()))
+        assertEquals("{\"audioQueueIndex\":3}", Files.readString(file), "a default here would read as a choice")
+        assertEquals(3, SettingsService(json, file).getSettings().audioQueueIndex)
+    }
+
+    @Test
+    fun `a field the file lacks is not written as its default, at the next start or after a second broken file`() {
+        val file = workDir / "settings.json"
+        Files.writeString(file, "{")
+        SettingsService(json, file).updateSettings { it.copy(audioQueueIndex = 3) }
+
+        val next = SettingsService(json, file)
+        next.updateSettings { it.copy(locale = "de") }
+        assertEquals(setOf("locale", "audioQueueIndex"), fieldsIn(file))
+
+        Files.writeString(file, "{")
+        next.updateSettings { it.copy(offlinePlayerName = "Steve") }
+        assertEquals(setOf("locale", "audioQueueIndex", "offlinePlayerName"), fieldsIn(file))
+
+        Files.delete(file)
+        SettingsService(json, file).updateSettings { it.copy(closeAfterStart = true) }
+        assertEquals(setOf("closeAfterStart"), fieldsIn(file), "a deleted file is a lost one as well")
+    }
+
+    @Test
+    fun `a field the file holds stays in it as it goes back to its default`() {
+        val file = workDir / "settings.json"
+        val svc = SettingsService(json, file)
+        svc.updateSettings { it.copy(audioVolume = 0.5f) }
+        svc.updateSettings { it.copy(audioVolume = 1f) }
+        assertEquals("{\"audioVolume\":1.0}", Files.readString(file))
+    }
+
+    private fun fieldsIn(file: Path): Set<String> = json.parseToJsonElement(Files.readString(file)).jsonObject.keys
+
+    @Test
+    fun `an edit by hand that cannot be read costs a running launcher nothing`() {
+        val file = workDir / "settings.json"
+        val svc = SettingsService(json, file)
+        svc.updateSettings { it.copy(audioQueueIndex = 3) }
+        Files.writeString(file, "{")
+        svc.updateSettings { it.copy(audioVolume = 0.5f) }
+        val onDisk = json.decodeFromString<SettingsData>(Files.readString(file))
+        assertEquals(3 to 0.5f, onDisk.audioQueueIndex to onDisk.audioVolume)
+    }
+
+    @Test
     fun `getSettings returns defaults on a clean install`() {
         val svc = SettingsService(json, workDir / "settings.json")
         assertEquals(SettingsData(), svc.getSettings())
@@ -87,35 +144,17 @@ class SettingsServiceTest {
     }
 
     @Test
-    fun `unknown enum value coerces to default and preserves other fields`() {
-        // Scenario: launcher A writes settings with a new enum variant
-        // (AmberUpdatePolicy.Gamble, say), and launcher B (older binary, no Gamble
-        // variant) reads the same file. Without coerceInputValues this
-        // crashes reload(), which then silently resets EVERY OTHER
-        // field to defaults -- the user loses the name, the language,
-        // etc. because of one unknown enum string.
+    fun `a value of the wrong kind costs itself and no other field`() {
+        // A null where this build keeps a value, which a build that made the field optional would write. Without
+        // coerceInputValues it fails the whole file, and every other setting goes back to its default.
         val file = workDir / "settings.json"
-        Files.writeString(
-            file,
-            """
-            {
-              "offlinePlayerName": "Steve",
-              "locale": "de",
-              "amberUpdatePolicy": "Gamble"
-            }
-            """.trimIndent(),
-        )
+        Files.writeString(file, """{"offlinePlayerName":"Steve","locale":"de","amberUpdatePolicy":null}""")
 
-        val svc = SettingsService(json, file)
-        val loaded = svc.getSettings()
+        val loaded = SettingsService(json, file).getSettings()
 
-        assertEquals("Steve", loaded.offlinePlayerName, "non-enum fields must survive the coercion")
-        assertEquals("de", loaded.locale, "non-enum fields must survive the coercion")
-        assertEquals(
-            SettingsData().amberUpdatePolicy,
-            loaded.amberUpdatePolicy,
-            "unknown enum value must coerce to the field default",
-        )
+        assertEquals("Steve", loaded.offlinePlayerName)
+        assertEquals("de", loaded.locale)
+        assertEquals(SettingsData().amberUpdatePolicy, loaded.amberUpdatePolicy)
     }
 
     @Test

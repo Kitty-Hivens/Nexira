@@ -108,6 +108,7 @@ internal fun PlaybackScrubber(
                 if (!enabled) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
+                    down.takenFromFinger()
                     pressing = true
                     try {
                         val w = size.width.coerceAtLeast(1).toFloat()

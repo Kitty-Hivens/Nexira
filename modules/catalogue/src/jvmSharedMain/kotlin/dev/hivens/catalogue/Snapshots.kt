@@ -2,8 +2,10 @@ package dev.hivens.catalogue
 
 import dev.hivens.catalogue.api.BrowseSort
 import dev.hivens.catalogue.api.CatalogueCard
+import dev.hivens.catalogue.api.ListedAs
 import dev.hivens.catalogue.api.PackDetails
 import dev.hivens.catalogue.api.ProjectHit
+import dev.hivens.catalogue.api.ProjectRef
 import dev.hivens.catalogue.api.ScrollMark
 import dev.hivens.catalogue.api.SearchFilter
 
@@ -143,5 +145,30 @@ class ProjectSnapshots(private val clock: () -> Long = System::currentTimeMillis
 
         /** Searches kept at once, the least recently looked at going first. */
         private const val MAX_SEARCHES = 24
+    }
+}
+
+/**
+ * What the searches of the app listed, by source and id, so a page opened from a card has its name and its picture on the
+ * first frame. A project and a pack of one source do not share an id, so one map holds both.
+ */
+class Listed {
+    private val byRef = object : LinkedHashMap<ProjectRef, ListedAs>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<ProjectRef, ListedAs>?): Boolean = size > MAX_LISTED
+    }
+
+    @Synchronized
+    fun of(source: String, id: String): ListedAs? = byRef[ProjectRef(source, id)]
+
+    @Synchronized
+    fun projects(source: String, hits: List<ProjectHit>) =
+        hits.forEach { byRef[ProjectRef(source, it.projectId)] = ListedAs(it.title.ifBlank { it.slug }.ifBlank { it.projectId }, it.description, it.iconUrl) }
+
+    @Synchronized
+    fun packs(cards: List<CatalogueCard>) = cards.forEach { byRef[ProjectRef(it.origin, it.id)] = ListedAs(it.title, it.tagline, it.iconUrl) }
+
+    private companion object {
+        /** More than a person scrolls past before opening one of them. */
+        const val MAX_LISTED = 1024
     }
 }

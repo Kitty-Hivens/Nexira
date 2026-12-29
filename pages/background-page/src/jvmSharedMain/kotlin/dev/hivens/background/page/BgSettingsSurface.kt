@@ -8,18 +8,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.hivens.background.api.BackgroundKeys
-import dev.hivens.background.api.BackgroundSettings
-import dev.hivens.history.api.HistoryKeys
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.widget.api.SlotRenderer
-import dev.hivens.scope.rememberScopedAction
-import dev.hivens.scope.rememberScopedCommand
-import dev.hivens.scope.rememberScopedSource
-import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
@@ -32,16 +24,10 @@ private val THEME_PANEL_WIDTH = 320.dp
 
 // The page as the pages draw it, over the wallpaper's own keys. Not removable, which keeps it out of the palette, and
 // with no arrival of its own, since the page that holds it arrives.
-@Widget(id = "screen.background", enter = "none", removable = false, slots = ["controls", "theme", "theme.link", "motion", "effects"])
+@Widget(id = "screen.background", enter = "none", removable = false, slots = ["controls", "theme", "theme.link", "effects"])
 @Composable
 fun BackgroundScreenWidget(instance: WidgetInstance) {
-    val update = rememberScopedCommand(BackgroundKeys.Update)
-    BgSettingsSurface(
-        instance          = instance,
-        currentSettings   = rememberScopedSource(BackgroundKeys.Settings).valueOrNull() ?: BackgroundSettings(),
-        onSettingsChanged = { change -> update?.invoke(change) },
-        onBack            = rememberScopedAction(HistoryKeys.Back) ?: {},
-    )
+    BgSettingsSurface(instance)
 }
 
 /**
@@ -51,26 +37,13 @@ fun BackgroundScreenWidget(instance: WidgetInstance) {
  * island ([AppearanceThemeIsland]: the look providers' controls) at the end.
  *
  * No in-screen title or back button: the top-bar breadcrumb names the screen and drives
- * navigation, as on the other surfaces. There is also no preview -- the app's
- * [dev.hivens.ui.background.CustomBackground] renders behind the whole shell, so the screen
+ * navigation, as on the other surfaces. There is also no preview: the wallpaper is drawn behind the whole shell, so the screen
  * stays transparent apart from the islands and the LIVE UI is the preview: editing a
  * wallpaper knob or the theme updates the real background and interface at full size,
  * with no second video pipeline.
  */
 @Composable
-fun BgSettingsSurface(
-    instance: WidgetInstance,
-    currentSettings: BackgroundSettings,
-    onSettingsChanged: (BackgroundSettings.() -> BackgroundSettings) -> Unit,
-    onBack: () -> Unit,
-) {
-    // The shell's value, not a copy taken on the way in. The screen is not the
-    // only writer: the player's volume and a transcode that finishes after the
-    // screen closed change it too, and a copy put back what they had changed the
-    // next time a toggle here moved. The widgets read the same value as a source.
-    val settings = rememberUpdatedState(currentSettings)
-
-
+fun BgSettingsSurface(instance: WidgetInstance) {
     Row(Modifier.fillMaxSize().padding(16.dp)) {
         NxSurface(SurfaceKind.Panel, Modifier.width(PANEL_WIDTH).fillMaxHeight()) {
             // Scrolls because the slot says so (the bundled layout sets it), not

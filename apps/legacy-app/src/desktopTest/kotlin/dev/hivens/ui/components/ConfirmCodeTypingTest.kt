@@ -1,6 +1,6 @@
 package dev.hivens.ui.components
 
-import dev.hivens.profile.page.ConfirmCodeDialog
+import dev.hivens.accounts.nx.ConfirmCodeDialog
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
@@ -12,7 +12,6 @@ import dev.hivens.ui.TypingScene
 import dev.hivens.ui.i18n.ShippedLanguageProvider
 import dev.hivens.ui.layers.LayerHost
 import dev.hivens.ui.layers.rememberWindowLayers
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.theme.NxThemed
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +24,7 @@ import org.junit.jupiter.api.Tag
 @Tag("integration")
 class ConfirmCodeTypingTest {
 
-    private fun dialog(body: TypingScene.(submitted: List<String>) -> Unit) = onEventThread {
+    private fun dialog(body: TypingScene.(submitted: List<String>) -> Unit) = run {
         val submitted = mutableListOf<String>()
         TypingScene(600, 500) {
             ShippedLanguageProvider("en") {
@@ -127,13 +126,14 @@ class ConfirmCodeTypingTest {
     }
 
     /** The digits the dialog's cells draw, which is the code the dialog holds. */
-    private fun TypingScene.cells(): String =
-        scene.semanticsOwners.flatMap { it.unmergedRootSemanticsNode.withDescendants() }
+    private fun TypingScene.cells(): String = scene.semantics { owners ->
+        owners.flatMap { it.unmergedRootSemanticsNode.withDescendants() }
             .filter { SemanticsProperties.EditableText !in it.config }
             .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
             .map { it.text }
             .filter { it.length == 1 && it[0] in '0'..'9' }
             .joinToString("")
+    }
 
     private fun SemanticsNode.withDescendants(): List<SemanticsNode> = listOf(this) + children.flatMap { it.withDescendants() }
 

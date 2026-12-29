@@ -2,8 +2,7 @@ package dev.hivens.launcher.bootstrap
 
 import dev.hivens.app.files.api.AppFiles
 import dev.hivens.app.information.api.AppInformation
-import dev.hivens.core.diag.ActionRing
-import dev.hivens.launcher.CrashReporter
+import dev.hivens.actions.ActionRing
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.launcher.di.desktop.desktop
 import dev.hivens.launcher.di.launcherGraph
@@ -16,8 +15,8 @@ import kotlin.system.exitProcess
 /**
  * Everything that has to happen before an entrypoint takes over the JVM:
  * the log directory and session tag (the entry point names them first,
- * see [LogDirectory]), a pending move of the data dir, crash-report handler,
- * single-instance lock, the services' start.
+ * see [LogDirectory]), a pending move of the data dir, single-instance lock,
+ * the services' start.
  *
  * The pipeline is split in two so the GUI can show a window BEFORE the
  * heavy boot work runs (the boot-threshold screen):
@@ -65,18 +64,12 @@ object LauncherBootstrap {
     /**
      * Bundle of values the Compose layer needs from pre-Compose setup.
      *
-     * [crashReporter] is exposed for parity with the declared one, which
-     * what comes after the services reads. The shared mutable state between
-     * the two instances is zero, so the parallel construction is functionally
-     * identical.
-     *
      * [graph] is the launcher's services. It is held here and by whoever the
      * entrypoint hands it to, and nowhere global. Closing it is the
      * entrypoint's, at process exit.
      */
     data class Result(
         val paths: PlatformPaths,
-        val crashReporter: CrashReporter,
         val graph: LauncherGraph,
     )
 
@@ -88,7 +81,6 @@ object LauncherBootstrap {
     /** The values from before the services an entry pipeline composes [finishBoot] around. */
     data class Core(
         val paths: PlatformPaths,
-        val crashReporter: CrashReporter,
     )
 
     /**
@@ -134,8 +126,7 @@ object LauncherBootstrap {
 
     /**
      * The potentially-slow, AWT-free middle: pending data-dir move,
-     * post-move re-resolution, data-dir creation, CrashReporter
-     * construction. Safe to run on a background thread behind a live window.
+     * post-move re-resolution, data-dir creation. Safe to run on a background thread behind a live window.
      */
     fun completeCore(
         pre: PreWindow,
@@ -180,13 +171,7 @@ object LauncherBootstrap {
 
         Files.createDirectories(paths.dataDir)
 
-        // Constructed here, before the services, so uncaught-exception handlers
-        // can capture an instance with the resolved PlatformPaths. A declared
-        // one of the same shape serves what comes after; they share no mutable
-        // state so the parallel instances are functionally identical.
-        val crashReporter = CrashReporter(paths)
-
-        return Core(paths, crashReporter)
+        return Core(paths)
     }
 
     /**
@@ -201,8 +186,6 @@ object LauncherBootstrap {
         extra: Declarations.(LauncherGraph) -> Unit,
         onPhase: (Phase) -> Unit = {},
     ): Result {
-        val (paths, crashReporter) = core
-
         onPhase(Phase.Modules)
 
         // The eager services are made here, in the order declared: the settings
@@ -214,6 +197,6 @@ object LauncherBootstrap {
             extra(graph)
         }
 
-        return Result(paths, crashReporter, graph)
+        return Result(core.paths, graph)
     }
 }

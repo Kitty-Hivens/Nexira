@@ -10,6 +10,7 @@ import kotlin.reflect.KClass
  * the contribution is opened with: its code runs on its own module's rights, not on those of the module taking it.
  * The module's id is also the namespace what the contribution declares for a person to read is looked up in.
  *
+ * [moduleName] is what the person knows the module by, a key into its words or the name itself.
  * [services] are the app level's services as [moduleId] sees them, its own settings domains and no other module's.
  * [boot] is that module's boot context before the host is up, and null once it is.
  */
@@ -18,6 +19,7 @@ class TakenContribution<out T : ModuleContribution>(
     val item: T,
     val services: LevelServices = NoServices,
     val boot: BootContext? = null,
+    val moduleName: String = moduleId,
 ) {
     operator fun component1(): String = moduleId
 
@@ -34,7 +36,7 @@ object NoServices : LevelServices {
 /**
  * What the modules brought in contribute of the kinds the module reading it takes
  * ([CompiledModule.contributionKinds]), as it changes: the contributions of every compiled
- * module the document names, then those of every jar switched on, in the order they load.
+ * module, then those of every jar switched on, in the order they load.
  * A jar switched off, loaded again or taken away changes it.
  *
  * A service the host offers every module alike, each its own: a module finds here the kinds
@@ -46,13 +48,13 @@ interface TakenContributions {
     val all: StateFlow<List<TakenContribution<ModuleContribution>>>
 
     /**
-     * What every module compiled into the build carries of these kinds, brought in or
-     * not, for a module that has to keep a jar from taking the place of one of them: a
-     * jar's source declaring the id a compiled-in source carries, say. Empty by default.
+     * What the modules compiled into the build carry of these kinds, for a module that has to
+     * keep a jar from taking the place of one of them: a jar's source declaring the id a
+     * compiled-in source carries, say. Empty by default.
      */
     val compiledIn: List<TakenContribution<ModuleContribution>> get() = emptyList()
 }
 
 /** The contributions of kind [T] among these, in the same order, each with what its module sees. */
 inline fun <reified T : ModuleContribution> List<TakenContribution<ModuleContribution>>.ofKind(): List<TakenContribution<T>> =
-    mapNotNull { taken -> (taken.item as? T)?.let { TakenContribution(taken.moduleId, it, taken.services, taken.boot) } }
+    mapNotNull { taken -> (taken.item as? T)?.let { TakenContribution(taken.moduleId, it, taken.services, taken.boot, taken.moduleName) } }

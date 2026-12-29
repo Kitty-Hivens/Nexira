@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Tag
 
 /**
  * Off-screen render of a pack description through the whole markdown -> HTML ->
- * Compose path, under both styles. ImageComposeScene rasterises with no display,
+ * Compose path, under both styles. TestScene rasterises with no display,
  * so it is isolated from any live session; it guards the renderer from a
  * compose-time crash and dumps a PNG under build/ for a manual look at the
  * typography, which is the part no assertion can judge.
@@ -97,7 +97,7 @@ class MarkdownRenderTest {
     private fun render(name: String) {
         val out = Path.of("build/render", name)
         Files.createDirectories(out.parent)
-        val scene = ImageComposeScene(1100, 1600, density = Density(1f)) {
+        val scene = TestScene(1100, 1600, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 Box(Modifier.fillMaxSize().background(NxColor.page)) {
                     Box(Modifier.verticalScroll(rememberScrollState()).padding(32.dp)) {

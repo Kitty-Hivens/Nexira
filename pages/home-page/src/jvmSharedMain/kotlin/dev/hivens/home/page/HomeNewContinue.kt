@@ -40,7 +40,7 @@ import dev.hivens.ui.nx.PlayLayout
 import dev.hivens.ui.press.clickable
 import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.lastPlayedLabel
-import dev.hivens.pack.ui.kit.rememberPackArt
+import dev.hivens.pack.ui.kit.playtimeLabel
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.Motion
@@ -48,6 +48,7 @@ import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
+import dev.hivens.pack.ui.kit.coverSeed
 import dev.hivens.pack.ui.kit.decorativePair
 import dev.hivens.ui.theme.familyForText
 import dev.hivens.widget.api.rememberProps
@@ -94,8 +95,7 @@ private fun HomeNewContinueBody(instance: WidgetInstance) {
     val s = strings(HomePageModule.ID)
     val quickLaunch = rememberQuickLaunchTarget(s.text("homeQuickButton")) ?: return
     val pack = quickLaunch.target
-    val art = rememberPackArt(pack)
-    val (hueA, hueB) = decorativePair(pack.id)
+    val (hueA, hueB) = decorativePair(coverSeed(pack))
     val openDetail = { show(PackPage.show(pack.id)) }
     val nameHover = remember { MutableInteractionSource() }
     val hovered by nameHover.collectIsHoveredAsState()
@@ -117,8 +117,7 @@ private fun HomeNewContinueBody(instance: WidgetInstance) {
                 horizontalArrangement = Arrangement.spacedBy(if (narrow) 24.dp else 44.dp),
                 verticalArrangement   = Arrangement.spacedBy(12.dp),
             ) {
-                val hours = pack.playtimeSeconds / 3600
-                if (hours > 0) Numeral(s.text("homeFactHours", hours), s.text("homeFactPlaytime"))
+                playtimeLabel(pack.playtimeSeconds)?.let { Numeral(it, s.text("homeFactPlaytime")) }
                 Numeral(lastPlayedLabel(pack.lastPlayedEpochSecond), s.text("homeFactLastSession"))
                 pack.gameVersion?.let { version -> Numeral(version, loaderLabel(pack.loader ?: "vanilla")) }
             }
@@ -140,8 +139,8 @@ private fun HomeNewContinueBody(instance: WidgetInstance) {
             }
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                if (art.iconUrl != null) {
-                    Picture(art.iconUrl, Modifier.size(markHeight).clip(NxShapes.mark)) {
+                if (pack.iconUrl != null) {
+                    Picture(pack.iconUrl, Modifier.size(markHeight).clip(NxShapes.mark)) {
                         Box(Modifier.matchParentSize().pixelArtBackground(pack.id, hueA, hueB))
                     }
                 } else {

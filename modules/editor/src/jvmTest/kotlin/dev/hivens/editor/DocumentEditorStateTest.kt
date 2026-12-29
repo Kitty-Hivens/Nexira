@@ -116,17 +116,17 @@ class DocumentEditorStateTest {
     }
 
     @Test
-    fun `a preset takes the place of the whole interface in one step, and the modules stay`() {
-        val store = DocumentStore({ document.copy(modules = listOf("dev.hivens.themes")) })
+    fun `a preset takes the place of the whole interface in one step`() {
+        val store = DocumentStore({ document })
         store.takeOwn()
         val editor = DocumentEditor(store, scope).also { it.reportEditing(true) }
         val preset = document.edit(root) { it.withoutWidget("clock-1") }
         editor.applyPreset(preset)
         editor.settle()
-        assertEquals(preset.copy(modules = listOf("dev.hivens.themes")), store.document.value)
+        assertEquals(preset, store.document.value)
         editor.undo()
         editor.settle()
-        assertEquals(document.copy(modules = listOf("dev.hivens.themes")), store.document.value, "one undo takes the whole preset back")
+        assertEquals(document, store.document.value, "one undo takes the whole preset back")
     }
 
     @Test

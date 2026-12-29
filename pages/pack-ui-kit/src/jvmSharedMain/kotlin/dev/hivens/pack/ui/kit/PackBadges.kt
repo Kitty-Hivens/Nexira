@@ -1,11 +1,15 @@
 package dev.hivens.pack.ui.kit
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
+import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.strings
 import dev.hivens.pack.versions.page.api.PackVersionsPage
+import dev.hivens.packs.api.BuildsLook
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackUpdateView
+import dev.hivens.packs.api.UpdateDirection
 import dev.hivens.pages.api.PagesKeys
 import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
@@ -34,11 +38,21 @@ fun PendingUpdateBadge(
     val statuses = rememberScopedSource(PackKeys.Updates).valueOrNull() ?: return
     val pending = statuses[packId] as? PackUpdateView.Pending ?: return
     UpdateBadgePill(
-        isRollback = pending.direction == PackUpdateView.Pending.OLDER,
+        isRollback = pending.direction == UpdateDirection.Older,
         onClick    = { show?.invoke(PackVersionsPage.show(packId)) },
         modifier   = modifier,
         tone       = tone,
     )
+}
+
+/** Counts the newer build of [packId] as seen for as long as this is composed, see [PackKeys.LookAtBuilds]. For a page that shows there is one. */
+@Composable
+fun BuildsOnScreen(packId: String) {
+    val look = rememberScopedCommand(PackKeys.LookAtBuilds)
+    DisposableEffect(look, packId) {
+        look?.invoke(BuildsLook(packId, looking = true))
+        onDispose { look?.invoke(BuildsLook(packId, looking = false)) }
+    }
 }
 
 /** Compact pill for a pending build move, the sibling of the launch pill a library card carries in its corner. */
@@ -71,5 +85,19 @@ fun lastPlayedLabel(lastPlayedEpoch: Long): String {
         dur.toDays()    < 1   -> s.text("packCardPlayedHoursAgo", dur.toHours())
         dur.toDays()    < 14  -> s.text("packCardPlayedDaysAgo", dur.toDays())
         else                  -> s.text("packCardPlayedLongAgo")
+    }
+}
+
+/** How long a pack was played, in hours and minutes, and null where it was not. */
+@Composable
+fun playtimeLabel(seconds: Long): String? = strings(PackUiKitModule.ID).playtime(seconds)
+
+internal fun Strings.playtime(seconds: Long): String? {
+    val minutes = seconds / 60
+    return when {
+        minutes <= 0       -> null
+        minutes < 60       -> text("packPlaytimeMinutes", minutes)
+        minutes % 60 == 0L -> text("packPlaytimeHours", minutes / 60)
+        else               -> text("packPlaytimeHoursMinutes", minutes / 60, minutes % 60)
     }
 }

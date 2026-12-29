@@ -1,6 +1,7 @@
 package dev.hivens.files
 
 import java.io.IOException
+import java.nio.file.Files
 import java.nio.file.Path
 
 /**
@@ -40,3 +41,6 @@ fun resolveWithinRoot(root: Path, relative: String, label: String = relative): P
     }
     return resolved
 }
+
+/** Whether [a] and [b] are one file on disk, as two names that differ by case are on Windows and macOS. False where either is not there. */
+fun isSameFile(a: Path, b: Path): Boolean = runCatching { Files.isSameFile(a, b) }.getOrDefault(false)

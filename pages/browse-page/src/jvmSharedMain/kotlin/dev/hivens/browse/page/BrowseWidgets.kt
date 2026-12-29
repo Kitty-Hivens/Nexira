@@ -7,6 +7,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,6 +32,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -46,7 +49,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.hivens.catalogue.api.BROWSE_KINDS
 import dev.hivens.catalogue.api.BrowseSort
-import dev.hivens.catalogue.api.BrowseView
 import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.FilterClear
@@ -60,9 +62,14 @@ import dev.hivens.catalogue.api.SourceIcon
 import dev.hivens.catalogue.api.SourceView
 import dev.hivens.catalogue.api.catalogueTypeOf
 import dev.hivens.catalogue.pack.page.api.CataloguePackPage
+import dev.hivens.history.api.History
+import dev.hivens.history.api.HistoryKeys
 import dev.hivens.i18n.api.Strings
 import dev.hivens.pack.page.api.PackPage
+import dev.hivens.pack.ui.kit.loaderNames
+import dev.hivens.pages.api.HistoryEntry
 import dev.hivens.pages.api.PagesKeys
+import dev.hivens.pages.api.Show
 import dev.hivens.project.page.api.ProjectPage
 import dev.hivens.content.kit.LoaderGlyph
 import dev.hivens.content.kit.hasLoaderGlyph
@@ -244,7 +251,7 @@ fun BrowseResultsWidget(instance: WidgetInstance) {
         }
         if (catalogueTypeOf(kind, browse.sources.firstOrNull { it.id == from }?.packType) == null) {
             val source = browse.sources.firstOrNull { it.id == from }
-            PackBrowse(shown, openPack, shown = browse::shows, sourceName = source?.let { sourceLabel(it) } ?: from, coming = coming)
+            PackBrowse(shown, openPack, shown = browse::shows, sourceName = source?.let { sourcePlace(it) } ?: from, coming = coming)
         } else {
             ProjectResults(results = shown, kind = kind, onOpenProject = openProject, onOpenPack = openPack, coming = coming)
         }
@@ -265,6 +272,8 @@ fun BrowseInstallingWidget(instance: WidgetInstance) {
     val browse = rememberScopedSource(CatalogueKeys.Browse).valueOrNull() ?: return
     val setTarget = rememberScopedCommand(CatalogueKeys.SetTarget)
     val show = rememberScopedCommand(PagesKeys.Show)
+    val history = rememberScopedSource(HistoryKeys.History).valueOrNull()
+    val backTo = rememberScopedCommand(HistoryKeys.BackTo)
     val s = strings(BrowsePageModule.ID)
     val target = browse.target
     AnimatedVisibility(visible = target != null, enter = Motion.reveal.enter, exit = Motion.reveal.exit) {
@@ -277,7 +286,11 @@ fun BrowseInstallingWidget(instance: WidgetInstance) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     NxTooltip(text = s.text("browseBackToPack")) {
-                        NxIconButton(icon = NxIcon.ArrowBack, contentDescription = s.text("browseBackToPack"), onClick = { show?.invoke(PackPage.show(t.packId)) })
+                        NxIconButton(icon = NxIcon.ArrowBack, contentDescription = s.text("browseBackToPack"), onClick = {
+                            val page = PackPage.show(t.packId)
+                            val behind = history?.behind(page)
+                            if (behind != null && backTo != null) backTo(behind) else show?.invoke(page)
+                        })
                     }
                     PackMark(t.packId, t.name, 48.dp)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -317,6 +330,12 @@ fun BrowseInstallingWidget(instance: WidgetInstance) {
     }
 }
 
+/** The nearest entry behind the one shown whose page [page] opens, or null where the history has none. */
+internal fun History.behind(page: Show): HistoryEntry? {
+    val wanted = HistoryEntry(page.screen, page.values).page
+    return entries.dropLast(1).lastOrNull { it.page == wanted }
+}
+
 @Composable
 private fun Fact(icon: IconKey, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -342,8 +361,12 @@ fun BrowseChipsWidget(instance: WidgetInstance) {
     val lockedFields = locked.mapTo(HashSet()) { it.field }
     val chosen = type?.let { browse.chosenFor(it).filterNot { f -> f.field in lockedFields } }.orEmpty()
     val versions = rememberScopedSource(CatalogueKeys.Tags).valueOrNull()?.gameVersions.orEmpty()
-    val chips = chosenChips(chosen, versions, s, kitWords())
+    val loaders = loaderNames()
+    val chips = chosenChips(chosen, versions, s, kitWords(), loaders)
+    val enter = Motion.fade.enter + expandHorizontally(Motion.fade.of())
+    val exit = Motion.fade.exit + shrinkHorizontally(Motion.fade.of())
     AnimatedVisibility(visible = chosen.isNotEmpty() || locked.isNotEmpty(), enter = Motion.reveal.enter, exit = Motion.reveal.exit) {
+        val row = remember { ChipRow() }
         FlowRow(
             Modifier.fillMaxWidth().padding(bottom = 12.dp).animateContentSize(Motion.reveal.of()),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -351,17 +374,21 @@ fun BrowseChipsWidget(instance: WidgetInstance) {
         ) {
             // Counted in chips, the way they read: one folded `1.20.x` is one choice
             // to the reader however many versions it holds.
-            if (chips.size > 1 && type != null) {
-                FilterChip(s.text("browseFiltersClearAll"), leading = NxIcon.FilterAltOff, emphasis = true) { clear?.invoke(FilterClear(type)) }
+            AnimatedVisibility(visible = chips.size > 1, enter = enter, exit = exit) {
+                FilterChip(s.text("browseFiltersClearAll"), leading = NxIcon.FilterAltOff, emphasis = true) { if (type != null) clear?.invoke(FilterClear(type)) }
             }
-            chips.forEach { chip ->
-                FilterChip(chip.label, leading = NxIcon.Close, excluded = chip.excluded) {
-                    if (type != null) chip.filters.forEach { remove?.invoke(FilterPick(type, it)) }
+            row.showing(chips).forEach { shown ->
+                key(shown.id) {
+                    AnimatedVisibility(visibleState = shown.seen, enter = enter, exit = exit) {
+                        FilterChip(shown.chip.label, leading = NxIcon.Close, excluded = shown.chip.excluded) {
+                            if (type != null && shown.seen.targetState) shown.chip.filters.forEach { remove?.invoke(FilterPick(type, it)) }
+                        }
+                    }
                 }
             }
             locked.groupBy { it.field }.forEach { (field, values) ->
                 val text = when (field) {
-                    FilterField.Loader -> values.joinToString(", ") { loaderLabel(it.value) }
+                    FilterField.Loader -> values.joinToString(", ") { loaders[it.value] }
                     else -> values.joinToString(", ") { it.value }
                 }
                 NxTooltip(text = s.text("browseFilterLockedBy", browse.target?.name.orEmpty())) {
@@ -416,6 +443,7 @@ private fun FilterChip(
 @Widget(
     id = "browse.scope",
     displayName = "widget.browse.scope",
+    maxHeight = AS_TALL_AS_IT_IS,
 )
 @Composable
 fun BrowseScopeWidget(instance: WidgetInstance) = NxSurface(SurfaceKind.Card, borderWidthDp = 1f) {

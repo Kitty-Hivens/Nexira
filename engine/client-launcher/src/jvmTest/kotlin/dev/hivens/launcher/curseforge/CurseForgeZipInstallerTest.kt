@@ -10,11 +10,14 @@ class CurseForgeZipInstallerTest {
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
+    /** The loaders a build carries, one of them with a dash in its name. */
+    private val called: (String) -> String? = { name -> name.takeIf { it in setOf("forge", "neoforge", "un-heard") } }
+
     @Test
-    fun `resolveCfLoader maps the primary loader id to a registry id and version`() {
-        assertEquals("forge" to "47.2.0", resolveCfLoader(listOf(CfModLoader("forge-47.2.0", primary = true))))
-        assertEquals("neoforge" to "21.1.1", resolveCfLoader(listOf(CfModLoader("neoforge-21.1.1", primary = true))))
-        assertEquals("fabric" to "0.16.0", resolveCfLoader(listOf(CfModLoader("fabric-0.16.0", primary = true))))
+    fun `resolveCfLoader maps the primary loader id to a loader and version`() {
+        assertEquals("forge" to "47.2.0", resolveCfLoader(listOf(CfModLoader("forge-47.2.0", primary = true)), called))
+        assertEquals("neoforge" to "21.1.1-beta", resolveCfLoader(listOf(CfModLoader("neoforge-21.1.1-beta", primary = true)), called))
+        assertEquals("un-heard" to "0.16.0", resolveCfLoader(listOf(CfModLoader("un-heard-0.16.0", primary = true)), called))
     }
 
     @Test
@@ -23,13 +26,13 @@ class CurseForgeZipInstallerTest {
             CfModLoader("forge-1.0", primary = false),
             CfModLoader("neoforge-21.1.1", primary = true),
         )
-        assertEquals("neoforge" to "21.1.1", resolveCfLoader(loaders))
+        assertEquals("neoforge" to "21.1.1", resolveCfLoader(loaders, called))
     }
 
     @Test
-    fun `resolveCfLoader yields vanilla for empty or unknown loaders`() {
-        assertEquals(null to "", resolveCfLoader(emptyList()))
-        assertEquals(null to "", resolveCfLoader(listOf(CfModLoader("rift-1.0", primary = true))))
+    fun `resolveCfLoader yields vanilla for no loader, and names one nobody brought`() {
+        assertEquals(null to "", resolveCfLoader(emptyList(), called))
+        assertEquals("rift" to "1.0", resolveCfLoader(listOf(CfModLoader("rift-1.0", primary = true)), called), "refused by name, never taken for vanilla")
     }
 
     @Test

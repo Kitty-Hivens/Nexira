@@ -17,6 +17,7 @@ import dev.hivens.look.sound.pixel.Chip.square
 import dev.hivens.look.sound.pixel.Chip.swell
 import dev.hivens.look.sound.pixel.Chip.sweep
 import dev.hivens.look.sound.pixel.Chip.triangle
+import dev.hivens.sound.api.SoundApi as ClipsApi
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleStrings
@@ -27,7 +28,7 @@ import dev.hivens.module.ApiVersion
  * names pixel for sound. It answers the sound axis ([PixelSoundProvider]) and keeps nothing of the person's.
  */
 object SoundPixelModule : CompiledModule {
-    /** What a document names this module by. */
+    /** What a requirement names this module by. */
     const val ID: String = "nexira.look.sound.pixel"
 
     /** The family it answers the sound axis as, which a pack names it by. */
@@ -37,6 +38,9 @@ object SoundPixelModule : CompiledModule {
     override val name: String = "sound.pixel.name"
     override val strings: ModuleStrings = ModuleStrings.resources(SoundPixelModule::class.java, ID)
     override val requires: Map<String, ApiVersion> = mapOf(LookApi.ID to LookApi.VERSION, SoundApi.ID to SoundApi.VERSION)
+
+    // The clips it makes are the sound API's. Without what plays them nothing is heard.
+    override val uses: Map<String, ApiVersion> = mapOf(ClipsApi.ID to ClipsApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(PixelSoundProvider)
 }
 

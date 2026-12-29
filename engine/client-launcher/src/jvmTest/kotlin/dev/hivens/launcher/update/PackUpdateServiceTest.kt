@@ -1,30 +1,48 @@
 package dev.hivens.launcher.update
 
+import dev.hivens.core.smrt.contents
+import dev.hivens.packs.api.toggles
+import dev.hivens.pack.content.Switched
+import dev.hivens.pack.content.ModRoster
+import dev.hivens.pack.apply.ApplyJournal
+import dev.hivens.pack.apply.PendingApply
+import dev.hivens.pack.apply.PackSnapshotService
+import dev.hivens.pack.apply.ApplyGuard
+import dev.hivens.pack.apply.InstanceRemovedException
+import dev.hivens.pack.apply.InstanceChangedException
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.dto.smrt.toBaselineManifest
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackReattacher
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.CachedManifestSnapshot
-import dev.hivens.core.data.OptionalContentRules
-import dev.hivens.packs.api.PackAuthRequirement
+import dev.hivens.packs.api.SignInNeed
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
+import dev.hivens.packs.api.latest
 import dev.hivens.manifest.flatten
 import dev.hivens.launch.InstanceWorkRegistry
-import dev.hivens.core.update.CompatChange
-import dev.hivens.core.update.UpdateCheck
-import dev.hivens.core.update.UpdateDirection
-import dev.hivens.core.update.UpdateOutcome
-import dev.hivens.core.update.VersionChannel
-import dev.hivens.launcher.instance.InstanceSizeService
-import dev.hivens.launcher.instance.PackInstanceService
+import dev.hivens.packs.api.CompatChange
+import dev.hivens.packs.api.ReattachBasis
+import dev.hivens.packs.api.ReattachConfirmation
+import dev.hivens.packs.api.ReattachPreviewStaleException
+import dev.hivens.packs.api.UpdateCheck
+import dev.hivens.packs.api.UpdateDirection
+import dev.hivens.packs.api.UpdateOutcome
+import dev.hivens.catalogue.api.VersionChannel
+import dev.hivens.packs.instance.InstanceSizeService
+import dev.hivens.packs.instance.PackInstanceService
 import dev.hivens.launch.RunningPackSource
+import dev.hivens.clock.SystemClock
+import dev.hivens.launcher.cache.CacheFactory
+import dev.hivens.launcher.cache.SmrtPackCaches
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.launcher.smrt.SmrtSyncService
 import dev.hivens.launcher.sources.EngineSources
-import dev.hivens.launcher.sources.SourcePackWork
-import dev.hivens.launcher.sources.SourceWorks
+import dev.hivens.packs.api.SourcePackWork
+import dev.hivens.packs.sources.SourceWorks
+import dev.hivens.packs.update.ApplyRecovery
 import dev.hivens.test.testTransferEngine
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -51,10 +69,14 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 
@@ -70,7 +92,7 @@ class PackUpdateServiceTest {
     private fun sha1(b: ByteArray) = MessageDigest.getInstance("SHA-1").digest(b).joinToString("") { "%02x".format(it) }
     private fun readText(p: Path) = Files.readString(p)
 
-    private class FakeRepo : IPackRepository {
+    private class FakeRepo : PackRepository {
         /** How many of the next record updates fail, the way a full disk fails the registry write. */
         var failingUpdates = 0
         override suspend fun update(id: String, transform: (PackInstance) -> PackInstance): PackInstance? {
@@ -112,9 +134,9 @@ class PackUpdateServiceTest {
 
     /**
      * Per-test wiring: a mock mirror whose served manifest/summary can be flipped v1 -> v2.
-     * [auth] is the server binding every build declares, as the mirror writes it.
+     * [auth] is the server binding every build declares, as the mirror writes it, and [caches] what is read through.
      */
-    private inner class Harness(auth: String? = null) {
+    private inner class Harness(auth: String? = null, caches: SmrtPackCaches = SmrtPackCaches.passthrough()) {
         val dataDir = tempDir("data")
 
         /** More addresses the mock mirror answers, for a test that needs a build or a file of its own. */
@@ -179,11 +201,11 @@ class PackUpdateServiceTest {
             }
         }
         private val provider = HttpClientProvider { HttpClient(engine) }
-        val client = SmrtPackClient(provider, MIRROR, json)
-        val sync = SmrtSyncService(ModrinthClient(provider, testTransferEngine(provider), json), testTransferEngine(provider))
+        val client = SmrtPackClient(provider, MIRROR, json, caches)
+        val sync = SmrtSyncService(ModrinthClient(provider, testTransferEngine(provider), json), testTransferEngine(provider), { _, _ -> null })
         val snapshots = PackSnapshotService(dataDir, json)
         val journal = ApplyJournal(dataDir, json)
-        val service = PackUpdateService(client, sync, repo, snapshots, journal, dataDir)
+        val service = PackUpdateService(client, sync, repo, snapshots, journal, dataDir, ModRoster())
 
         /** Detach and reattach as the launcher runs them, with this mirror as the only source that takes a pack back. */
         val instances = PackInstanceService(
@@ -221,7 +243,7 @@ class PackUpdateServiceTest {
         fun serveCorruptAmberV2() { manifestBody = amberV2("WRONG-SHA".toByteArray()) }
 
         // v2 where optB flips optional -> required with the SAME bytes/url as v1 (a routine
-        // curation change): no toUpdate entry, so only the final relabel pass can place it.
+        // curation change): no toUpdate entry, so only the final pass over the names can place it.
         private fun v2OptRequired() = manifest(
             V2,
             listOf(
@@ -236,16 +258,16 @@ class PackUpdateServiceTest {
         /** [installV1], bound to its server the way an install of a build that declares one records it. */
         suspend fun installBound(): PackInstance {
             val installed = installV1()
-            val bound = installed.copy(cachedManifest = installed.cachedManifest?.copy(authRequirement = PackAuthRequirement.SmartyCraft("Industrial")))
+            val bound = installed.copy(cachedManifest = installed.cachedManifest?.copy(authRequirement = SignInNeed("smartycraft")))
             repo.put(bound)
             return bound
         }
 
         /** Install v1 with optB toggled off, and record the resulting instance. */
         suspend fun installV1(): PackInstance {
-            val enabled = mapOf("req.jar" to true, "optB.jar" to false, "drop.jar" to true)
+            val enabled = mapOf("mods/req.jar" to true, "mods/optB.jar" to false, "mods/drop.jar" to true)
             val v1 = client.fetchManifest("test")
-            sync.sync(v1, clientDir, enabledState = enabled)
+            sync.sync(v1, clientDir, switches = enabled)
             val instance = PackInstance(
                 id = "i1",
                 packRef = PackReference(EngineSources.Mirror, "test", v1.packVersion),
@@ -253,7 +275,7 @@ class PackUpdateServiceTest {
                 instanceDirName = "inst",
                 createdAtEpoch = 0L,
                 pinnedPackVersion = v1.packVersion,
-                optionalContent = OptionalContentRules.togglesFrom(v1.mods, enabled),
+                optionalContent = v1.contents().toggles(enabled),
                 cachedManifest = CachedManifestSnapshot(
                     v1.minecraft.version, v1.loader.name, v1.loader.version, v1.java.major,
                 ),
@@ -375,6 +397,30 @@ class PackUpdateServiceTest {
         assertEquals(UpdateDirection.Newer, check.direction)
     }
 
+    /** The versions screen went on listing what was read minutes before, short of the build the check beside it offered. */
+    @Test
+    fun `a check that finds a build brings the listing kept from before it up to it`(): Unit = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            val h = Harness(caches = SmrtPackCaches.from(CacheFactory(rootDir = tempDir("cache"), json = json, scope = scope, clock = SystemClock)))
+            val instance = h.installV1()
+            val whole = h.versionsBody
+            h.versionsBody = """{"schema_version":2,"pack_id":"test","latest":"$V1","builds":[
+                {"version_number":"$V1","version_type":"release","date_published":"2026-01-01T00:00:00Z","fingerprint":"aa","mods_count":3,"assets_count":1}
+            ]}"""
+            assertEquals(listOf(V1), h.service.availableBuilds(instance).map { it.versionNumber })
+
+            h.versionsBody = whole
+            h.serveV2()
+            val check = h.service.checkForUpdate(instance, forceRefresh = true)
+
+            assertEquals(UpdateDirection.Newer, (check as UpdateCheck.Available).direction)
+            assertEquals(listOf(V2, V1), h.service.availableBuildsStream(instance).first().map { it.versionNumber })
+        } finally {
+            scope.cancel()
+        }
+    }
+
     @Test
     fun `a build the listing no longer retains is left unranked`() = runTest {
         // Honest over confident: with the target missing from the publish-ordered
@@ -398,9 +444,21 @@ class PackUpdateServiceTest {
         val instance = h.installV1()
         val builds = h.service.availableBuilds(instance)
         assertEquals(listOf(V2, V1), builds.map { it.versionNumber })
-        assertEquals(VersionChannel.Release, builds.first().channel)
+        assertEquals(VersionChannel.Release, VersionChannel.of(builds.first().versionType, builds.first().versionNumber))
         assertEquals(2, builds.first().modsCount)
         assertEquals("bb", builds.first().fingerprint)
+        assertEquals(V2, builds.latest()?.versionNumber)
+    }
+
+    /** What a check offers is the build the bare manifest serves, so the listing has to name the same one. */
+    @Test
+    fun `a listing whose latest was put back names that build as the latest and keeps its order`() = runTest {
+        val h = Harness()
+        val instance = h.installV1()
+        h.versionsBody = h.versionsBody.replace("\"latest\":\"$V2\"", "\"latest\":\"$V1\"")
+        val builds = h.service.availableBuilds(instance)
+        assertEquals(listOf(V2, V1), builds.map { it.versionNumber })
+        assertEquals(V1, builds.latest()?.versionNumber)
     }
 
     @Test
@@ -476,14 +534,39 @@ class PackUpdateServiceTest {
         val snapshot = h.service.listSnapshots(instance).single()
         // The player switches optB on after the update.
         val v2 = h.client.fetchManifest("test")
-        val on = mapOf("req.jar" to true, "optB.jar" to true)
-        h.repo.put(h.repo.get("i1")!!.copy(optionalContent = OptionalContentRules.togglesFrom(v2.mods, on)))
-        h.sync.relabel(h.clientDir, v2.mods, on)
+        val on = mapOf("mods/req.jar" to true, "mods/optB.jar" to true)
+        h.repo.put(h.repo.get("i1")!!.copy(optionalContent = v2.contents().toggles(on)))
+        Switched(h.clientDir).apply(on)
 
         h.service.rollback(instance, snapshot.id)
 
         assertEquals("OPTB-V1", readText(h.clientDir.resolve("mods/optB.jar")), "the restored bytes, under the name the choice gives them")
         assertFalse(Files.exists(h.clientDir.resolve("mods/optB.jar.disabled")))
+    }
+
+    /**
+     * A snapshot of an older launcher holds a resource pack under its off name and options that still select it. Given its
+     * name back alone, the pack came on in the game.
+     */
+    @Test
+    fun `a pack a rollback finds switched off gets its name back and stays out of the game's selection`() = runTest {
+        val h = Harness()
+        val build = "2026.03.03"
+        val bytes = "PACK".toByteArray()
+        h.extra["$MANIFEST_URL/$build"] = manifest(build, emptyList(), listOf(asset("resourcepacks/a.zip", bytes, "$MIRROR/dl/pack"))).toByteArray()
+        val instance = h.installV1().copy(packRef = PackReference(EngineSources.Mirror, "test", build), pinnedPackVersion = build)
+        h.repo.put(instance)
+        Files.createDirectories(h.clientDir.resolve("resourcepacks"))
+        Files.write(h.clientDir.resolve("resourcepacks/a.zip.disabled"), bytes)
+        Files.writeString(h.clientDir.resolve("options.txt"), "resourcePacks:[\"vanilla\",\"file/a.zip\"]\n")
+        val snapshot = h.snapshots.capture(h.clientDir, instance, setOf("resourcepacks/a.zip.disabled", "options.txt"), "old", 1L)
+        Files.delete(h.clientDir.resolve("resourcepacks/a.zip.disabled"))
+
+        h.service.rollback(instance, snapshot.id)
+
+        assertEquals("PACK", readText(h.clientDir.resolve("resourcepacks/a.zip")))
+        assertFalse(Files.exists(h.clientDir.resolve("resourcepacks/a.zip.disabled")))
+        assertEquals("resourcePacks:[\"vanilla\"]\n", readText(h.clientDir.resolve("options.txt")))
     }
 
     @Test
@@ -521,7 +604,7 @@ class PackUpdateServiceTest {
         h.serveV2OptRequired()
         assertTrue(h.service.applyUpdate(instance, null, null) is UpdateOutcome.Applied)
 
-        // Same bytes but now required: the final relabel pass must move it to the active name.
+        // Same bytes but now required: the final pass over the names must move it to the active name.
         assertTrue(Files.exists(h.clientDir.resolve("mods/optB.jar")))
         assertFalse(Files.exists(h.clientDir.resolve("mods/optB.jar.disabled")))
         assertEquals("OPTB-V1", readText(h.clientDir.resolve("mods/optB.jar")))
@@ -572,6 +655,62 @@ class PackUpdateServiceTest {
         assertFalse(Files.exists(h.clientDir.resolve("servers.dat.new")))
         // The rest of the update still landed.
         assertEquals("REQ-V2", readText(h.clientDir.resolve("mods/req.jar")))
+    }
+
+    /** The first build's mods and config on [version], with the game's options as [options] has them where it ships any. */
+    private fun Harness.buildWithOptions(version: String, options: String?): String {
+        val url = "$MIRROR/dl/options-$version"
+        options?.let { extra[url] = it.toByteArray() }
+        return manifest(
+            version,
+            listOf(
+                mod("req.jar", REQ_V1, REQ_V1_URL, required = true, defaultEnabled = true),
+                mod("optB.jar", OPTB_V1, OPTB_V1_URL, required = false, defaultEnabled = true),
+                mod("drop.jar", DROP, DROP_URL, required = true, defaultEnabled = true),
+            ),
+            listOfNotNull(asset("config/x.cfg", CFG, CFG_URL), options?.let { asset("options.txt", it.toByteArray(), url) }),
+        )
+    }
+
+    /** The options on the disk once a pack played with [players] goes from a build that ships [from] to one that ships [to]. */
+    private suspend fun Harness.optionsAfter(from: String?, to: String?, players: String, withBaseline: Boolean = true): String {
+        manifestBody = buildWithOptions(V1, from)
+        val installed = installV1()
+        if (!withBaseline) repo.put(installed.copy(installedManifest = null))
+        Files.writeString(clientDir.resolve("options.txt"), players)
+        manifestBody = buildWithOptions(V2, to)
+        assertTrue(service.applyUpdate(installed, null, null) is UpdateOutcome.Applied)
+        return readText(clientDir.resolve("options.txt"))
+    }
+
+    private val playedOptions = "fov:0.5\nresourcePacks:[\"vanilla\"]\nkey_key.jump:key.keyboard.g\n"
+
+    @Test
+    fun `a build that selects other resource packs has them selected among the player's own options`() = runTest {
+        val h = Harness()
+        val after = h.optionsAfter("fov:0.0\nresourcePacks:[\"file/a.zip\"]\n", "fov:1.0\nresourcePacks:[\"file/b.zip\"]\n", playedOptions)
+
+        assertEquals("fov:0.5\nresourcePacks:[\"file/b.zip\"]\nkey_key.jump:key.keyboard.g\n", after)
+        assertEquals("fov:1.0\nresourcePacks:[\"file/b.zip\"]\n", readText(h.clientDir.resolve("options.txt.new")), "the build's own lies beside it")
+    }
+
+    @Test
+    fun `a build that changes other options leaves the player's file as it is`() = runTest {
+        assertEquals(playedOptions, Harness().optionsAfter("fov:0.0\nresourcePacks:[\"file/a.zip\"]\n", "fov:1.0\nresourcePacks:[\"file/a.zip\"]\n", playedOptions))
+    }
+
+    @Test
+    fun `a build that ships no options any more leaves them, played with or not`() = runTest {
+        val shipped = "fov:0.0\nresourcePacks:[\"file/a.zip\"]\n"
+        for (players in listOf(playedOptions, shipped)) assertEquals(players, Harness().optionsAfter(shipped, null, players))
+    }
+
+    @Test
+    fun `a build that is the first to ship options does not write over the player's`() = runTest {
+        for (withBaseline in listOf(true, false)) {
+            val after = Harness().optionsAfter(null, "fov:1.0\nresourcePacks:[\"file/b.zip\"]\n", playedOptions, withBaseline)
+            assertEquals("fov:0.5\nresourcePacks:[\"file/b.zip\"]\nkey_key.jump:key.keyboard.g\n", after, "with a baseline: $withBaseline")
+        }
     }
 
     @Test
@@ -635,7 +774,7 @@ class PackUpdateServiceTest {
 
         assertEquals(PackReference(EngineSources.Mirror, "test", V1), back.packRef)
         assertNull(back.forkedFrom, "the fork note goes with the fork")
-        assertEquals(PackAuthRequirement.SmartyCraft("Industrial"), back.cachedManifest?.authRequirement, "bound to its server again")
+        assertEquals(SignInNeed("smartycraft"), back.cachedManifest?.authRequirement, "bound to its server again")
         assertEquals(V1, back.pinnedPackVersion)
         assertEquals(h.client.fetchManifest("test").toBaselineManifest(), back.installedManifest)
         assertEquals(back, h.repo.get("i1"), "and that is what the registry holds")

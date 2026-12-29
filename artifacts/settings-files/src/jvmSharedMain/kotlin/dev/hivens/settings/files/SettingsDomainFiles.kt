@@ -41,7 +41,8 @@ private val log = LoggerFactory.getLogger("SettingsDomains")
  * Every change also writes the fields the domain mirrors into the former file, for a build from
  * before the domain existed, and records what it wrote. A start that finds the former file holding
  * something else in those fields knows an older build changed them since, and takes that, laid over
- * what the domain's own file holds, so what the former file never held is kept.
+ * what the domain's own file holds, so what the former file never held is kept. One that finds the fields gone, because the
+ * former file was lost, puts them back.
  *
  * A file stamped with a schema newer than the domain's is read as far as it can be and never
  * written, for that domain alone, and the former file is left alone for it too.
@@ -96,8 +97,8 @@ class SettingsDomainFiles(
     /** The file [domain] is kept in. */
     fun fileOf(domain: SettingsDomain<*>): Path = dir.resolve("${domain.id}.json")
 
-    /** A value as read, whether it may be written, and whether it was taken back from the former file. */
-    private class Loaded<T>(val value: T, val readOnly: Boolean, val retaken: Boolean = false)
+    /** A value as read, whether it may be written, and whether it has to be, since it and the former file say different things. */
+    private class Loaded<T>(val value: T, val readOnly: Boolean, val unsaved: Boolean = false)
 
     private fun <T : Any> read(domain: SettingsDomain<T>): Loaded<T> {
         val file = fileOf(domain)
@@ -118,15 +119,17 @@ class SettingsDomainFiles(
             log.warn("Settings of '{}' at {} hold a value that could not be read ({}), so they are taken from the former settings file or the defaults", domain.id, file, e.toString())
             return Loaded(fallback(), readOnly = newer)
         }
-        if (!newer && changedSince(root[MIRRORED] as? JsonObject, former)) {
+        val mirrored = root[MIRRORED] as? JsonObject
+        if (!newer && changedSince(mirrored, former)) {
             // Laid over the domain's own value, so what the former file never held is kept.
             val taken = former?.let { imported(domain, it, current = value) }
             if (taken != null) {
                 log.info("Settings of '{}' were changed in the former settings file by an older build since they were last written, and are taken from there", domain.id)
-                return Loaded(taken, readOnly = false, retaken = true)
+                return Loaded(taken, readOnly = false, unsaved = true)
             }
         }
-        return Loaded(value, readOnly = newer)
+        val gone = legacy !== LegacySettings.None && mirrored != null && mirrored.keys.any { former?.get(it) == null }
+        return Loaded(value, readOnly = newer, unsaved = gone && !newer)
     }
 
     /** Whether [former] holds, in a field [recorded] names, something else than what was written there. */
@@ -172,9 +175,8 @@ class SettingsDomainFiles(
         override val readOnly: Boolean = loaded.readOnly
 
         init {
-            // Taken back from the former file: written, so the record of what is there is current
-            // and the next start does not take it again.
-            if (loaded.retaken && !readOnly) queueSave()
+            // Written, so the former file and the record of what is there agree, and the next start does nothing of this again.
+            if (loaded.unsaved && !readOnly) queueSave()
         }
 
         private fun queueSave() {

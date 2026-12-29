@@ -20,7 +20,7 @@ In each language folder:
 - `<namespace>.properties` holds words, one `key=text` a line, in UTF-8. The launcher's own words are the namespace `nexira`. A module's are its id, `nexira.packs` say.
 - `language.properties` describes the language, see below. A language the launcher ships needs none.
 
-Your words are laid over the shipped ones key by key, so a file only needs the keys it changes. The keys and the English text of every one of them are in the shipped English table, [`en.properties`](https://github.com/Kitty-Hivens/Nexira/blob/dev/client-i18n/src/jvmSharedMain/resources/i18n/nexira/en.properties). The files are read at startup and again whenever you switch the language.
+Your words are laid over the shipped ones key by key, so a file only needs the keys it changes. The keys and the English text of every one of them are in the shipped English table, [`en.properties`](https://github.com/Kitty-Hivens/Nexira/blob/dev/engine/client-i18n/src/jvmSharedMain/resources/i18n/nexira/en.properties). The files are read at startup and again whenever you switch the language.
 
 ## Adding a language
 

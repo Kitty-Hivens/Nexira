@@ -4,7 +4,7 @@ import dev.hivens.module.ApiVersion
 
 /**
  * The sound axis's API: what a module compiles against to ask the sound of what happens under the person's hand
- * ([Sound], [rememberSound]) and to answer it ([SoundAnswers]) as a provider of that axis.
+ * ([Sound], [rememberSounds]) and to answer it ([SoundAnswers]) as a provider of that axis.
  *
  * A module built against it names [ID] and the version it was built against in its manifest, and the loader refuses
  * it where this launcher carries a version that does not serve that one.
@@ -27,6 +27,8 @@ object SoundApi {
      *
      * 2.0: the axis's module is a module of its own, :look:sound, with the axis's name in its words, and this
      * API is the axis's contract alone.
+     *
+     * 2.1: [Sounds] and [rememberSounds], any role at any pitch, worked out as it is played.
      */
-    val VERSION: ApiVersion = ApiVersion(2, 0)
+    val VERSION: ApiVersion = ApiVersion(2, 1)
 }

@@ -1,11 +1,11 @@
 package dev.hivens.catalogue
 
 import dev.hivens.catalogue.api.CatalogueTags
+import dev.hivens.catalogue.api.ListedAs
 import dev.hivens.catalogue.api.OpenProject
 import dev.hivens.catalogue.api.PackDetails
 import dev.hivens.catalogue.api.PackPageStatus
 import dev.hivens.catalogue.api.PackPageView
-import dev.hivens.catalogue.api.ProjectSource
 import dev.hivens.catalogue.api.gameVersionChips
 import dev.hivens.catalogue.api.packTargetKey
 import kotlinx.coroutines.CoroutineScope
@@ -45,6 +45,8 @@ class PackPageModel(
     scope: CoroutineScope,
     /** Moves when the modules exchange a source for another instance of it, which the page reads again from. */
     private val sourceGeneration: StateFlow<Int> = MutableStateFlow(0),
+    /** What a search listed a pack of a source as. */
+    private val listedAs: (origin: String, packId: String) -> ListedAs? = { _, _ -> null },
 ) {
     private val scope = CoroutineScope(scope.coroutineContext + Dispatchers.Default.limitedParallelism(1))
 
@@ -66,7 +68,7 @@ class PackPageModel(
             loading?.cancel()
             publishing?.cancel()
             val kept = snapshots.details(origin, packId)
-            _view.value = PackPageView(origin, packId, visit, kept?.let { PackPageStatus.Loaded(it) } ?: PackPageStatus.Loading)
+            _view.value = PackPageView(origin, packId, visit, kept?.let { PackPageStatus.Loaded(it) } ?: PackPageStatus.Loading, listedAs(origin, packId))
             true
         }
         open.claim(visit)
@@ -137,7 +139,7 @@ class PackPageModel(
                     details != null -> openPackOf(targetKey, details, lists)
                     // A page that could not be read has no facts to wait for.
                     page.status is PackPageStatus.Failed -> null
-                    else -> OpenProject(targetKey = targetKey, title = page.packId, slug = page.packId, source = ProjectSource.Catalogue, pending = true)
+                    else -> OpenProject(targetKey = targetKey, title = page.listed?.title ?: page.packId, slug = page.packId, source = page.origin, pending = true)
                 },
             )
             details?.let { open.name(targetKey, it.title) }
@@ -152,7 +154,7 @@ internal fun openPackOf(targetKey: String, d: PackDetails, tags: CatalogueTags?)
         targetKey = targetKey,
         title = d.title,
         slug = d.slug ?: d.id,
-        source = ProjectSource.Catalogue,
+        source = d.origin,
         projectType = d.projectType,
         gameVersions = gameVersionChips(d.gameVersions, tags?.gameVersions.orEmpty()),
         loaders = d.loaders,

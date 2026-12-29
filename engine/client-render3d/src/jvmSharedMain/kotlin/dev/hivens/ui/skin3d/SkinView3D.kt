@@ -36,6 +36,7 @@ import dev.hivens.ui.scene3d.Node
 import dev.hivens.ui.scene3d.OrthoCamera
 import dev.hivens.ui.scene3d.Scene3DState
 import dev.hivens.ui.scene3d.Scene3DView
+import dev.hivens.ui.scene3d.takesFingers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -114,24 +115,23 @@ fun SkinView3D(
     kept: Boolean = false,
 ) {
     val legacy = remember(skin) { skin.height <= skin.width / 2 }
-    val model = remember(skin) {
-        val pixels = skin.toPixelMap()
-        guessModel(skin.width, skin.height) { x, y -> (pixels[x, y].alpha * 255f).toInt() }
-    }
-    val texture = remember(skin) { skin.toTexture() }
+    val model = remember(skin) { modelOf(skin) }
+    val program = remember(skin, cape) { figureProgram(skin, cape) }
+    // Only the rasterizer reads texels from here. Read out for every figure, a skin in high definition held the thread
+    // that draws for the length of millions of them, and its copy stayed for as long as the figure did.
+    val texture = remember(skin) { if (program == null) skin.toTexture() else null }
     // UV rects are in 1x texels; an HD skin (64*k) multiplies them by k.
     val rig = remember(skin) { buildRig(model, legacy, texture, uvScale = skin.width / 64f) }
     val scene = remember(rig) { Scene3DState(rig.root) }
 
     // Cape node lifecycle: swap the attached node whenever the cape bitmap
     // changes, through scene.update so the draw picks the change up.
-    val capeTexture = remember(cape) { cape?.toTexture() }
     val attachedCape = remember(rig) { arrayOfNulls<Node>(1) }
-    LaunchedEffect(rig, capeTexture) {
+    LaunchedEffect(rig, cape) {
         scene.update {
             attachedCape[0]?.let { rig.node(BodyPart.Body).detach(it) }
-            attachedCape[0] = capeTexture?.let { tex ->
-                buildCapeNode(tex).also { rig.node(BodyPart.Body).attach(it) }
+            attachedCape[0] = cape?.let { worn ->
+                buildCapeNode(if (program == null) worn.toTexture() else null).also { rig.node(BodyPart.Body).attach(it) }
             }
         }
     }
@@ -187,6 +187,7 @@ fun SkinView3D(
         }
     }
 
+    val held = if (interactive) modifier.takesFingers() else modifier
     val gestureModifier = if (interactive) {
         Modifier.pointerInput(state) {
             detectDragGestures(
@@ -256,7 +257,6 @@ fun SkinView3D(
         rig.apply(state.animator.poseAt(state.timeMs))
     }
 
-    val program = remember(skin, cape) { figureProgram(skin, cape) }
     if (program != null) {
         DisposableEffect(program) { onDispose(program::close) }
         val figure = remember(rig) { Figure(rig, model, legacy, skin.width / 64f) }
@@ -292,7 +292,7 @@ fun SkinView3D(
         }
         DisposableEffect(still) { onDispose { still.value?.picture?.letGo() } }
         Box(
-            modifier.then(if (kept) Modifier.onSizeChanged { room = it } else Modifier).then(zooming).then(gestureModifier).drawBehind {
+            held.then(if (kept) Modifier.onSizeChanged { room = it } else Modifier).then(zooming).then(gestureModifier).drawBehind {
                 val shown = still.value?.takeIf { kept && it.of == standing(IntSize(this.size.width.toInt(), this.size.height.toInt())) }
                 state.pictured = shown != null
                 if (shown != null) {
@@ -313,7 +313,7 @@ fun SkinView3D(
     // other).
     Scene3DView(
         state = scene,
-        modifier = modifier.then(zooming).then(gestureModifier),
+        modifier = held.then(zooming).then(gestureModifier),
         interactive = false,
         prepareFrame = ::pose,
         cameraFor = { w, h -> cameraIn(w.toFloat(), h.toFloat()) },
@@ -343,6 +343,11 @@ private const val WHEEL_STEP = 1.18f
 /** The share of what is left to zoom by that one frame takes, and where the rest is taken at once. */
 private const val GLIDE = 0.22f
 private const val GLIDE_ENDS = 0.004f
+
+/** The model [skin] is drawn for, by [guessModel]. The few texels it asks about are read alone, not the whole picture. */
+internal fun modelOf(skin: ImageBitmap): SkinModel = guessModel(skin.width, skin.height) { x, y ->
+    (skin.toPixelMap(startX = x, startY = y, width = 1, height = 1)[0, 0].alpha * 255f).toInt()
+}
 
 // Straight-ARGB copy for the rasterizer's per-texel sampling. Built via
 // Color.toArgb (so channel order / premultiply match), not the raw PixelMap

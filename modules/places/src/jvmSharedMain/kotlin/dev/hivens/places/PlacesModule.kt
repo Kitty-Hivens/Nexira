@@ -30,7 +30,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * The places module as the application carries it: compiled in, and brought in by a document that names [PlacesApi.ID].
+ * The places module as the application carries it: compiled in.
  * It takes the places the modules contribute, answers which one is open in each composition, and brings the widget that
  * draws the open one.
  */

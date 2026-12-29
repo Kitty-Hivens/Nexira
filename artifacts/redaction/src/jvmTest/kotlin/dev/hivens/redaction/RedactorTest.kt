@@ -128,6 +128,16 @@ class RedactorTest {
     }
 
     @Test
+    fun `a session in one piece loses its token and its uuid, known to the redactor or not`() {
+        val token = "eyJraWQ.payload-of-a-token.sig"
+        val line = "CMD: java Main --username alice --session token:$token:5074c8d34ed2424d91e4cc37f3ba9404 --version 1.6.4"
+        val expected = "CMD: java Main --username alice --session token:<redacted>:<uuid> --version 1.6.4"
+
+        assertEquals(expected, Redactor.redact(line))
+        Redactor.registerSecret(token).use { assertEquals(expected, Redactor.redact(line)) }
+    }
+
+    @Test
     fun `a bare md5 is left alone`() {
         // Sync logs are full of file hashes. Masking them unanchored would
         // trade a leak for unusable sync debugging.
@@ -152,6 +162,30 @@ class RedactorTest {
         assertFalse(redacted.contains(uid), "uid leaked")
         assertFalse(redacted.contains("vRfeed1IvnNZ"), "session leaked")
         assertTrue(redacted.contains("TestPlayer"), "the rest of the body stays readable")
+    }
+
+    @Test
+    fun `a sign-in answer leaks no secret under the names the bridge and OAuth give them`() {
+        val (token, ticket, continuation) = listOf("game-token", "ticket-1", "carry.me")
+        val (access, refresh, device) = listOf("MSA_AT", "M.C5_BAY.0.U.-Cg*!x", "DEV-1")
+        val lines = listOf(
+            """{"playerName":"Steve","token":"$token","ticket":"$ticket"}""",
+            """{"state":"needs-code","continuation" : "$continuation"}""",
+            """{"access_token":"$access","refresh_token":"$refresh","expires_in":3600}""",
+            """{\"device_code\":\"$device\"}""",
+        )
+        val redacted = lines.map(Redactor::redact)
+        for (secret in listOf(token, ticket, continuation, access, refresh, device)) assertTrue(redacted.none { secret in it }, "$secret leaked: $redacted")
+        assertTrue("Steve" in redacted.first(), "the rest of the body stays readable")
+        assertEquals(redacted, redacted.map(Redactor::redact))
+    }
+
+    @Test
+    fun `an object written out leaks no ticket, and prose about tokens is left alone`() {
+        val ticket = "Zm9vYmFyYmF6cXV4Zm9vYmFy"
+        assertFalse(ticket in Redactor.redact("BridgeSession(playerName=Steve, token=$ticket, ticket=$ticket, money=3)"))
+        val text = "token refresh failed: 400 invalid_grant, a continuation of the sign-in is needed"
+        assertEquals(text, Redactor.redact(text))
     }
 
     @Test

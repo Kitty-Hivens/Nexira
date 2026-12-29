@@ -3,6 +3,7 @@ package dev.hivens.ui.layers
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -29,6 +30,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.PointerInputModifierNode
 import androidx.compose.ui.platform.AccessibilityManager
@@ -53,6 +55,7 @@ import androidx.compose.ui.platform.TextToolbar
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.CoroutineScope
@@ -162,7 +165,7 @@ private fun BoxScope.Residents(layers: WindowLayers, owner: OwnerLocals, redirec
     plan.order.forEachIndexed { rank, resident ->
         if (rank == plan.gate) key(InputGateElement) { InputGate() }
         key(resident) {
-            if (resident == plan.modal) resident.onOutsidePress?.let { OutsidePress(it) }
+            if (resident == plan.modal) resident.onOutsidePress?.let { OutsidePress(it, resident.holdsFrame) }
             ResidentFrame(resident, owner, layers, redirect)
         }
     }
@@ -226,7 +229,12 @@ private fun BoxScope.ResidentFrame(
                     LocalHapticFeedback provides owner.haptics,
                     LocalViewConfiguration provides owner.viewConfiguration,
                 ) {
-                    content()
+                    // Composed as the frame is measured, when all that recomposed in it is applied. Composed along with
+                    // the caller of [Layer], the content never got a value that changed in the frame it first came in.
+                    SubcomposeLayout { constraints ->
+                        val drawn = subcompose(Unit) { Box(Modifier.fillMaxSize()) { content() } }.map { it.measure(constraints) }
+                        layout(constraints.maxWidth, constraints.maxHeight) { drawn.forEach { it.place(0, 0) } }
+                    }
                 }
             }
         }
@@ -324,9 +332,15 @@ private fun BoxScope.InputGate() {
     Box(Modifier.matchParentSize().then(InputGateElement))
 }
 
+/**
+ * Asks for [onPress] on a press nothing else took. With [holdsFrame] it says in its semantics that it can be dismissed,
+ * which the window reads as a thing that takes a press: the system asks what is at a point of the bar before it hands the
+ * press over, and otherwise moves the window by it and tells nobody.
+ */
 @Composable
-internal fun BoxScope.OutsidePress(onPress: () -> Unit) {
-    Box(Modifier.matchParentSize().then(OutsidePressElement(onPress)))
+internal fun BoxScope.OutsidePress(onPress: () -> Unit, holdsFrame: Boolean = false) {
+    val frame = if (holdsFrame) Modifier.semantics { dismiss { onPress(); true } } else Modifier
+    Box(Modifier.matchParentSize().then(frame).then(OutsidePressElement(onPress)))
 }
 
 /**

@@ -7,6 +7,8 @@ import coil3.PlatformContext
 import coil3.annotation.ExperimentalCoilApi
 import coil3.disk.DiskCache
 import coil3.disk.directory
+import coil3.intercept.Interceptor
+import coil3.memory.MemoryCache
 import coil3.network.CacheStrategy
 import coil3.network.ConnectivityChecker
 import coil3.network.DeDupeConcurrentRequestStrategy
@@ -16,16 +18,29 @@ import coil3.network.cachecontrol.CacheControlCacheStrategy
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.ErrorResult
 import coil3.request.ImageRequest
+import coil3.request.ImageResult
 import coil3.request.NullRequestDataException
 import coil3.request.Options
 import coil3.size.Precision
 import coil3.getExtra
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import okhttp3.Call
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /** The most the picture cache keeps on disk before it evicts the least recently used. */
 private const val DISK_CACHE_BYTES = 256L * 1024 * 1024
+
+/** The decoded pictures nothing draws that are kept once no picture is asked for: the icons of the packs fit it many times over. */
+private const val RESTING_BYTES = 24L * 1024 * 1024
 
 /**
  * The loader every picture off the network goes through.
@@ -49,6 +64,8 @@ private const val DISK_CACHE_BYTES = 256L * 1024 * 1024
  *
  * Two requests for one address at the same time download it once, since a picture fetched
  * ahead of being drawn can be drawn before it lands.
+ *
+ * Decoded pictures are let go once none was asked for in [restAfter], see [RestingMemory].
  */
 @OptIn(ExperimentalCoilApi::class)
 fun pictureLoader(
@@ -56,8 +73,10 @@ fun pictureLoader(
     directory: Path,
     calls: Call.Factory,
     rechecks: PictureRechecks,
+    restAfter: Duration = 30.seconds,
     decoders: ComponentRegistry.Builder.() -> Unit = {},
 ): ImageLoader {
+    val resting = RestingMemory(restAfter)
     val loader = ImageLoader.Builder(context)
         .precision(Precision.INEXACT)
         .diskCache {
@@ -68,6 +87,7 @@ fun pictureLoader(
         }
         .eventListener(PictureFailures())
         .components {
+            add(resting)
             val oneDownload = DeDupeConcurrentRequestStrategy()
             add(
                 OkHttpNetworkFetcherFactory(
@@ -81,7 +101,37 @@ fun pictureLoader(
         }
         .build()
     rechecks.loader = loader
+    resting.memory = loader.memoryCache
     return loader
+}
+
+/**
+ * Lets decoded pictures go, the least recently drawn first, once none was asked for in [after].
+ *
+ * The library keeps a quarter of the most the heap may grow to, a gigabyte and more on most machines, and what it keeps
+ * lies outside the heap, so the covers of a catalogue left long ago were never let go. A picture still on screen is held
+ * by what draws it and is found again through that.
+ */
+private class RestingMemory(after: Duration) : Interceptor {
+    @Volatile
+    var memory: MemoryCache? = null
+
+    private val asked = MutableSharedFlow<Unit>(replay = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    init {
+        // The loader is the process's, and so is this.
+        CoroutineScope(Dispatchers.Default).launch {
+            asked.collectLatest {
+                delay(after)
+                memory?.trimToSize(RESTING_BYTES)
+            }
+        }
+    }
+
+    override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
+        val _ = asked.tryEmit(Unit)
+        return chain.proceed()
+    }
 }
 
 /**

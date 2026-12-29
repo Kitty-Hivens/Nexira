@@ -1,14 +1,10 @@
 import dev.hivens.android.launcherApi
+import dev.hivens.media.skinemaNatives
 import dev.hivens.notices.thirdPartyNotices
 import dev.hivens.packaging.PackagingExtension
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
-import java.io.File
-import java.util.zip.CRC32
-import java.util.zip.ZipEntry
-import java.util.zip.ZipFile
-import java.util.zip.ZipOutputStream
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -32,41 +28,6 @@ group = "hivens"
 // Repositories live in settings.gradle.kts (dependencyResolutionManagement
 // with FAIL_ON_PROJECT_REPOS). Adding a `repositories { ... }` block here
 // is a build-time error by design -- changes go in one place only.
-
-/**
- * Whether the host links musl rather than glibc, which decides half of the
- * skinema-natives classifier below.
- *
- * The mappings of the running process, not the filesystem: a host can carry
- * both C libraries (Alpine with gcompat, a glibc JVM unpacked onto a musl
- * system), and what matters is the one the JVM that dlopens these libraries
- * actually uses. A glibc marker settles it outright, because under gcompat a
- * glibc process maps musl's loader too (gcompat's ld-linux shim is itself a
- * musl program), so a musl marker on its own would misread exactly the host
- * that motivates reading the mappings.
- *
- * Read directly rather than through providers.fileContents: /proc/self/maps
- * reports a length of zero, which is not the shape a file-contents provider is
- * built to read. The answer is a property of the machine, so a configuration
- * cache entry reused on that machine still holds. ISO-8859-1 because one
- * non-UTF-8 byte in a mapped file name would otherwise fail the decode of the
- * whole file and silently answer glibc.
- */
-fun hostIsMusl(): Boolean {
-    val maps = runCatching { File("/proc/self/maps").readText(Charsets.ISO_8859_1) }.getOrNull() ?: return false
-    var musl = false
-    for (line in maps.lineSequence()) {
-        // The path is the sixth field and runs to the end of the line: the kernel
-        // pads to the column with spaces, does not escape spaces inside the path,
-        // and appends " (deleted)" once the file is unlinked.
-        val path = line.split(' ', limit = 6).getOrNull(5)?.trimStart()?.removeSuffix(" (deleted)")
-        if (path.isNullOrEmpty() || path.startsWith('[')) continue
-        val name = path.substringAfterLast('/')
-        if (name.startsWith("libgcompat.") || name.startsWith("libc.so.6") || name.startsWith("ld-linux-")) return false
-        if (name.startsWith("ld-musl-") || name.startsWith("libc.musl-")) musl = true
-    }
-    return musl
-}
 
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin
@@ -143,233 +104,154 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
-                // The clipboard is a contract a provider answers, so the shared code names the contract and never SDL.
+                // What the host calls itself: contracts it reads or answers, libraries, and what is still to be taken out of it.
+                implementation(project(":kernel:widget-api"))
                 api(project(":host:clipboard-api"))
-                // Who this application is: the contract every part reads it through, and the module that
-                // answers it, which this assembly brings and lists among the modules it is made of.
-                implementation(project(":modules:app-information-api"))
-                implementation(project(":modules:app-information"))
-                implementation(project(":artifacts:transfers"))
+                implementation(project(":artifacts:action-ring"))
+                implementation(project(":artifacts:files"))
                 implementation(project(":artifacts:http"))
                 implementation(project(":artifacts:pictures"))
-                implementation(project(":artifacts:files"))
                 implementation(project(":artifacts:read-only-stores"))
                 implementation(project(":artifacts:settings-files"))
-                implementation(project(":artifacts:clock"))
-                implementation(project(":artifacts:redaction"))
-                implementation(project(":engine:launch"))
-                implementation(project(":artifacts:machine"))
-                implementation(project(":engine:client-playback"))
+                implementation(project(":artifacts:declared-modules"))
+                implementation(project(":artifacts:transfers"))
+                // Who a person can sign in with, each a module found on the class path. Nothing here names one.
+                runtimeOnly(project(":modules:accounts-smartycraft"))
+                runtimeOnly(project(":modules:accounts-microsoft"))
                 implementation(project(":engine:client-core"))
-                implementation(project(":engine:client-auth"))
+                implementation(project(":engine:client-i18n"))
                 implementation(project(":engine:client-launcher"))
-                implementation(project(":kernel:widget-api"))
-                implementation(project(":pages:pages-api"))
-                implementation(project(":pages:history-api"))
-                // The history module, compiled in and brought in by a document that names it.
-                implementation(project(":pages:history"))
-                // The pages module, the same way: the pages host and the screens it shows.
-                implementation(project(":pages:pages"))
-                // The editor module, the same way: the resident that arranges a composition.
-                implementation(project(":modules:editor"))
-                // The launcher's own update, the same way: its API for the widgets that draw it.
-                implementation(project(":modules:update-api"))
-                implementation(project(":modules:update"))
-                implementation(project(":modules:update-sets"))
-                // The boot screen, the same way: the API the boot reads it through, and the launcher's own.
-                implementation(project(":modules:boot-api"))
-                implementation(project(":modules:boot-screen"))
-                // Recovery, the same way: the API the launcher reads the surface through, and its own surface.
-                implementation(project(":modules:recovery-api"))
-                implementation(project(":modules:recovery"))
-                // The system's API, which the host answers in part, and the machine's facts as a module.
-                implementation(project(":modules:system-api"))
-                implementation(project(":modules:system-info"))
-                // The console's API, which the host answers, and the running games as a module over the packs.
-                implementation(project(":modules:console-api"))
-                implementation(project(":modules:console"))
-                implementation(project(":modules:sessions-api"))
-                // The console view, its window's widget and what a pack's page shows its game's output in.
-                implementation(project(":pages:console-page"))
-                // The notices drawn with the kit: the stack over the window and the history.
-                implementation(project(":modules:notices-nx"))
-                // The music players and the small control, over the player the host answers.
-                implementation(project(":modules:players"))
-                // The news feed for a rail, over the news the host answers.
-                implementation(project(":modules:news-feed"))
-                // The media module, which plays a video in place and over the window.
-                implementation(project(":modules:media"))
-                // The screens' page APIs, which the launcher's screens module answers while the pages live here.
-                implementation(project(":pages:home-page-api"))
-                implementation(project(":pages:library-page-api"))
-                implementation(project(":pages:browse-page-api"))
-                implementation(project(":pages:profile-page-api"))
-                // The player's profile with the sign-in form and its dialogs, which answers its page API. The host's launch code prompt draws its code dialog.
-                implementation(project(":pages:profile-page"))
-                implementation(project(":engine:client-auth-smartycraft"))
-                implementation(project(":modules:smartycraft-api"))
-                implementation(project(":modules:wardrobe-api"))
-                implementation(project(":modules:wardrobe"))
-                implementation(project(":pages:wardrobe-page-api"))
-                // The wardrobe of skins with the skins themselves, which answers its page API and shows the profile the player's skin.
-                implementation(project(":pages:wardrobe-page"))
-                implementation(project(":pages:settings-page-api"))
-                // The launcher's settings with their sections, which answers its page API.
-                implementation(project(":pages:settings-page"))
-                implementation(project(":pages:theme-picker-page-api"))
-                // The theme picker's page, the frame its screen is drawn in, which answers its page API.
-                implementation(project(":pages:theme-picker-page"))
-                // The parts the pages of packs share, which the home widgets and the catalogue draw with too.
-                implementation(project(":pages:pack-ui-kit"))
-                // The home page with the widgets it is made of, which answers its page API.
-                implementation(project(":pages:home-page"))
-                // The library of the player's packs, which answers its page API.
-                implementation(project(":pages:library-page"))
-                // The builds of a pack, which answer their page API.
-                implementation(project(":pages:pack-versions-page"))
-                // A pack's page, which answers its page API. The launcher draws it in its screen, with the window's video and selection.
-                implementation(project(":pages:pack-page"))
-                // The rich text a description is written in, which the catalogue draws its pages' bodies with.
-                implementation(project(":ui:markup-compose"))
-                // The parts the pages of content share: a loader's mark, an age, a gallery, a picture loaded ahead.
-                implementation(project(":pages:content-kit"))
-                // The parts the catalogue's pages share, and the blocks the right rail describes a project with.
-                implementation(project(":pages:catalogue-kit"))
-                // The catalogue's browse, which answers its page API.
-                implementation(project(":pages:browse-page"))
-                // A catalogue pack's page, which answers its page API. The launcher draws it in its screen, with the window's video.
-                implementation(project(":pages:catalogue-pack-page"))
-                // A project's page, which answers its page API.
-                implementation(project(":pages:project-page"))
-                // One build of a project as a page, which answers its page API.
-                implementation(project(":pages:project-build-page"))
-                implementation(project(":pages:about-page-api"))
-                // The page about the launcher, its frame and the cards that read only public keys, which answers its page API.
-                implementation(project(":pages:about-page"))
-                // What the launcher ships from others and the licenses' texts, which the about page shows.
-                implementation(project(":modules:app-notices"))
-                implementation(project(":pages:background-page-api"))
-                // The appearance page, its islands and the wallpaper's controls, which answers its page API.
-                implementation(project(":pages:background-page"))
-                implementation(project(":pages:pack-page-api"))
-                implementation(project(":pages:pack-versions-page-api"))
-                implementation(project(":pages:catalogue-pack-page-api"))
-                implementation(project(":pages:project-page-api"))
-                implementation(project(":pages:project-build-page-api"))
-                implementation(project(":modules:sessions"))
-                // The containers a document lays its widgets out with.
-                implementation(project(":modules:layout-containers"))
-                // The decor a person places, the particle field.
-                implementation(project(":modules:decor"))
-                // What the document binds the person's keys, buttons and the system's back to.
-                implementation(project(":modules:input-bindings"))
-                // The running games' strip a title bar carries.
-                implementation(project(":modules:sessions-strip"))
-                // The network's and the news' APIs, which the host answers.
-                implementation(project(":modules:net-api"))
-                implementation(project(":modules:news-api"))
-                // The wallpaper's API, which the host answers.
+                implementation(project(":engine:launch"))
+                implementation(project(":ui:nx-ui"))
+                implementation(project(":ui:ui-layers"))
+                implementation(project(":look:manager-api"))
+                // The accounts, found on the class path like every module, and what the host opens for them to keep secrets in.
+                runtimeOnly(project(":modules:accounts"))
+                implementation(libs.libvault.core)
+                implementation(project(":modules:accounts-api"))
+                implementation(project(":modules:accounts-nx"))
+                implementation(project(":modules:activity-api"))
+                implementation(project(":modules:app-information-api"))
                 implementation(project(":modules:background-api"))
+                implementation(project(":modules:catalogue-api"))
+                implementation(project(":modules:console-api"))
+                implementation(project(":modules:i18n-api"))
+                implementation(project(":modules:notices-api"))
+                implementation(project(":modules:packs-api"))
+                implementation(project(":modules:rails"))
+                implementation(project(":modules:recovery-api"))
+                implementation(project(":modules:system-api"))
+                implementation(project(":modules:update-api"))
+                implementation(project(":modules:wardrobe"))
+                implementation(project(":modules:window-input-api"))
+                implementation(project(":pages:about-page"))
+                implementation(project(":pages:catalogue-kit"))
+                implementation(project(":pages:pack-ui-kit"))
+                implementation(project(":pages:pages-api"))
+
+                // The modules this build is made of, on every platform. The host names none of them: each names itself on the class
+                // path, see CompiledModules, and what it needs of others comes with it.
+                runtimeOnly(project(":look:colour"))
+                runtimeOnly(project(":look:colour-nx"))
+                runtimeOnly(project(":look:colour-nx-controls"))
+                runtimeOnly(project(":look:cursor"))
+                runtimeOnly(project(":look:cursor-nx"))
+                runtimeOnly(project(":look:cursor-system"))
+                runtimeOnly(project(":look:feedback"))
+                runtimeOnly(project(":look:feedback-nx"))
+                runtimeOnly(project(":look:icon"))
+                runtimeOnly(project(":look:icon-google-rounded"))
+                runtimeOnly(project(":look:manager"))
+                runtimeOnly(project(":look:motion"))
+                runtimeOnly(project(":look:motion-nx"))
+                runtimeOnly(project(":look:packs"))
+                runtimeOnly(project(":look:shape"))
+                runtimeOnly(project(":look:shape-nx"))
+                runtimeOnly(project(":look:shape-rounded"))
+                runtimeOnly(project(":look:sound"))
+                runtimeOnly(project(":look:sound-nx"))
+                runtimeOnly(project(":look:sound-pixel"))
+                runtimeOnly(project(":look:stroke"))
+                runtimeOnly(project(":look:stroke-nx"))
+                runtimeOnly(project(":look:surface"))
+                runtimeOnly(project(":look:surface-nx"))
+                runtimeOnly(project(":look:timing"))
+                runtimeOnly(project(":look:timing-nx"))
+                runtimeOnly(project(":look:type"))
+                runtimeOnly(project(":look:type-nx"))
+                runtimeOnly(project(":loaders:cleanroom"))
+                runtimeOnly(project(":loaders:fabric"))
+                runtimeOnly(project(":loaders:forge"))
+                runtimeOnly(project(":loaders:liteloader"))
+                runtimeOnly(project(":loaders:lwjgl3ify"))
+                runtimeOnly(project(":modules:activity"))
+                runtimeOnly(project(":modules:activity-nx"))
+                runtimeOnly(project(":modules:app-information"))
+                runtimeOnly(project(":modules:app-notices"))
+                runtimeOnly(project(":modules:backgrounds"))
+                runtimeOnly(project(":modules:boot-screen"))
+                runtimeOnly(project(":modules:catalogue"))
+                runtimeOnly(project(":modules:console"))
+                runtimeOnly(project(":modules:decor"))
+                runtimeOnly(project(":modules:diagnostics"))
+                runtimeOnly(project(":modules:i18n"))
+                runtimeOnly(project(":modules:input-bindings"))
+                runtimeOnly(project(":modules:layout-containers"))
+                runtimeOnly(project(":modules:media"))
+                runtimeOnly(project(":modules:music"))
+                runtimeOnly(project(":modules:news"))
+                runtimeOnly(project(":modules:news-curated"))
+                runtimeOnly(project(":modules:news-feed"))
+                runtimeOnly(project(":modules:news-minecraft"))
+                runtimeOnly(project(":modules:news-packs"))
+                runtimeOnly(project(":modules:news-syndication"))
+                runtimeOnly(project(":modules:notices"))
+                runtimeOnly(project(":modules:notices-nx"))
+                runtimeOnly(project(":modules:pack-store-xodus"))
+                runtimeOnly(project(":modules:packs"))
+                runtimeOnly(project(":modules:packs-place"))
+                runtimeOnly(project(":modules:places"))
+                runtimeOnly(project(":modules:player"))
+                runtimeOnly(project(":modules:players"))
+                runtimeOnly(project(":modules:recovery"))
+                runtimeOnly(project(":modules:sessions"))
+                runtimeOnly(project(":modules:sessions-strip"))
+                runtimeOnly(project(":modules:sky"))
+                runtimeOnly(project(":modules:sound"))
+                runtimeOnly(project(":modules:source-mirror"))
+                runtimeOnly(project(":modules:source-modrinth"))
+                runtimeOnly(project(":modules:system-info"))
+                runtimeOnly(project(":modules:title-bar"))
+                runtimeOnly(project(":modules:update"))
+                runtimeOnly(project(":modules:video-fetch"))
+                runtimeOnly(project(":modules:worlds"))
+                runtimeOnly(project(":modules:worlds-nx"))
+                runtimeOnly(project(":pages:background-page"))
+                runtimeOnly(project(":pages:browse-page"))
+                runtimeOnly(project(":pages:catalogue-pack-page"))
+                runtimeOnly(project(":pages:console-page"))
+                runtimeOnly(project(":pages:content-kit"))
+                runtimeOnly(project(":pages:history"))
+                runtimeOnly(project(":pages:home-page"))
+                runtimeOnly(project(":pages:library-page"))
+                runtimeOnly(project(":pages:pack-page"))
+                runtimeOnly(project(":pages:pack-page-card"))
+                runtimeOnly(project(":pages:pack-versions-page"))
+                runtimeOnly(project(":pages:pages"))
+                runtimeOnly(project(":pages:profile-page"))
+                runtimeOnly(project(":pages:project-build-page"))
+                runtimeOnly(project(":pages:project-page"))
+                runtimeOnly(project(":pages:settings-page"))
+                runtimeOnly(project(":pages:theme-picker-page"))
+                runtimeOnly(project(":pages:trail"))
+                runtimeOnly(project(":pages:wardrobe-page"))
+
                 // Reached by reflection, never named in code, and on the class path only when the build asks for
                 // it: kotlinx-coroutines-debug instruments every coroutine in the process. See StallProbe.
                 if (providers.gradleProperty("coroutineProbe").isPresent) {
                     implementation(libs.kotlinx.coroutines.debug)
                 }
-                // The backgrounds that take the modules' background sources.
-                implementation(project(":modules:backgrounds"))
-                // The new interface: the places a navigation leads to and the sky that leads to them.
-                implementation(project(":modules:places"))
-                implementation(project(":modules:sky"))
-                implementation(project(":modules:packs-place"))
-                // The notices' and the activity's APIs, which the host answers.
-                implementation(project(":modules:notices-api"))
-                implementation(project(":modules:activity-api"))
-                // The packs module: its API is what the built-in widgets read, and the
-                // module itself is compiled in and handed to the host as a CompiledModule.
-                implementation(project(":modules:packs-api"))
-                implementation(project(":modules:packs"))
-                // The accounts module, the same way: its API for the built-in widgets, the
-                // module compiled in.
-                implementation(project(":modules:accounts-api"))
-                implementation(project(":modules:accounts"))
-                // The catalogue module, the same way.
-                implementation(project(":modules:catalogue-api"))
-                implementation(project(":modules:catalogue"))
-                // The catalogue's two sources, compiled in. Nothing compiles against them:
-                // the catalogue takes their contributions.
-                implementation(project(":modules:source-mirror"))
-                implementation(project(":modules:source-modrinth"))
-                // The mod loaders, compiled in the same way: the launch takes their contributions.
-                implementation(project(":loaders:forge"))
-                implementation(project(":loaders:fabric"))
-                implementation(project(":loaders:cleanroom"))
-                implementation(project(":loaders:lwjgl3ify"))
-                implementation(project(":loaders:liteloader"))
-                // The language module and the themes module, the same way: their APIs for the
-                // shell and the built-in widgets, the modules compiled in. The window the
-                // launcher boots in asks them for its words and its theme before the host is up,
-                // through what every module compiled in may answer then, and the host names
-                // nothing of either but their CompiledModule.
-                implementation(project(":modules:i18n-api"))
-                implementation(project(":modules:i18n"))
-                implementation(project(":look:colour-nx-api"))
-                implementation(project(":look:colour-nx"))
-                // The look manager, the same way: its API for the one key the shell reads the
-                // look through, the module compiled in.
-                implementation(project(":look:manager-api"))
-                implementation(project(":look:manager"))
-                // The axes of the look and the packs that ship, compiled in for the manager to
-                // take whether a document names them or not. The shell compiles against none of
-                // them beyond listing their CompiledModule.
-                implementation(project(":look:colour-api"))
-                implementation(project(":look:colour"))
-                implementation(project(":look:motion-api"))
-                implementation(project(":look:motion"))
-                implementation(project(":look:shape-api"))
-                implementation(project(":look:shape"))
-                implementation(project(":look:stroke-api"))
-                implementation(project(":look:stroke"))
-                implementation(project(":look:surface-api"))
-                implementation(project(":look:surface"))
-                implementation(project(":look:timing-api"))
-                implementation(project(":look:timing"))
-                implementation(project(":look:feedback-api"))
-                implementation(project(":look:feedback"))
-                implementation(project(":look:type-api"))
-                implementation(project(":look:type"))
-                implementation(project(":look:icon-api"))
-                implementation(project(":look:icon"))
-                implementation(project(":look:cursor-api"))
-                implementation(project(":look:cursor"))
-                implementation(project(":look:packs"))
-                // The nx motion, shape, stroke, surface, timing, feedback and type providers, compiled in like the
-                // colour one.
-                implementation(project(":look:motion-nx"))
-                implementation(project(":look:shape-nx"))
-                implementation(project(":look:stroke-nx"))
-                implementation(project(":look:surface-nx"))
-                implementation(project(":look:timing-nx"))
-                implementation(project(":look:feedback-nx"))
-                implementation(project(":look:type-nx"))
-                // The Google icon provider, compiled in the same way.
-                implementation(project(":look:icon-google-rounded"))
-                implementation(project(":look:cursor-system"))
-                implementation(project(":look:cursor-nx"))
-                // The sound axis, and its pixel provider for a look that names it. The default pack names none.
-                implementation(project(":look:sound-api"))
-                implementation(project(":look:sound"))
-                implementation(project(":look:sound-pixel"))
-                // The nx providers' controls, compiled in like the providers: the shell names
-                // nothing of them beyond their CompiledModule, and draws their widgets by kind.
-                implementation(project(":look:colour-nx-controls"))
-                implementation(project(":look:motion-nx-controls"))
-                implementation(project(":ui:nx-ui"))
-                implementation(project(":ui:ui-layers"))
-                implementation(project(":engine:client-i18n"))
-                implementation(project(":engine:client-render3d"))
 
-                implementation(libs.filekit.core)
-                implementation(libs.filekit.dialogs.compose)
                 implementation(libs.ktor.client.core)
                 // Material You colour science -- wallpaper-seeded palette engine.
                 implementation(libs.material.color.utilities)
@@ -379,38 +261,56 @@ kotlin {
         getByName("androidMain") {
             dependencies {
                 implementation(libs.androidx.activity.compose)
-                implementation(libs.skinema.compose)
+                runtimeOnly(project(":modules:backgrounds-skinema"))
+                runtimeOnly(project(":modules:video-skinema"))
+                runtimeOnly(project(":modules:backgrounds-tilt"))
+                // The raster codec on a phone, found by the raster contract on the class path.
+                runtimeOnly(project(":modules:playback-media3"))
+                runtimeOnly(project(":host:audio-android"))
+                runtimeOnly(project(":modules:raster-android"))
+                // What opens an address and what holds the clipboard on a phone, found by their contracts.
+                runtimeOnly(project(":host:opener-android"))
+                runtimeOnly(project(":host:clipboard-android"))
+                // The phone's own picker of files.
+                runtimeOnly(project(":modules:file-picker-android"))
             }
-            // A SmartyCraft-bound pack joins through the authlib-redirect agent on a phone too, see the agent block below
-            resources.srcDir(layout.buildDirectory.dir("generated/authlibAgent"))
         }
 
         val desktopMain = getByName("desktopMain") {
             dependencies {
                 implementation(compose.desktop.currentOs)
 
+                // Arranging the interface wants a pointer and a wide window, so a phone has no editor.
+                runtimeOnly(project(":modules:editor"))
                 implementation(project(":engine:client-tray"))
                 implementation(project(":modules:app-instance"))
                 implementation(project(":host:client-window"))
+                implementation(project(":artifacts:machine"))
+                implementation(project(":modules:update-sets"))
+                implementation(project(":modules:boot-api"))
+                implementation(project(":modules:diagnostics"))
 
                 // The host, named the way an assembly names it: every provider this launcher wants, and nothing
                 // naming it back. The launcher draws through its own window on every desktop now, so the toolkit's
                 // windows, its event thread and the XWayland path under them are gone.
                 implementation(project(":host:app-windows"))
-                implementation(project(":host:platform-sdl"))
-                implementation(project(":host:window-sdl"))
-                implementation(project(":host:draw-target-gl"))
-                implementation(project(":host:draw-target-software"))
+                runtimeOnly(project(":host:platform-sdl"))
+                runtimeOnly(project(":host:window-sdl"))
+                implementation(project(":host:draw-target-api"))
+                runtimeOnly(project(":host:draw-target-gl"))
+                runtimeOnly(project(":host:draw-target-software"))
                 implementation(project(":host:toolkit-compose"))
-                implementation(project(":host:text-input-sdl"))
+                runtimeOnly(project(":host:text-input-sdl"))
                 // What is held down as the launcher starts, for the gesture that boots into recovery.
                 implementation(project(":host:input-api"))
-                implementation(project(":host:input-sdl"))
-                implementation(project(":host:file-dialog-sdl"))
-                implementation(project(":host:cursor-sdl"))
-                implementation(project(":host:clipboard-sdl"))
+                runtimeOnly(project(":host:input-sdl"))
+                // Where a person picks files, over whatever draws the dialogs.
+                runtimeOnly(project(":modules:file-picker"))
+                runtimeOnly(project(":host:file-dialog-sdl"))
+                runtimeOnly(project(":host:cursor-sdl"))
+                runtimeOnly(project(":host:clipboard-sdl"))
                 implementation(project(":host:opener-api"))
-                implementation(project(":host:opener-sdl"))
+                runtimeOnly(project(":host:opener-sdl"))
 
                 // SVG for pack descriptions, which are full of shields.io badges. The contract and the
                 // renderer that answers it: the launcher names neither a renderer nor a drawing library here,
@@ -422,32 +322,38 @@ kotlin {
                 // here, so moving images go through skinema below.
                 implementation(project(":modules:vector-api"))
                 runtimeOnly(project(":modules:vector-resvg"))
+                // Raster pictures read and written without java.desktop: the window icon here, a mod's icon in the
+                // content scan. The contract, and Skia answering it.
+                implementation(project(":modules:raster-api"))
+                runtimeOnly(project(":modules:raster-skia"))
                 // The launcher asks the local network nothing, see the library.
                 runtimeOnly(project(":artifacts:no-local-network"))
-                implementation(libs.kotlinx.coroutines.swing)
+                // Dispatchers.Main on the platform's thread, where kotlinx-coroutines-swing made it the AWT event thread.
+                runtimeOnly(project(":host:main-dispatcher"))
                 implementation(libs.logback.classic)
                 // libtray now enters transitively via :client-tray; only
                 // libnotify (SystemNotifier) is consumed directly here.
                 implementation(libs.libnotify)
-                // The media session the desktop sees: media keys, and the panel widget
-                // that shows what is playing. D-Bus only, so it neither opens a device
-                // nor argues with skinema over one. Ships no natives: it binds the
-                // libdbus already on the machine, and says so and stands down where
-                // there is none.
-                implementation(libs.libsound.core)
-                implementation(libs.libsound.session)
+                // What plays, on the desktop: the engine, a video wallpaper as a player, and the desktop's media controls.
+                runtimeOnly(project(":modules:playback-skinema"))
+                runtimeOnly(project(":modules:video-fetch-ytdlp"))
+                runtimeOnly(project(":modules:backgrounds-skinema"))
+                runtimeOnly(project(":modules:video-skinema"))
+                runtimeOnly(project(":modules:video-quick"))
+                runtimeOnly(project(":modules:media-session"))
                 // Where decoded sound leaves, as a contract the host reads like any
                 // other module's and a provider the assembly names. The host owns
                 // neither: it used to declare both, which is why a module could not
                 // reach the output and video fell back to a JavaSound line.
-                implementation(project(":host:audio-api"))
-                implementation(project(":host:audio-libsound"))
+                runtimeOnly(project(":host:audio-libsound"))
+                implementation(project(":host:audio-skinema"))
                 // Where the files are, and the desktop's answer to it.
                 implementation(project(":modules:app-files-api"))
-                implementation(project(":modules:app-files"))
-                // Video / animated-image backgrounds (dev.hivens.ui.background): FFmpeg via
-                // Panama. skinema-compose brings -core + -skiko; the decode natives are
-                // per-platform classifier jars, unpacked to a per-user cache on first use.
+                runtimeOnly(project(":modules:app-files"))
+                // What only a desktop's JVM says of the memory it takes.
+                runtimeOnly(project(":artifacts:process-memory-hotspot"))
+                // What skinema decodes with, for every module that plays through it: FFmpeg via
+                // Panama. The decode natives are per-platform classifier jars, unpacked to a per-user cache on first use.
                 // Each distributable is packaged on its own-OS runner (jpackage and
                 // packageReleaseUberJarForCurrentOS are host-only), so ship ONLY the host
                 // classifier -- bundling every classifier put ~35 MB of other-platform natives
@@ -455,54 +361,21 @@ kotlin {
                 // libraries). providers.systemProperty keeps the read config-cache-correct.
                 //
                 // The `decode` tier, not `core`: GPU decode (HwAccel.AUTO, what a 4K wallpaper
-                // rides on) and the h264_vaapi encoder BackgroundOptimizer transcodes with are
+                // rides on) and the h264_vaapi encoder a wallpaper is made smaller with are
                 // both absent from core, and `full` adds only the GPL software encoders. One
                 // tier per platform on the classpath: the natives resource tree is keyed by
                 // platform alone, so two tiers of one platform is undefined.
-                implementation(libs.skinema.compose)
-                implementation(libs.skinema.skiko)
-                val hostOs = providers.systemProperty("os.name").get().lowercase()
-                val hostArch = providers.systemProperty("os.arch").get().lowercase()
-                val hostArm64 = hostArch == "aarch64" || hostArch == "arm64"
-                // Null where there is no bundle to ship, which from 0.10.0 is the Intel mac:
-                // macos-x64 is no longer built or published, because it cross-compiled on an
-                // arm mac and an arm JVM cannot load x86_64 dylibs, so it was the one bundle
-                // nobody could load to check it. Such a host takes the route of any machine
-                // with no bundle on the classpath, which is the system's own FFmpeg through
-                // the loader's last fallback, and Homebrew on Intel installs into
-                // /usr/local/lib where dyld already looks. Naming the classifier anyway
-                // would fail resolution rather than fall back.
-                val skinemaNativeClassifier: String? = when {
-                    // Linux splits by C library as well as by architecture, so the key is the
-                    // one skinema's own loader computes (dev.hivens.skinema.libav
-                    // .nativesPlatform) rather than os.name + os.arch. Handing a musl host the
-                    // glibc bundle is not a load error: the loader looks for a linux-musl tree,
-                    // finds none, and falls through to the system libraries as though no natives
-                    // had been shipped at all.
-                    hostOs.contains("linux")   -> {
-                        val libc = if (hostIsMusl()) "linux-musl" else "linux"
-                        if (hostArm64) "decode-$libc-arm64" else "decode-$libc-x64"
-                    }
-                    hostOs.contains("windows") -> if (hostArm64) "decode-windows-arm64" else "decode-windows-x64"
-                    hostOs.contains("mac") || hostOs.contains("darwin") ->
-                        if (hostArm64) "decode-macos-arm64" else null
-                    else -> error("skinema-natives: no decode classifier for host OS '$hostOs' (arch '$hostArch')")
-                }
-                if (skinemaNativeClassifier != null) {
-                    runtimeOnly("dev.hivens:skinema-natives:${libs.versions.skinemaNatives.get()}:$skinemaNativeClassifier")
-                }
+                skinemaNatives(providers, libs.versions.skinemaNatives.get())?.let { runtimeOnly(it) }
             }
         }
 
-        // The agent jars ship as OPAQUE resources under /runtime/, NOT compile
-        // dependencies: an agent jar carries its own Premain-Class manifest and must
+        // The profiler agent ships as an OPAQUE resource under /runtime/, NOT a compile
+        // dependency: an agent jar carries its own Premain-Class manifest and must
         // stay a self-contained jar, not be merged into the app classpath.
-        // AgentExtractor reads /runtime/profiler-agent.jar (heap sampling) and
-        // /runtime/authlib-agent.jar
-        // (SC-bound auth redirect) at runtime. The bundle* tasks (below) fill these
-        // generated dirs; every *ProcessResources task depends on them.
+        // AgentExtractor reads /runtime/profiler-agent.jar (heap sampling) at runtime.
+        // The bundleProfilerAgent task (below) fills this generated dir, and every
+        // *ProcessResources task depends on it.
         desktopMain.resources.srcDir(layout.buildDirectory.dir("generated/profilerAgent"))
-        desktopMain.resources.srcDir(layout.buildDirectory.dir("generated/authlibAgent"))
 
         // First UI-side test source set. Compose-MP auto-creates the
         // task `desktopTest`; explicit source-set wiring lets the
@@ -510,9 +383,120 @@ kotlin {
         // in fakes from sibling modules.
         getByName("desktopTest") {
             dependencies {
-                implementation(project(":engine:client-auth-offline"))
+                // The tests stand for the whole assembly, so they name the parts it is made of.
+                implementation(project(":host:audio-api"))
+                implementation(project(":host:clipboard-sdl"))
+                implementation(project(":host:cursor-sdl"))
+                implementation(project(":host:file-dialog-sdl"))
+                implementation(project(":host:platform-sdl"))
+                implementation(project(":host:text-input-sdl"))
+                implementation(project(":host:window-sdl"))
+                implementation(project(":look:colour"))
+                implementation(project(":look:colour-api"))
+                implementation(project(":look:colour-nx"))
+                implementation(project(":look:colour-nx-api"))
+                implementation(project(":look:colour-nx-controls"))
+                implementation(project(":look:cursor"))
+                implementation(project(":look:cursor-api"))
+                implementation(project(":look:cursor-nx"))
+                implementation(project(":look:cursor-system"))
+                implementation(project(":look:feedback"))
+                implementation(project(":look:feedback-api"))
+                implementation(project(":look:feedback-nx"))
+                implementation(project(":look:icon"))
+                implementation(project(":look:icon-api"))
+                implementation(project(":look:icon-google-rounded"))
+                implementation(project(":look:manager"))
+                implementation(project(":look:motion"))
+                implementation(project(":look:motion-api"))
+                implementation(project(":look:motion-nx"))
+                implementation(project(":look:packs"))
+                implementation(project(":look:shape"))
+                implementation(project(":look:shape-api"))
+                implementation(project(":look:shape-nx"))
+                implementation(project(":look:shape-rounded"))
+                implementation(project(":look:sound"))
+                implementation(project(":look:sound-api"))
+                implementation(project(":look:sound-nx"))
+                implementation(project(":look:sound-pixel"))
+                implementation(project(":look:stroke"))
+                implementation(project(":look:stroke-api"))
+                implementation(project(":look:stroke-nx"))
+                implementation(project(":look:surface"))
+                implementation(project(":look:surface-api"))
+                implementation(project(":look:surface-nx"))
+                implementation(project(":look:timing"))
+                implementation(project(":look:timing-api"))
+                implementation(project(":look:timing-nx"))
+                implementation(project(":look:type"))
+                implementation(project(":look:type-api"))
+                implementation(project(":look:type-nx"))
+                implementation(project(":modules:editor"))
+                implementation(project(":modules:media-api"))
+                implementation(project(":modules:accounts"))
+                implementation(project(":modules:app-notices"))
+                implementation(project(":modules:backgrounds"))
+                implementation(project(":modules:boot-screen"))
+                implementation(project(":modules:catalogue"))
+                implementation(project(":modules:console"))
+                implementation(project(":modules:decor"))
+                implementation(project(":modules:file-picker"))
+                implementation(project(":modules:i18n"))
+                implementation(project(":modules:media-session"))
+                implementation(project(":modules:news"))
+                implementation(project(":modules:news-curated"))
+                implementation(project(":modules:notices"))
+                implementation(project(":modules:notices-nx"))
+                implementation(project(":modules:packs"))
+                implementation(project(":modules:places"))
+                implementation(project(":modules:player-api"))
+                implementation(project(":modules:recovery"))
+                implementation(project(":modules:sessions-api"))
+                implementation(project(":modules:smartycraft-api"))
+                implementation(project(":modules:sound"))
+                implementation(project(":modules:source-mirror"))
+                implementation(project(":modules:source-modrinth"))
+                implementation(project(":modules:video-api"))
+                implementation(project(":modules:video-fetch"))
+                implementation(project(":modules:video-fetch-api"))
+                implementation(project(":modules:video-fetch-ytdlp"))
+                implementation(project(":modules:wardrobe-api"))
+                implementation(project(":modules:worlds"))
+                implementation(project(":pages:about-page-api"))
+                implementation(project(":pages:background-page"))
+                implementation(project(":pages:background-page-api"))
+                implementation(project(":pages:browse-page"))
+                implementation(project(":pages:browse-page-api"))
+                implementation(project(":pages:catalogue-pack-page"))
+                implementation(project(":pages:catalogue-pack-page-api"))
+                implementation(project(":pages:console-page"))
+                implementation(project(":pages:content-kit"))
+                implementation(project(":pages:history-api"))
+                implementation(project(":pages:home-page"))
+                implementation(project(":pages:home-page-api"))
+                implementation(project(":pages:library-page"))
+                implementation(project(":pages:pack-page"))
+                implementation(project(":pages:pack-page-api"))
+                implementation(project(":pages:pack-versions-page"))
+                implementation(project(":pages:pack-versions-page-api"))
+                implementation(project(":pages:pages"))
+                implementation(project(":pages:profile-page"))
+                implementation(project(":pages:profile-page-api"))
+                implementation(project(":pages:project-build-page"))
+                implementation(project(":pages:project-build-page-api"))
+                implementation(project(":pages:project-page"))
+                implementation(project(":pages:project-page-api"))
+                implementation(project(":pages:settings-page"))
+                implementation(project(":pages:settings-page-api"))
+                implementation(project(":pages:theme-picker-page"))
+                implementation(project(":pages:theme-picker-page-api"))
+                implementation(project(":pages:wardrobe-page"))
+                implementation(project(":pages:wardrobe-page-api"))
+
                 // What the tests draw with where no look is around.
                 implementation(project(":ui:nx-ui-testing"))
+                // The store the graph test puts in a temporary folder in place of the one the assembly finds.
+                implementation(project(":modules:pack-store-xodus"))
                 // The root applies this to every `java` module; a KMP module has
                 // no such plugin, so it pins the same JUnit here -- otherwise the
                 // one kotlin("test") brings along wins and this module drifts off
@@ -558,6 +542,9 @@ val launcherJvmBase = listOf(
     // coroutine). Without this it falls back to interruptible channels, where an
     // interrupt mid-write can corrupt the environment.
     "--add-opens=java.base/sun.nio.ch=ALL-UNNAMED",
+    // LWJGL reaches memory through this where it may. Where it may not it takes sun.misc.Unsafe, which the JDK warns
+    // of at every start and is taking out. Its third way, the foreign memory API, draws a frame for half as much again.
+    "--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED",
     // libtray's Panama bindings, the macOS keyring and Linux libsecret.
     "--enable-native-access=ALL-UNNAMED",
 
@@ -677,52 +664,8 @@ compose.desktop {
             copyright = "© 2026 Hivens"
             vendor = "Hivens"
 
-            // ====================================================================
-            // CUSTOM MINIMAL JRE
-            // ====================================================================
-            // Modules verified used via bytecode scan over the uber jar
-            // (every `java/sql/`, `java/net/http/`, `javax/naming/` reference
-            // counted across all 31k bundled classes). The three modules
-            // removed in this trim:
-            //   - java.sql      0 references in the bundle
-            //   - java.naming   only ch.qos.logback.* code paths (SMTP
-            //                   appender, <insertFromJNDI>, servlet
-            //                   container integration) -- none of which our
-            //                   logback.xml exercises
-            //   - java.net.http 0 references (Ktor is configured with the
-            //                   OkHttp engine; java HttpClient unused)
-            // java.prefs stays even though we don't use it directly, because
-            // java.desktop already requires it transitively -- listing it
-            // explicitly is redundant but documents intent.
-            modules(
-                "java.base",
-                "java.desktop",
-                "java.logging",
-                "java.management",
-                // jdk.management carries com.sun.management.OperatingSystemMXBean, which
-                // SystemMemory reflects into for host RAM (Automatic heap sizing). Without it
-                // the bean lacks getTotalMemorySize/getTotalPhysicalMemorySize and RAM silently
-                // falls back to a wrong 16 GB -- unlike the loud NoClassDefFound a missing
-                // jdk.security.auth throws. Keep both module lists in sync.
-                "jdk.management",
-                "java.prefs",
-                "jdk.crypto.ec",
-                // jdk.security.auth: provides com.sun.security.auth.module.UnixSystem,
-                // which FileKit's Linux dialog backend dlopens for user/group lookup
-                // when resolving xdg-desktop-portal session context. Without it the
-                // first FilePicker call on Linux crashes with NoClassDefFoundError
-                // for UnixSystem -- reported on 2.3.2 via the AdvancedSection
-                // openDirectoryPicker after the silent-swallow fix in PR 231 made
-                // the underlying exception visible. Module is small (~30 KB);
-                // adding it is cheaper than hand-wrapping the Linux backend.
-                "jdk.security.auth",
-                "jdk.unsupported",
-                "jdk.zipfs",
-                // Extended charsets (Shift_JIS, GBK, and the rest) for the tag
-                // mojibake repair in TrackInfo: legacy ID3 tags are often a CJK
-                // encoding mislabelled as Latin-1, and re-decoding needs these tables.
-                "jdk.charsets"
-            )
+            // The runtime image the release ships is built from `packaging.modules` below, not from here: nothing runs
+            // Compose's own packaging tasks.
 
             windows {
                 upgradeUuid = "30571060-3129-4503-b09e-716912389146"
@@ -807,35 +750,31 @@ packaging {
     // the two paths agree on what version string lands in the produced binary.
     appVersion.set(packageNumber)
 
+    // Checked by a bytecode scan over the uber jar: java.sql and java.net.http have no reader in it, so
+    // they are left out. java.prefs is required by java.desktop anyway and listed to say so.
     modules.set(listOf(
         "java.base",
         "java.desktop",
         "java.logging",
         "java.management",
-        // jdk.management: see the matching note in the compose block above. SystemMemory's
-        // RAM read needs com.sun.management's OperatingSystemMXBean; its absence is a silent
-        // 16 GB fallback (mis-sizing the Automatic heap), not a crash. verifyRuntimeModules guards it.
+        // com.sun.management.OperatingSystemMXBean, which SystemMemory reads host RAM through. Without it the read
+        // falls back to 16 GB silently and sizes the Automatic heap wrong. verifyRuntimeModules guards it.
         "jdk.management",
+        // The DNS provider of java.naming, by which a game server's own record is asked for. Without it a server that
+        // stands on another host or port than its name says reads as one that does not answer.
+        "jdk.naming.dns",
         "java.prefs",
         "jdk.crypto.ec",
-        // See the matching note in the compose.desktop.application block
-        // above for why jdk.security.auth is required (FileKit Linux
-        // dialog backend dlopens UnixSystem; absence -> NoClassDefFound
-        // on first FilePicker call). This is the authoritative list
-        // since the customJpackageImage migration; keep it in sync with
-        // the legacy compose block until that block goes away.
+        // com.sun.security.auth.module.UnixSystem, which FileKit's Linux dialog backend loads. Without it the first
+        // file picker on Linux fails with NoClassDefFoundError.
         "jdk.security.auth",
         "jdk.unsupported",
         "jdk.zipfs",
-        // Extended charsets for the tag mojibake repair (see the compose block).
+        // Extended charsets (Shift_JIS, GBK and the rest) for re-decoding mislabelled ID3 tags in TrackInfo.
         "jdk.charsets",
         "jdk.localedata",
-        // jdk.jfr: Flight Recorder. Without it the packaged build refuses to
-        // start under -XX:StartFlightRecording ("Module jdk.jfr not found"),
-        // so the one profiler that ships with the JDK cannot be pointed at the
-        // artifact users actually run -- a performance report against a
-        // distributable had to be reconstructed from jcmd stack sampling. The
-        // module is inert unless a recording is asked for.
+        // Flight Recorder: without it the packaged build refuses to start under -XX:StartFlightRecording. Inert unless
+        // a recording is asked for.
         "jdk.jfr",
     ))
 
@@ -876,11 +815,20 @@ packaging {
     // package starts with, and the class-data archive beside the set's files,
     // which the user can write on every platform. The archive is the set's own,
     // so a new set starts a new one and an old one goes with its set.
+    //
+    // Not on Windows. A start that records the archive holds every class it loads
+    // against every jar of the class path, some 330, and the JVM opens both files
+    // each time there, about 70 ms a class. The first start of a set took three
+    // minutes in place of one, and the installed launcher gives a set up that has
+    // not drawn a frame in 90 seconds.
     setJvmArgs.set(buildList {
+        val os = System.getProperty("os.name").orEmpty()
         addAll(launcherJvmBase + macFirstThread)
-        addAll(if (System.getProperty("os.name").orEmpty().startsWith("Linux", ignoreCase = true)) appImageHeap else cappedHeap)
-        add("-XX:+AutoCreateSharedArchive")
-        add($$"-XX:SharedArchiveFile=$SETDIR/../app.jsa")
+        addAll(if (os.startsWith("Linux", ignoreCase = true)) appImageHeap else cappedHeap)
+        if (!os.startsWith("Windows", ignoreCase = true)) {
+            add("-XX:+AutoCreateSharedArchive")
+            add($$"-XX:SharedArchiveFile=$SETDIR/../app.jsa")
+        }
     })
 
     windowsIcon.set(rootProject.file("resources/icons/icon.ico"))
@@ -899,10 +847,11 @@ packaging {
     }
 }
 
-// Guard the one jlink module whose omission fails SILENTLY. SystemMemory reads host
+// Guard the jlink modules whose omission fails SILENTLY. SystemMemory reads host
 // RAM via com.sun.management's OperatingSystemMXBean (the jdk.management module); drop
 // it from the runtime image and the read falls back to a wrong 16 GB, mis-sizing the
-// Automatic heap with no crash to flag it. A missing jdk.security.auth / jdk.crypto.ec
+// Automatic heap with no crash to flag it. Without jdk.naming.dns a game server whose domain
+// points elsewhere reads as one that does not answer. A missing jdk.security.auth / jdk.crypto.ec
 // throws NoClassDefFound (loud), so those need no guard. This reads the configured list
 // only -- no jlink or release build -- and is wired into `check`.
 // the<PackagingExtension>() is resolved at Project scope; inside the task lambda `the`
@@ -911,15 +860,23 @@ packaging {
 val packagingExtension = the<PackagingExtension>()
 val verifyRuntimeModules = tasks.register("verifyRuntimeModules") {
     group = "verification"
-    description = "Fails if packaging.modules omits a module the runtime read needs (jdk.management)."
+    description = "Fails if packaging.modules omits a module that is missed without a word (jdk.management, jdk.naming.dns)."
     val modules = packagingExtension.modules.get()
     doLast {
         require("jdk.management" in modules) {
             "packaging.modules is missing \"jdk.management\": SystemMemory.totalPhysicalMb() will " +
                 "silently fall back to 16 GB on the packaged build, mis-sizing the Automatic heap."
         }
+        require("jdk.naming.dns" in modules) {
+            "packaging.modules is missing \"jdk.naming.dns\": the record of a game server's domain cannot be asked for, " +
+                "and a server that stands elsewhere shows as one that does not answer."
+        }
     }
 }
+
+// Dispatchers.Main on the platform's thread needs a platform, which no test starts. A test sets its own: TestScene
+// puts it on the thread standing in for the platform's while the scene is open.
+configurations.named("desktopTestRuntimeClasspath") { exclude(module = "main-dispatcher") }
 
 tasks.named("check") { dependsOn(verifyRuntimeModules) }
 
@@ -1015,62 +972,6 @@ tasks.withType<Jar>().configureEach {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
-// Post-process the release uber jar (fed to the Linux AppImage). Two passes in one
-// rewrite:
-//
-//   1. Drop stale JAR signatures. bcprov-jdk18on (transitive via dev.hivens:libvault)
-//      ships signed by BouncyCastle. Merged into the uber jar under a different
-//      manifest, its META-INF/*.SF/*.RSA no longer verify and the JVM aborts at load
-//      with "Invalid signature file digest", before main. (Windows / macOS ship the
-//      distribution's separate jars, where bcprov stays its own valid signed jar, so
-//      only the merged uber jar needs this.) The `tasks.withType<Jar>` exclude above
-//      does not reach the Compose uber-jar task's own output.
-//
-//   2. Store every entry uncompressed. A DEFLATE'd jar is opaque to the outer AppImage
-//      squashfs pass -- it cannot re-compress already-compressed bytes -- so the ~100 MB
-//      of class data rides at DEFLATE ratio. Stored, the single squashfs-zstd pass
-//      compresses the classes and dedups thousands of near-identical Compose classes:
-//      ~22 MB off the AppImage, measured. Same reasoning as the jlink `compress unset`
-//      note above, applied to the app jar.
-//
-// We ship unsigned; jpackage / Inno Setup own the outer envelope.
-tasks.matching { it.name == "packageReleaseUberJarForCurrentOS" }.configureEach {
-    // Resolve to a plain File at config time so the doLast captures only Files (locals),
-    // not the Project or the build script object -- either breaks configuration-cache
-    // serialization.
-    val jarsDir = layout.buildDirectory.dir("compose/jars").get().asFile
-    doLast {
-        if (!jarsDir.isDirectory) return@doLast
-        val sig = Regex("META-INF/[^/]+\\.(SF|RSA|DSA|EC)", RegexOption.IGNORE_CASE)
-        jarsDir.listFiles { f -> f.extension == "jar" }?.forEach { jar ->
-            val tmp = File(jar.parentFile, "${jar.name}.stored")
-            ZipFile(jar).use { z ->
-                ZipOutputStream(tmp.outputStream().buffered()).use { out ->
-                    out.setMethod(ZipOutputStream.STORED)
-                    val en = z.entries()
-                    while (en.hasMoreElements()) {
-                        val e = en.nextElement()
-                        if (sig.matches(e.name)) continue
-                        val data = if (e.isDirectory) ByteArray(0) else z.getInputStream(e).use { it.readBytes() }
-                        val checksum = CRC32().apply { update(data) }.value
-                        out.putNextEntry(ZipEntry(e.name).apply {
-                            method = ZipEntry.STORED
-                            size = data.size.toLong()
-                            compressedSize = data.size.toLong()
-                            crc = checksum
-                        })
-                        out.write(data)
-                        out.closeEntry()
-                    }
-                }
-            }
-            jar.delete()
-            tmp.renameTo(jar)
-            println("uber-jar post-process: stored + unsigned ${jar.name}")
-        }
-    }
-}
-
 // ========================================================================
 // BUILD PERFORMANCE
 // ========================================================================
@@ -1093,20 +994,8 @@ val bundleProfilerAgent = tasks.register<Copy>("bundleProfilerAgent") {
     from(project(":apps:profiler-agent").tasks.named("jar")) { rename { "profiler-agent.jar" } }
     into(layout.buildDirectory.dir("generated/profilerAgent/runtime"))
 }
-
-// Same staging for the authlib-redirect agent (separate generated dir / stable
-// name so AgentExtractor.AUTHLIB_RESOURCE resolves it).
-val bundleAuthlibAgent = tasks.register<Copy>("bundleAuthlibAgent") {
-    from(project(":apps:authlib-agent").tasks.named("jar")) { rename { "authlib-agent.jar" } }
-    into(layout.buildDirectory.dir("generated/authlibAgent/runtime"))
-}
 tasks.matching { it.name.endsWith("ProcessResources") }.configureEach {
-    dependsOn(bundleProfilerAgent, bundleAuthlibAgent)
-}
-// The Android library collects its Java resources in tasks of its own (mergeAndroidMainJavaResource,
-// compressAndroidMainJavaRes), which the name match above does not reach.
-tasks.matching { it.name.contains("AndroidMainJavaRes") }.configureEach {
-    dependsOn(bundleAuthlibAgent)
+    dependsOn(bundleProfilerAgent)
 }
 
 // Portable ZIP packaging lives in the build_release workflow's

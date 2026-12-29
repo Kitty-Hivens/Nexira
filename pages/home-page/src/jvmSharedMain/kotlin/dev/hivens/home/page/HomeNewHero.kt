@@ -35,10 +35,11 @@ import dev.hivens.ui.nx.PlayLayout
 import dev.hivens.ui.press.clickable
 import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.lastPlayedLabel
-import dev.hivens.pack.ui.kit.rememberPackArt
+import dev.hivens.pack.ui.kit.playtimeLabel
 import dev.hivens.ui.theme.NxMedia
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
+import dev.hivens.pack.ui.kit.coverSeed
 import dev.hivens.pack.ui.kit.decorativePair
 import dev.hivens.ui.theme.familyForText
 import dev.hivens.widget.api.rememberProps
@@ -86,8 +87,7 @@ fun HomeNewHero(instance: WidgetInstance) {
     val s = strings(HomePageModule.ID)
     val quickLaunch = rememberQuickLaunchTarget(s.text("homeQuickButton")) ?: return
     val target = quickLaunch.target
-    val (hueA, hueB) = decorativePair(target.id)
-    val art = rememberPackArt(target)
+    val (hueA, hueB) = decorativePair(coverSeed(target))
 
     val eyebrow = if (target.lastPlayedEpochSecond > 0L) s.text("homeQuickContinue") else s.text("homeQuickStart")
     val openDetail = { show(PackPage.show(target.id)) }
@@ -109,9 +109,9 @@ fun HomeNewHero(instance: WidgetInstance) {
                 .clickable(onClick = openDetail),
         ) {
             Box(Modifier.fillMaxSize().pixelArtBackground(target.id, hueA, hueB))
-            if (art.bannerUrl != null) {
+            if (target.bannerUrl != null) {
                 AsyncImage(
-                    model              = art.bannerUrl,
+                    model              = target.bannerUrl,
                     contentDescription = null,
                     contentScale       = ContentScale.Crop,
                     modifier           = Modifier.fillMaxSize(),
@@ -138,7 +138,7 @@ fun HomeNewHero(instance: WidgetInstance) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Picture(
-                    art.iconUrl,
+                    target.iconUrl,
                     target.name,
                     Modifier.size(if (tall) 64.dp else 44.dp).clip(NxShapes.mark),
                 )
@@ -161,8 +161,7 @@ fun HomeNewHero(instance: WidgetInstance) {
                     if (p.showMeta) {
                         val meta = buildList {
                             target.source.version?.let { add(it) }
-                            val hours = target.playtimeSeconds / 3600
-                            if (hours > 0) add(s.text("homeHeroPlaytime", hours))
+                            playtimeLabel(target.playtimeSeconds)?.let { add(s.text("homeHeroPlaytime", it)) }
                             if (target.lastPlayedEpochSecond > 0L) add(lastPlayedLabel(target.lastPlayedEpochSecond))
                         }
                         if (meta.isNotEmpty()) {

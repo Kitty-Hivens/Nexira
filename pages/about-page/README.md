@@ -23,7 +23,7 @@ Bring `AboutPageModule` in like any other compiled module. It contributes the sc
 | `nexira.nx.ui`           | Required. What it draws with.                                                        |
 | `nexira.app.information` | Used. The launcher's name, its version, its repository and when its commit was made. |
 | `nexira.system`          | Used where it is there. Without the machine's facts the system part is left out.     |
-| `nexira.update`          | Used where it is there. Without it the sheet offers no newer version.                |
+| `nexira.update`          | Used where it is there. The newer version, and which launcher runs.                  |
 | history, words, looks    | Used where they are there: the way back, the page's words, the look of the kit.      |
 
 ## The screen and its widgets

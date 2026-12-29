@@ -5,56 +5,27 @@ import dev.hivens.app.windows.AppWindows
 import dev.hivens.platform.api.Platform
 import dev.hivens.platform.api.PlatformEvent
 import dev.hivens.platform.api.PlatformSubscription
-import dev.hivens.app.information.api.AppInformation
 import dev.hivens.clipboard.api.Clipboard
 import dev.hivens.cursor.api.Cursors
 import dev.hivens.textinput.api.TextInput
 import dev.hivens.window.api.Windows
-import kotlin.coroutines.EmptyCoroutineContext
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.CompletableFuture
 import dev.hivens.draw.api.DrawTargets
-import dev.hivens.draw.gl.GlDrawTargets
-import dev.hivens.draw.software.SdlSurfaceDrawTargets
-import dev.hivens.filedialog.api.FileDialogs
+import dev.hivens.draw.api.DrawsWith
 import dev.hivens.toolkit.compose.ComposeToolkit
 import dev.hivens.toolkit.compose.ComposeUi
-import dev.hivens.ui.host.ownFrameAllowedBy
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.widget.model.Frame
-import dev.hivens.window.FrameRegions
 import dev.hivens.window.OpeningFrame
 import dev.hivens.window.api.Window
-import dev.hivens.window.api.WindowSurface
-import dev.hivens.window.useFrameRegions
-import dev.hivens.core.activity.ActivityRegistry
-import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.io.IconProcessor
-import dev.hivens.core.update.PackUpdateStatusHub
-import dev.hivens.launcher.CrashReporter
-import dev.hivens.launcher.PackInstallService
-import dev.hivens.launcher.instance.InstanceContentUpdater
+import dev.hivens.packs.api.PackRepository
+import dev.hivens.diagnostics.api.CrashReport
+import dev.hivens.diagnostics.api.CrashReports
 import dev.hivens.launcher.legacy.RetiredDataSweeper
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.tray.LibTrayController
 import dev.hivens.tray.TrayController
-import dev.hivens.ui.activity.ActivityCommands
-import dev.hivens.ui.activity.ActivityDriver
-import dev.hivens.ui.activity.SelectionRegistry
-import dev.hivens.ui.audio.AudioPlayer
-import dev.hivens.ui.audio.MediaSessionBridge
-import dev.hivens.ui.audio.PlaybackRouter
-import dev.hivens.ui.audio.SkinemaEngines
-import dev.hivens.ui.audio.WallpaperSession
-import dev.hivens.ui.audio.decodeArtwork
-import dev.hivens.ui.background.BackgroundManager
-import dev.hivens.ui.background.BackgroundOptimizer
-import dev.hivens.ui.background.DesktopWallpaperIntake
-import dev.hivens.background.api.WallpaperIntake
 import dev.hivens.ui.bootstrap.GuiBootstrap
 import dev.hivens.ui.bootstrap.RecoveryEntry
-import dev.hivens.ui.debug.DebugOverlayState
 import dev.hivens.ui.diag.CrashNotice
 import dev.hivens.ui.diag.RenderBackend
 import dev.hivens.ui.diag.ShellRecovery
@@ -67,46 +38,27 @@ import dev.hivens.ui.host.screensSeen
 import dev.hivens.ui.host.InterfaceRestartLog
 import dev.hivens.wardrobe.StandardSkins
 import dev.hivens.ui.legacy.RetiredClientsGate
-import dev.hivens.ui.navigation.NavRequests
-import dev.hivens.ui.notifications.IndicationCenter
-import dev.hivens.ui.notifications.NotificationArchiveStore
-import dev.hivens.ui.notifications.NotificationCenter
-import dev.hivens.ui.notifications.drivers.InstallDriver
-import dev.hivens.ui.notifications.drivers.LaunchDriver
-import dev.hivens.ui.notifications.drivers.PackUpdateDriver
 import dev.hivens.ui.platform.DesktopHostActions
 import dev.hivens.system.api.HostActions
-import dev.hivens.ui.platform.ImageIoIconProcessor
 import dev.hivens.ui.threshold.BootOutcome
 import dev.hivens.ui.threshold.BootStage
 import dev.hivens.ui.threshold.toStage
-import dev.hivens.ui.utils.ConsoleSettingsStore
-import dev.hivens.ui.utils.PreferenceWriter
-import dev.hivens.ui.widgets.Sources
 import dev.hivens.ui.widgets.modules.DesktopWidgetModuleHost
 import dev.hivens.ui.widgets.modules.WidgetModules
 import dev.hivens.ui.widgets.modules.offeredApis
 import dev.hivens.ui.widgets.modules.offeredContributionKinds
-import dev.hivens.ui.widgets.services.MusicPlayerService
-import dev.hivens.ui.widgets.services.MusicPlayerServiceImpl
-import dev.hivens.ui.widgets.state.WidgetStateFlushHook
-import dev.hivens.ui.widgets.state.WidgetStateStore
 import dev.hivens.ui.platform.DesktopIntegration
 import dev.hivens.update.sets.SetHandOff
 import dev.hivens.update.api.UpdateKeys
 import dev.hivens.ui.update.StartupUpdate
 import dev.hivens.scope.LevelScope
 import kotlinx.coroutines.runBlocking
-import dev.hivens.launcher.platform.AppRelauncher
-import dev.hivens.scope.CommandRegistry
-import dev.hivens.scope.SourceRegistry
-import dev.hivens.widget.api.WidgetRegistry
-import dev.hivens.widget.api.WidgetServiceRegistry
 import dev.hivens.scope.command
-import dev.hivens.scope.flowSource
 import dev.hivens.widget.generated.GeneratedWidgetRegistry
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import dev.hivens.launcher.di.LauncherGraph
@@ -131,23 +83,15 @@ fun Declarations.ui(
     graph: LauncherGraph,
     platform: Platform,
     app: AppWindows<ComposeUi>,
-    surface: WindowSurface,
-    clipboard: Clipboard?,
 ) {
     // The windowing system and the application made of its windows, made before the boot because the window goes up
     // first and the boot runs behind it. Declared rather than reached for: everything that touches a window needs the
     // one thread the system insists on, and everything that opens one needs the application that owns the loop.
     single { platform }
     single { app }
-    // What kind of graphics surface every window of this application is made with, settled once above. A window
-    // opened for one way of drawing cannot be drawn on the other way, so every window has to agree.
-    single { surface }
     // The dialogs the windowing system draws. They belong to the same system the windows do, which is why they can
     // finally be asked at all: the answer comes back through the pump, and the old shell had none. Declared only
     // where the assembly brought a provider, so a build without one has no file picker rather than a broken one.
-    FileDialogs.found?.let { dialogs -> single<FileDialogs> { dialogs } }
-    // The one made with the windowing system, so what a widget copies to and what the fields copy to are one thing.
-    clipboard?.let { held -> single<Clipboard> { held } }
     uiCore(
             graph = graph,
             builtIn = GeneratedWidgetRegistry,
@@ -160,21 +104,17 @@ fun Declarations.ui(
                 )
             },
             platformSources = ::registerDesktopSources,
+            platformCommands = { commands ->
+                val host: Maker = this
+                commands.register(ShowRetiredClients, command { host.get<RetiredClientsGate>().show() })
+            },
     )
-    // What the desktop's media and the retired clients' reminder are made from, their composition roots, which they
-    // read through the desktop's keys.
-    single {
-        val host: Maker = this
-        MediaParts { type -> host.get(type) }
-    }
+    // What the retired clients' reminder is made from, its composition root, which it reads through the desktop's key.
     single {
         val host: Maker = this
         RetiredParts { type -> host.get(type) }
     }
 
-    // AWT-backed icon downscaler for the content scanner (the engine module
-    // stays free of java.desktop; the seam interface lives in core).
-    single<IconProcessor> { ImageIoIconProcessor() }
     // System tray (client-tray seam): one libtray-backed impl. A plain single, so
     // libtray's natives load only when something injects the tray.
     single<TrayController> { LibTrayController() }
@@ -201,84 +141,6 @@ fun Declarations.ui(
             beforeFirstDelete = { withContext(Dispatchers.IO) { skins.list() } },
         )
     }
-    // Audio engine for the player widgets. Survives recomposition; playback state
-    // lives in the singleton so swapping the widget out of the layout does not stop
-    // playback. Loudness is seeded from and written back to the settings file, the
-    // same way the notification mute is: it is a property of the listener, and it
-    // used to be reset to full on every launch.
-    single {
-        val settings: ISettingsService = get()
-        val saved = settings.getSettings()
-        AudioPlayer(
-            scope         = get(),
-            initialVolume = saved.audioVolume,
-            persistVolume = { level ->
-                settings.updateSettings { it.copy(audioVolume = level) }
-            },
-            initialQueue  = saved.audioQueue.mapNotNull { runCatching { Path.of(it) }.getOrNull() },
-            initialIndex  = saved.audioQueueIndex,
-            // Optional, and read as optional. The doc on this parameter says losing
-            // the named output must never cost the sound itself, and a get() that
-            // throws is exactly that cost, paid by everything else in the process
-            // as well.
-            engines       = SkinemaEngines(),
-            artworkDecoder = { decodeArtwork(it) },
-            persistQueue  = { files, index ->
-                settings.updateSettings { it.copy(
-                        audioQueue      = files.map { it.toString() },
-                        audioQueueIndex = index,
-                    ) }
-            },
-        )
-    }
-
-    // What a widget asks about playback, and the one place the answer comes from.
-    //
-    // It used to be provided by every player widget into the widget service
-    // registry and read by one consumer, which had a fallback to this same engine
-    // for when none was mounted. Every path already ended at one object, so the
-    // round trip decided which wrapper was asked and nothing else: ten
-    // registrations, one reader, and a churn the drag ghost could steal from,
-    // since a ghost and its source share an instance id and the ghost's dispose
-    // unregistered what the source had provided.
-    //
-    // App-static instead, like the data sources and the commands beside it. The
-    // widgets read the contract rather than the engine, which is what lets the
-    // thing behind it change without any of them knowing.
-    single { WallpaperSession(get()) }
-    single { PlaybackRouter(get(), MusicPlayerServiceImpl(get()), get<WallpaperSession>()) }
-    // Bound to the same instance rather than built twice: the background asks for
-    // the router by its own type to say who owns the session, and everything else
-    // asks for the contract. Two instances would mean the switch and the readers
-    // disagreeing about who is playing.
-    single<MusicPlayerService> { get<PlaybackRouter>() }
-
-    // What the desktop sees of the player: MPRIS on Linux, the platform's own
-    // elsewhere. createdAtStart because nothing composes it -- a media session is
-    // not a widget, and a launcher whose keys only work once somebody has opened
-    // the right screen is a launcher whose keys do not work.
-    //
-    // It claims no device, so it neither competes with the engine nor depends on
-    // one being open, and a desktop with no session bus simply gets nothing.
-    single(eager = true) {
-        MediaSessionBridge(
-            player = get(),
-            scope  = get(),
-            artDir = get<Path>().resolve("media-session"),
-        ).also { it.start() }
-    }
-
-    // Wallpaper transcode. A singleton because the work runs in the app scope and
-    // outlives the settings screen: the picker has to find the transcode it started
-    // still there (and still cancellable) after a trip through another screen.
-    single {
-        BackgroundOptimizer(
-            cacheDir = get<Path>().resolve("background-cache"),
-            scope    = get(),
-        )
-    }
-    // Where a picked wallpaper is taken in: set where it lies, transcoded once where it is video taller than the screen.
-    single<WallpaperIntake> { DesktopWallpaperIntake(get(), get(), get<Path>().resolve("background-cache"), get()) }
     // The desktop's own place in the system: the menu entry of a Linux AppImage, which the button in Advanced installs
     // and the launcher points back at itself where it was moved. Unsupported off Linux.
     single { DesktopIntegration() }
@@ -313,8 +175,6 @@ fun runLauncher(args: Array<String>) {
     StallProbe.install(platform)
     PreviewLoop.install(platform)
     val app = host.app
-    val surface = host.surface
-    val clipboard = host.clipboard
 
     // Boot straight into recovery when asked (env NEXIRA_RECOVERY / --recovery /
     // a one-shot marker), for a launcher that starts wrong but does not crash.
@@ -354,7 +214,7 @@ fun runLauncher(args: Array<String>) {
     val slowMs = System.getProperty("nexira.boot.slowMs")?.toLongOrNull() ?: 0L
     if (!recovery) thread(name = "nexira-boot", isDaemon = true) {
         runCatching {
-            GuiBootstrap.completeBoot(pre, { ui(it, platform, app, surface, clipboard) }) { phase ->
+            GuiBootstrap.completeBoot(pre, { ui(it, platform, app) }) { phase ->
                 bootStage.value = phase.toStage()
                 LoggerFactory.getLogger("Main").info("Boot: {} at {} ms", phase, sinceStart())
                 if (slowMs > 0) Thread.sleep(slowMs)
@@ -364,7 +224,7 @@ fun runLauncher(args: Array<String>) {
             // on this thread: the first screen to read it would otherwise open it on
             // the UI thread. Whatever goes wrong is the registry's to report, and it
             // is no reason to stop the boot.
-            val _ = runCatching { result.graph.get<IPackRepository>().observe() }
+            val _ = runCatching { result.graph.get<PackRepository>().observe() }
             // A menu entry left naming an AppImage that was reinstalled or moved points at this one again.
             val _ = result.graph.get<DesktopIntegration>().healEntry()
             // What the shell is drawn and worded in is made by the modules on its first read, and
@@ -393,10 +253,7 @@ fun runLauncher(args: Array<String>) {
             }
         }.onFailure { e ->
             LoggerFactory.getLogger("Main").error("Boot failed before the shell could start", e)
-            val _ = runCatching {
-                val reporter = pre.crashReporter.get()
-                reporter.saveToDisk(reporter.generate(e, Thread.currentThread()))
-            }
+            val _ = runCatching { CrashReports.found?.write(e) }
             bootOutcome.value = BootOutcome.Failed(e)
         }
     }
@@ -405,7 +262,7 @@ fun runLauncher(args: Array<String>) {
     // drawn on. Reported and then EXITED, because the alternative was measured: the launcher threw, nothing was on
     // screen, and the process stayed up on its own non-daemon threads holding the single-instance lock, so the next
     // start found an invisible one already running. A launcher with no interface is a launcher that is over.
-    val outcome = runCatching { runShellWithRecovery(pre, bootOutcome, bootStage, startupUpdate, platform, app, surface) }
+    val outcome = runCatching { runShellWithRecovery(pre, bootOutcome, bootStage, startupUpdate, platform, app) }
     outcome.onFailure { failure -> couldNotStart(pre, "The launcher could not run its interface", failure) }
 
     // The loop returns when the last window closes or somebody quits. Exit explicitly: lingering non-daemon threads
@@ -419,16 +276,10 @@ fun runLauncher(args: Array<String>) {
     exitProcess(if (gaveUp) 1 else 0)
 }
 
-/** The windowing system, the application made of its windows, and the kind of surface every one of them carries. */
+/** The windowing system and the application made of its windows. */
 private class WindowSystem(
     val platform: Platform,
     val app: AppWindows<ComposeUi>,
-    val surface: WindowSurface,
-    /**
-     * The one the interface copies to, carried from here because the toolkit needs it before the services exist.
-     * Null where the assembly brought nothing that holds a clipboard.
-     */
-    val clipboard: Clipboard?,
 )
 
 /**
@@ -450,31 +301,23 @@ private fun openWindowSystem(dataDir: java.nio.file.Path): WindowSystem {
     // screen. Measured on Windows 11 with no graphics driver: the GL context is created, because the system has
     // shipped an OpenGL of its own since the nineties, and Skia then refuses to work with something that old. The
     // launcher did not start at all, which is the one outcome worth any amount of trouble to avoid.
-    val gpu = GlDrawTargets.usable(dataDir.resolve("cache").resolve("gl-probe.attempt"))
-    val drawing: DrawTargets = if (gpu) GlDrawTargets() else SdlSurfaceDrawTargets()
-    // What it draws with. Which windowing system it talks to is the provider's own word for its own backends, and
-    // nothing above a provider reads one, so the provider says it in the log and this says what was drawn through.
-    RenderBackend.publish(if (gpu) RenderBackend.OPENGL else RenderBackend.SOFTWARE)
-    val surface = if (gpu) WindowSurface.OpenGL else WindowSurface.None
-    // Taken once, here, so the toolkit and every consumer hold the same clipboard: asked for twice they would hold
-    // two, and the toolkit would keep its own whatever the services held. Absent where the assembly brought nothing
-    // that holds a clipboard, and then nothing copies, which every caller already allows for.
-    val clipboard: Clipboard? = Clipboard.found?.let { OnTheSystemThread(it, platform) }
-    return WindowSystem(
+    val drawing = DrawTargets.found(dataDir.resolve("cache").resolve("gl-probe.attempt"))
+    val app = AppWindows(
         platform = platform,
-        app = AppWindows(
-            platform = platform,
-            windows = Windows.found,
-            targets = drawing,
-            // The pointer's shape comes from the person's own cursor theme, asked for by meaning. The toolkit is the
-            // one thing still named outright: what an interface is written in is what the application chose to write
-            // it in, and this one is Compose, which is also what [ComposeUi] says in the type above.
-            toolkit = ComposeToolkit(platform, Cursors.found, clipboard),
-            typing = TextInput.found,
-        ),
-        surface = surface,
-        clipboard = clipboard,
+        windows = Windows.found,
+        targets = drawing,
+        // The pointer's shape comes from the person's own cursor theme, asked for by meaning. The toolkit is the
+        // one thing still named outright: what an interface is written in is what the application chose to write
+        // it in, and this one is Compose, which is also what [ComposeUi] says in the type above.
+        toolkit = ComposeToolkit(platform, Cursors.found, Clipboard.found),
+        typing = TextInput.found,
     )
+    // What it draws with, now and where a window refused for the GPU changes it. Unconfined, so the first value is
+    // there before anything reads it.
+    CoroutineScope(Dispatchers.Unconfined).launch {
+        app.drawsWith.collect { RenderBackend.publish(if (it == DrawsWith.Processor) RenderBackend.SOFTWARE else it.name.uppercase()) }
+    }
+    return WindowSystem(platform, app)
 }
 
 /**
@@ -489,14 +332,10 @@ private fun openWindowSystem(dataDir: java.nio.file.Path): WindowSystem {
  */
 private fun couldNotStart(pre: GuiBootstrap.PreBoot, what: String, failure: Throwable) {
     LoggerFactory.getLogger("Main").error(what, failure)
-    val saved = runCatching {
-        val reporter = pre.crashReporter.get()
-        val report = reporter.generate(failure, Thread.currentThread())
-        report to reporter.saveToDisk(report)
-    }.onFailure { LoggerFactory.getLogger("Main").error("The crash report could not be saved either", it) }.getOrNull()
+    val saved = runCatching { CrashReports.found?.write(failure) }.onFailure { LoggerFactory.getLogger("Main").error("The crash report could not be saved either", it) }.getOrNull()
     if (System.getProperty(SetHandOff.HEALTH_PROPERTY).isNullOrBlank()) {
-        saved?.let { (report, file) ->
-            runCatching { CrashNotice.show(report, file, pre.core.initialPaths.dataDir) }
+        saved?.let { report ->
+            runCatching { CrashNotice.show(report, pre.core.initialPaths.dataDir) }
                 .onFailure { LoggerFactory.getLogger("Main").error("The crash could not be told to the desktop either", it) }
         }
     }
@@ -541,24 +380,19 @@ private fun runShellWithRecovery(
     startupUpdate: StartupUpdate,
     platform: Platform,
     app: AppWindows<ComposeUi>,
-    surface: WindowSurface,
 ): Boolean {
     val log = LoggerFactory.getLogger("ShellRecovery")
-    // Where the frame the widgets draw can be grabbed. One per window, written as the bar lays itself out and read
-    // by the window manager before a press reaches anything drawn.
-    val regions = FrameRegions()
     val chrome = WindowChromeHooks(defaultClose = { app.quit() })
     val boot = pre.boot.join()
     val words = ShellLookValues.Words.atBoot(boot)
 
     val frame = pre.document().startComposition?.frame ?: Frame()
-    val ownFrame = ownFrameAllowedBy(frame, wmLeavesFrame = true)
 
     var restarts = 0
     var lastCrash: Throwable? = null
     // Set where safe mode itself crashed: the interface is given up on, and this is shown after the loop ends, off
     // the thread the windowing system owns.
-    var fatal: Pair<CrashReporter.CrashReport, java.io.File>? = null
+    var fatal: CrashReport? = null
     // Whether the interface was given up on, as opposed to the person having closed the launcher. The two end the
     // loop the same way and must not leave the process saying the same thing, because the installed launcher reads a
     // clean exit before the set reported up as a quit at the threshold and leaves the update in place.
@@ -601,14 +435,12 @@ private fun runShellWithRecovery(
             } else {
                 ShellHost(
                     window = window,
-                    regions = regions,
                     pre = pre,
                     outcomeFlow = bootOutcome,
                     stageFlow = bootStage,
                     startupUpdate = startupUpdate,
                     opening = opening,
                     frame = frame,
-                    ownFrame = ownFrame,
                     chrome = chrome,
                     quit = { app.quit() },
                     isRestart = isRestart,
@@ -647,11 +479,7 @@ private fun runShellWithRecovery(
                 .onFailure { log.warn("Could not close the windows opened beside the main one", it) }
         }
 
-        val saved = runCatching {
-            val reporter = pre.crashReporter.get()
-            val report = reporter.generate(crash, Thread.currentThread())
-            report to reporter.saveToDisk(report)
-        }.getOrNull()
+        val saved = runCatching { CrashReports.found?.write(crash) }.getOrNull()
 
         /**
          * Puts a fresh interface in the window that stayed, and gives up where even that will not compose.
@@ -703,20 +531,17 @@ private fun runShellWithRecovery(
         }
         opening = openingOf(pre, frame, screens)
         val window = open(
-            spec = mainWindowSpec(frame, opening, ownFrame, words.strings(NexiraStrings.NAMESPACE), surface),
+            spec = mainWindowSpec(frame, opening, words.strings(NexiraStrings.NAMESPACE)),
             content = ComposeUi {},
             onCloseRequest = { chrome.onCloseRequest() },
             onCrash = { which, crash -> fellOver(which, crash) },
         )
-        // The window wears the frame its widgets draw, so the window manager is told where that frame is instead of
-        // the interface moving the window itself.
-        if (ownFrame) window.window.useFrameRegions(regions, GRIP_PIXELS, window::takesPress)
         window.reopen(content(window.window, isRestart = restarts > 0))
     }
 
     // Off the loop: a dialog opened inside it would be drawn by a toolkit the thread no longer belongs to.
-    fatal?.let { (report, file) ->
-        runCatching { CrashNotice.show(report, file, pre.core.initialPaths.dataDir) }
+    fatal?.let { report ->
+        runCatching { CrashNotice.show(report, pre.core.initialPaths.dataDir) }
             .onFailure { log.error("The crash could not be told to the desktop either", it) }
     }
     return gaveUp
@@ -730,44 +555,3 @@ private fun runShellWithRecovery(
  * this one, and that is not inside it.
  */
 internal fun sinceStart(): Long = ManagementFactory.getRuntimeMXBean().uptime
-
-/** How wide the band along each edge of a window that draws its own frame is, in pixels. */
-private const val GRIP_PIXELS = 6
-
-/**
- * A clipboard that may be asked from any thread, over one that may not.
- *
- * The contract says every call belongs on the windowing system's thread, and holding every caller to that would put
- * the system's threading rule in front of code that shares a file with Android, where there is no such system. So the
- * rule is answered here, in the one place that already knows both: a copy is handed to that thread and not waited
- * for, since a command is fire and forget, and a read runs there and is waited for, since there is an answer to carry
- * back. Already on it, both run as they are, which is the common case: almost everything that asks is drawing.
- */
-private class OnTheSystemThread(
-    private val held: Clipboard,
-    private val platform: Platform,
-) : Clipboard {
-
-    override fun put(text: String) {
-        if (platform.onMain()) held.put(text) else platform.main.dispatch(EmptyCoroutineContext) { held.put(text) }
-    }
-
-    override fun text(): String? = answered { held.text() }
-
-    override fun hasText(): Boolean = answered { held.hasText() } ?: false
-
-    private fun <T> answered(body: () -> T): T? {
-        if (platform.onMain()) return body()
-        val answer = CompletableFuture<T>()
-        platform.main.dispatch(EmptyCoroutineContext) {
-            try {
-                answer.complete(body())
-            } catch (e: Throwable) {
-                answer.completeExceptionally(e)
-            }
-        }
-        // Bounded, because what is being waited for is the thread that draws: if it is not free in this long,
-        // something is holding it that a clipboard should not wait behind.
-        return runCatching { answer.get(2, TimeUnit.SECONDS) }.getOrNull()
-    }
-}

@@ -43,6 +43,9 @@ kotlin {
                 api(project(":kernel:widget-api"))
                 implementation(project(":pages:pages-api"))
                 implementation(project(":modules:i18n-api"))
+                implementation(project(":modules:window-input-api"))
+                implementation(project(":modules:rails-api"))
+                implementation(project(":modules:system-api"))
                 implementation(project(":ui:nx-ui"))
                 // The look's API the kit's components read, which the module declares it uses.
                 implementation(project(":look:manager-api"))

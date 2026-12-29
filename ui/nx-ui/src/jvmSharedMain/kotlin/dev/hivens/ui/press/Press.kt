@@ -7,6 +7,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import dev.hivens.look.feedback.api.Feedback
 import dev.hivens.look.feedback.api.FeedbackTarget
+import dev.hivens.look.sound.api.SoundRole
+import dev.hivens.look.sound.api.Sounds
+import dev.hivens.look.sound.api.rememberSounds
 import androidx.compose.ui.semantics.Role
 import dev.hivens.ui.cursor.CursorRole
 import dev.hivens.ui.cursor.cursor
@@ -19,7 +22,8 @@ import androidx.compose.foundation.selection.toggleable as foundationToggleable
 // whoever writes the modifier, so a press written with its own has none, and one look could never put a
 // hand over every button. These are called the same and take the same, and the project's scan refuses
 // Compose's own anywhere else. One given no indication shows the one the feedback axis answers for a
-// control, asked where it is pressed, so nothing set around it decides how a press looks.
+// control, asked where it is pressed, so nothing set around it decides how a press looks. A press makes the
+// look's sound for it as it is taken, whatever took it, a pointer or the keyboard.
 
 /** How a press on a control shows, as the feedback axis answers it here. */
 @Composable
@@ -28,6 +32,25 @@ fun pressIndication(): Indication = Feedback.indication(FeedbackTarget.Control)
 /** The pointer the look has for something that is pressed, [enabled] or not. */
 fun Modifier.pressCursor(enabled: Boolean = true): Modifier = cursor(if (enabled) CursorRole.Pressable else CursorRole.Disabled)
 
+/** What a press is written with here: the look's pointer over it, and the look's sounds to play as it is taken. */
+private fun Modifier.pressed(enabled: Boolean, press: @Composable Modifier.(Sounds) -> Modifier): Modifier =
+    pressCursor(enabled).composed { press(rememberSounds()) }
+
+private fun Sounds.on(role: SoundRole, act: () -> Unit): () -> Unit = {
+    play(role)
+    act()
+}
+
+/** On a shade brighter than off. */
+private fun Sounds.onSwitch(act: (Boolean) -> Unit): (Boolean) -> Unit = { on ->
+    play(SoundRole.Press, pitch = if (on) 1.04f else 0.97f)
+    act(on)
+}
+
+/** A press that turns from one of several to another, a tab's. */
+internal fun Modifier.turnable(interactionSource: MutableInteractionSource, onClick: () -> Unit): Modifier =
+    pressed(enabled = true) { sounds -> foundationClickable(interactionSource, indication = null, onClick = sounds.on(SoundRole.Turn, onClick)) }
+
 /** Compose's clickable, with the look's pointer. */
 fun Modifier.clickable(
     enabled: Boolean = true,
@@ -35,8 +58,8 @@ fun Modifier.clickable(
     role: Role? = null,
     interactionSource: MutableInteractionSource? = null,
     onClick: () -> Unit,
-): Modifier = pressCursor(enabled).composed {
-    foundationClickable(interactionSource, pressIndication(), enabled, onClickLabel, role, onClick)
+): Modifier = pressed(enabled) { sounds ->
+    foundationClickable(interactionSource, pressIndication(), enabled, onClickLabel, role, sounds.on(SoundRole.Press, onClick))
 }
 
 /** Compose's clickable with an indication of its own, with the look's pointer. */
@@ -47,7 +70,9 @@ fun Modifier.clickable(
     onClickLabel: String? = null,
     role: Role? = null,
     onClick: () -> Unit,
-): Modifier = pressCursor(enabled).foundationClickable(interactionSource, indication, enabled, onClickLabel, role, onClick)
+): Modifier = pressed(enabled) { sounds ->
+    foundationClickable(interactionSource, indication, enabled, onClickLabel, role, sounds.on(SoundRole.Press, onClick))
+}
 
 /** Compose's combinedClickable, with the look's pointer. */
 fun Modifier.combinedClickable(
@@ -60,8 +85,8 @@ fun Modifier.combinedClickable(
     hapticFeedbackEnabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
     onClick: () -> Unit,
-): Modifier = pressCursor(enabled).composed {
-    foundationCombinedClickable(interactionSource, pressIndication(), enabled, onClickLabel, role, onLongClickLabel, onLongClick, onDoubleClick, hapticFeedbackEnabled, onClick)
+): Modifier = pressed(enabled) { sounds ->
+    foundationCombinedClickable(interactionSource, pressIndication(), enabled, onClickLabel, role, onLongClickLabel, onLongClick, onDoubleClick, hapticFeedbackEnabled, sounds.on(SoundRole.Press, onClick))
 }
 
 /** Compose's combinedClickable with an indication of its own, with the look's pointer. */
@@ -76,8 +101,9 @@ fun Modifier.combinedClickable(
     onDoubleClick: (() -> Unit)? = null,
     hapticFeedbackEnabled: Boolean = true,
     onClick: () -> Unit,
-): Modifier = pressCursor(enabled)
-    .foundationCombinedClickable(interactionSource, indication, enabled, onClickLabel, role, onLongClickLabel, onLongClick, onDoubleClick, hapticFeedbackEnabled, onClick)
+): Modifier = pressed(enabled) { sounds ->
+    foundationCombinedClickable(interactionSource, indication, enabled, onClickLabel, role, onLongClickLabel, onLongClick, onDoubleClick, hapticFeedbackEnabled, sounds.on(SoundRole.Press, onClick))
+}
 
 /** Compose's selectable, with the look's pointer. */
 fun Modifier.selectable(
@@ -86,8 +112,8 @@ fun Modifier.selectable(
     role: Role? = null,
     interactionSource: MutableInteractionSource? = null,
     onClick: () -> Unit,
-): Modifier = pressCursor(enabled).composed {
-    foundationSelectable(selected, interactionSource, pressIndication(), enabled, role, onClick)
+): Modifier = pressed(enabled) { sounds ->
+    foundationSelectable(selected, interactionSource, pressIndication(), enabled, role, sounds.on(SoundRole.Press, onClick))
 }
 
 /** Compose's selectable with an indication of its own, with the look's pointer. */
@@ -98,7 +124,9 @@ fun Modifier.selectable(
     enabled: Boolean = true,
     role: Role? = null,
     onClick: () -> Unit,
-): Modifier = pressCursor(enabled).foundationSelectable(selected, interactionSource, indication, enabled, role, onClick)
+): Modifier = pressed(enabled) { sounds ->
+    foundationSelectable(selected, interactionSource, indication, enabled, role, sounds.on(SoundRole.Press, onClick))
+}
 
 /** Compose's toggleable, with the look's pointer. */
 fun Modifier.toggleable(
@@ -107,8 +135,8 @@ fun Modifier.toggleable(
     role: Role? = null,
     interactionSource: MutableInteractionSource? = null,
     onValueChange: (Boolean) -> Unit,
-): Modifier = pressCursor(enabled).composed {
-    foundationToggleable(value, interactionSource, pressIndication(), enabled, role, onValueChange)
+): Modifier = pressed(enabled) { sounds ->
+    foundationToggleable(value, interactionSource, pressIndication(), enabled, role, sounds.onSwitch(onValueChange))
 }
 
 /** Compose's toggleable with an indication of its own, with the look's pointer. */
@@ -119,4 +147,6 @@ fun Modifier.toggleable(
     enabled: Boolean = true,
     role: Role? = null,
     onValueChange: (Boolean) -> Unit,
-): Modifier = pressCursor(enabled).foundationToggleable(value, interactionSource, indication, enabled, role, onValueChange)
+): Modifier = pressed(enabled) { sounds ->
+    foundationToggleable(value, interactionSource, indication, enabled, role, sounds.onSwitch(onValueChange))
+}

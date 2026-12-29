@@ -3,10 +3,9 @@ package dev.hivens.ui
 import dev.hivens.ui.theme.NxColor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
 import dev.hivens.i18n.I18nModule
-import dev.hivens.i18n.api.I18nApi
 import dev.hivens.i18n.api.I18nKeys
 import dev.hivens.i18n.api.Translator
 import dev.hivens.look.colour.api.ColourAnswers
@@ -16,8 +15,6 @@ import dev.hivens.test.stopThenDelete
 import dev.hivens.themes.Themes
 import dev.hivens.themes.api.ThemesKeys
 import dev.hivens.ui.bootstrap.bootValues
-import dev.hivens.ui.bootstrap.documentModules
-import dev.hivens.ui.customization.CustomizationSettings
 import dev.hivens.ui.i18n.ShippedLanguageProvider
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.widgets.modules.CompiledModules
@@ -56,14 +53,15 @@ class ShellLookTest {
     private fun drawn(shell: ModuleAppLevel, settled: (ink: Any?, dark: Boolean?) -> Boolean): Pair<Any?, Boolean?> {
         var ink: Any? = null
         var dark: Boolean? = null
-        onEventThread {
-            val scene = ImageComposeScene(100, 100, Density(1f)) {
+        run {
+            val scene = TestScene(100, 100, Density(1f)) {
                 shell.app.read(ShellLookValues.Look).Provide {
                     Frame { Frame { ink = NxInk.main; dark = NxColor.dark } }
                 }
             }
             try {
-                val end = System.currentTimeMillis() + 5000
+                // All the modules answer first, which takes a busy machine seconds.
+                val end = System.currentTimeMillis() + 30_000
                 do {
                     scene.settle(2, sleepMs = 10)
                 } while (!settled(ink, dark) && System.currentTimeMillis() < end)
@@ -76,7 +74,7 @@ class ShellLookTest {
 
     @Test
     fun `a dark switch and a theme picked reach the console at once, through the look it reads itself`() {
-        val shell = ModuleAppLevel(dir, CompiledModules, scope, named = documentModules(dir))
+        val shell = ModuleAppLevel(dir, CompiledModules, scope)
         val picked = Themes.Lotus
         try {
             val before = drawn(shell) { ink, _ -> ink == Themes.default.dark.inks[0] }
@@ -92,15 +90,14 @@ class ShellLookTest {
 
     @Test
     fun `the words the shell draws in reach the console's look at once`() {
-        ModuleAppLevel.writeDocument(dir, listOf(I18nApi.ID))
-        val shell = ModuleAppLevel(dir, listOf(I18nModule), scope, named = documentModules(dir))
+        val shell = ModuleAppLevel(dir, listOf(I18nModule), scope)
         val look = ShellLook(words = Translator.KEYS)
         val answered = shell.value(I18nKeys.Words)
         try {
-            onEventThread {
-                val scene = ImageComposeScene(100, 100, Density(1f)) {
+            run {
+                val scene = TestScene(100, 100, Density(1f)) {
                     ShippedLanguageProvider("en") {
-                        PublishShellLook(look, shell.app, "", CustomizationSettings())
+                        PublishShellLook(look, shell.app, "")
                     }
                 }
                 try {
@@ -116,15 +113,14 @@ class ShellLookTest {
     }
 
     @Test
-    fun `a document without the look manager or the themes module draws the console and the boot window in the base answers`() {
-        ModuleAppLevel.writeDocument(dir, listOf(I18nApi.ID))
-        val shell = ModuleAppLevel(dir, CompiledModules, scope, named = documentModules(dir))
+    fun `a build without the look manager or the themes module draws the console and the boot window in the base answers`() {
+        val shell = ModuleAppLevel(dir, listOf(I18nModule), scope)
         try {
             assertNull(shell.app.find(LookKeys.Provide), "no manager answers the look")
             assertEquals(ColourAnswers.BASE.inkMain to ColourAnswers.BASE.groundDark, drawn(shell) { ink, _ -> ink != null })
         } finally {
             shell.close()
         }
-        assertSame(LookProvision.NONE, ShellLookValues.Look.atBoot(bootValues(dir)), "and the boot window has no look either")
+        assertSame(LookProvision.NONE, ShellLookValues.Look.atBoot(bootValues(dir, listOf(I18nModule))), "and the boot window has no look either")
     }
 }

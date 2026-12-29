@@ -1,5 +1,9 @@
 package dev.hivens.launcher.legacy
 
+import dev.hivens.launch.IJavaManager
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackRepository
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import java.nio.file.Files
 import java.nio.file.Path
@@ -139,18 +143,17 @@ class RetiredClientAdopterLinkTest {
         assertEquals(13L, adopted.sharedBytes, "three bytes of jei plus ten of config")
     }
 
-    private object NoJava : dev.hivens.launch.IJavaManager {
-        override suspend fun getJavaPath(version: String): Path = Path.of("/usr/bin/java")
+    private object NoJava : IJavaManager {
         override suspend fun getJavaPathForMajor(javaMajor: Int, onProgress: (String) -> Unit): Path =
             Path.of("/usr/bin/java")
     }
 
-    private object NullRepo : dev.hivens.core.api.interfaces.IPackRepository {
-        private val flow = kotlinx.coroutines.flow.MutableStateFlow<List<dev.hivens.packs.api.PackInstance>>(emptyList())
+    private object NullRepo : PackRepository {
+        private val flow = MutableStateFlow<List<PackInstance>>(emptyList())
         override fun observe() = flow
         override suspend fun list() = flow.value
         override suspend fun get(id: String) = null
-        override suspend fun put(instance: dev.hivens.packs.api.PackInstance) {}
+        override suspend fun put(instance: PackInstance) {}
         override suspend fun delete(id: String) {}
     }
 }

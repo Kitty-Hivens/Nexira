@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.surface.NxSurface
@@ -23,9 +24,8 @@ data class AboutLinksProps(
     @PropLabel("widget.about.links.card.title") val title: String = "",
 )
 
-// External links: repo + issue tracker + releases. URLs are stable
-// upstream so they stay inline rather than threading through
-// configuration. Per-button atomization would be the same shape as
+// External links: repo + issue tracker + releases, of the repository the
+// application says it is built from. Per-button atomization would be the same shape as
 // system rows -- one card per button or floating buttons. Single
 // card matches the legacy visual.
 @Widget(
@@ -49,10 +49,11 @@ private fun AboutLinksCardWidgetBody(instance: WidgetInstance) {
     Column(Modifier.fillMaxWidth().padding(20.dp)) {
         SectionLabel(p.title.ifBlank { s.text("aboutSectionLinks") })
         Spacer(Modifier.height(12.dp))
-        LinkButton(s.text("aboutLinkGithub"),    "https://github.com/Kitty-Hivens/Nexira",         NxIcon.Code)
+        val repository = "https://github.com/" + AppInformation.found.repository
+        LinkButton(s.text("aboutLinkGithub"),    repository,               NxIcon.Code)
         Spacer(Modifier.height(8.dp))
-        LinkButton(s.text("aboutLinkBugReport"), "https://github.com/Kitty-Hivens/Nexira/issues",  NxIcon.BugReport)
+        LinkButton(s.text("aboutLinkBugReport"), "$repository/issues",   NxIcon.BugReport)
         Spacer(Modifier.height(8.dp))
-        LinkButton(s.text("aboutLinkReleases"),  "https://github.com/Kitty-Hivens/Nexira/releases", NxIcon.Download)
+        LinkButton(s.text("aboutLinkReleases"),  "$repository/releases", NxIcon.Download)
     }
 }

@@ -10,7 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -100,7 +100,7 @@ class CutGestureRestoreTest {
     private fun drag(store: DocumentStore, edit: DocumentEditor, end: End, drag: DragController = DragController()) {
         var shown by mutableStateOf(true)
         val registry = DropTargetRegistry()
-        val scene = ImageComposeScene(width = 300, height = 300, density = Density(1f)) {
+        val scene = TestScene(width = 300, height = 300, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 Box(Modifier.fillMaxSize()) {
                     if (shown) {

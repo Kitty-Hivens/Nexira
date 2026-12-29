@@ -71,11 +71,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "nexira"
 
-// PARKED. Groundwork for a module-loading architecture that is not the shape the
-// launcher is built in today; it lives under experimental/ alongside the design
-// notes it came from. Kept in the build so it keeps compiling and its tests keep
-// running -- parked code that falls out of the build rots instead of waiting.
-include(":experimental:client-boot")
 // Files on disk, done so a power loss or a hostile document cannot hurt what is on them: a write that
 // lands whole, an owner-only credential file, a path refused for leaving its root, a budget on unpacking.
 // It owns no subject, so it is an artifact the parts that write files depend on rather than anybody's API.
@@ -87,6 +82,12 @@ include(":artifacts:no-local-network")
 include(":artifacts:read-only-stores")
 // The files the modules' settings domains are kept in, which every application answers alike.
 include(":artifacts:settings-files")
+// The modules an application was built with, read off the class path, which every application does alike.
+include(":artifacts:declared-modules")
+// The agent that points the game's authlib at a service that stands in for Mojang's sessions, and what a provider of such
+// a service makes one with, the jar inside. Neither knows a service.
+include(":artifacts:authlib-agent")
+include(":artifacts:authlib-redirect")
 // A tree of files with their hashes, which is what every manifest here is: a release, a pack's build, the
 // baseline an install laid down, a login response. Data only, so a published contract may name it.
 include(":artifacts:file-manifest")
@@ -99,6 +100,7 @@ include(":artifacts:transfers")
 // What time it is, asked through a seam, so a test of anything that expires winds time itself instead of
 // waiting for it. Owned by no subject: a cache entry, a remembered folder size and a clan role all expire.
 include(":artifacts:clock")
+include(":artifacts:xodus")
 // An answer kept for a while: one upstream read per key however many callers ask, an entry served while it
 // refreshes behind them, a store handed in. Owned by no subject, since the news, the sources and the pack
 // listings all keep answers.
@@ -107,7 +109,8 @@ include(":artifacts:cache")
 // in memory, and the question a kept picture's server is asked behind the drawing. Owned by no subject, since
 // the packs, the catalogue, the news and the skins all draw pictures.
 include(":artifacts:pictures")
-include(":artifacts:raster")
+// The pixels of a decoded picture as an image Compose draws, for whatever decodes one to draw it.
+include(":artifacts:raster-image")
 // What a log line may not carry out of the machine: the shapes a leak takes, and the exact values of the
 // secrets in hand. Owned by no subject, since the log pipeline, the console, the crash report and the
 // diagnostic bundle all pass text through it.
@@ -116,6 +119,16 @@ include(":artifacts:redaction")
 // the RAM a game may count on, the cores and the swap. Owned by no subject, since the launch, the runtime
 // download, the diagnostics and the pages that show a RAM slider all ask.
 include(":artifacts:machine")
+// The last things that happened in the process, for a report to say what led up to it.
+include(":artifacts:action-ring")
+// Minecraft's tag format, which its worlds and its server list are in.
+include(":artifacts:nbt")
+// The address of a Minecraft server as the game reads one, with the record its domain may keep. Owned by no subject,
+// since the worlds ask a server who plays on it and the launch sends a game to one.
+include(":artifacts:server-address")
+// What the process costs, and what only a desktop's JVM can add to that.
+include(":artifacts:process-memory")
+include(":artifacts:process-memory-hotspot")
 // What the game's JVM is started with: the flag set as a model rather than a string, the presets, and the
 // heap derived for the next launch from what the last ones did. Owned by no subject, since the launch builds
 // the arguments and a pack's settings page edits them.
@@ -129,17 +142,10 @@ include(":engine:client-core")
 include(":engine:client-core-testing")
 // A render of a component in one theme, for the tests that draw with :nx-ui.
 include(":ui:nx-ui-testing")
-// Auth seam carved out of the launcher god-module: :client-auth holds the
-// provider-agnostic AuthProvider SPI, :client-auth-smartycraft the SmartyCraft impl,
-// :client-auth-microsoft the Microsoft (MSA device-code) impl.
-include(":engine:client-auth")
-include(":engine:client-auth-smartycraft")
-include(":engine:client-auth-offline")
-include(":engine:client-auth-microsoft")
+include(":engine:pack-apply")
+include(":engine:pack-content")
+include(":engine:pack-scan")
 include(":engine:client-launcher")
-// What decides how sound plays: the queue, the repeat modes and the state machine over an
-// engine. Shared by the desktop and Android builds; the engines are handed in.
-include(":engine:client-playback")
 // The Android application: hosts the shared modules on a phone. It cannot even be configured
 // without an SDK, so a machine that has none (the analysis container, a contributor who only
 // builds the desktop launcher) leaves it out instead of failing the whole build.
@@ -153,9 +159,6 @@ val androidSdkKnown = System.getenv("ANDROID_HOME") != null ||
 // end of file and took the test leg of a release run with it.
 val androidAppWanted = providers.gradleProperty("nexira.androidApp").orNull != "off"
 if (androidSdkKnown && androidAppWanted) include(":apps:android-app")
-// Media playback support (yt-dlp + URL video cache) feeding the Skinema player.
-// Its own seam: consumed by the UI only, unknown to the launch engine.
-include(":engine:client-media")
 // Tray seam carved out of app: :client-tray holds the TrayController SPI
 // and its libtray-backed impl. It depends only on libtray -- the launch engine
 // and auth are off-limits by construction, so a tray action can never block on
@@ -233,6 +236,7 @@ include(":kernel:widget-loader")
 // compiles against, the module answers the keys and is brought in only by a document
 // that names it.
 include(":modules:packs-api")
+include(":modules:pack-store-xodus")
 include(":modules:packs")
 // The launcher's own update: every state it passes through, as keys any visual reads.
 include(":modules:update-api")
@@ -248,15 +252,18 @@ include(":modules:recovery")
 include(":modules:boot-screen")
 // The system the launcher runs on: what its host can do, and the machine's facts as a module.
 include(":modules:system-api")
+include(":modules:window-input-api")
 include(":modules:vector-api")
 include(":modules:vector-resvg")
+include(":modules:raster-api")
+include(":modules:raster-skia")
+include(":modules:raster-android")
 include(":modules:system-info")
 include(":modules:console-api")
 include(":pages:console-page")
 include(":modules:console")
 include(":modules:sessions-api")
 include(":pages:home-page-api")
-include(":pages:library-page-api")
 include(":pages:browse-page-api")
 include(":pages:profile-page-api")
 include(":pages:profile-page")
@@ -271,6 +278,7 @@ include(":pages:home-page")
 include(":pages:library-page")
 include(":pages:pack-versions-page")
 include(":pages:pack-page")
+include(":pages:pack-page-card")
 include(":ui:markup-compose")
 include(":pages:content-kit")
 include(":pages:catalogue-kit")
@@ -290,14 +298,34 @@ include(":pages:project-build-page-api")
 include(":modules:sessions")
 // Plain containers a document lays its widgets out with.
 include(":modules:layout-containers")
-// Decor a person places where they want it: a field of particles.
+// The frame a composition is arranged in: the rails with their entries and the content between them, what a widget
+// needs to stand in a rail, and the title bar of a window that wears no frame of the system's.
+include(":modules:rails-api")
+include(":modules:rails")
+include(":modules:title-bar")
+// The way the person went through the pages, as a line of them.
+include(":pages:trail")
+// Files and folders the person picks: what a page asks with, and who opens the dialog on each platform.
+include(":modules:file-picker-api")
+include(":modules:file-picker")
+include(":modules:file-picker-android")
+// Fields of particles a person places and effects the interface is drawn through, and what brings one.
+include(":modules:decor-api")
 include(":modules:decor")
 // What the person's keys, buttons and the system's back fire, as the document binds them.
 include(":modules:input-bindings")
 // The games running now as a strip for a title bar.
 include(":modules:sessions-strip")
-include(":modules:net-api")
+// The report of a crash and the bundle a person sends with one.
+include(":modules:diagnostics-api")
+include(":modules:diagnostics")
 include(":modules:news-api")
+// What keeps the news channels every module brings, and two of them: a pool of lines, and an address the person names.
+include(":modules:news")
+include(":modules:news-curated")
+include(":modules:news-minecraft")
+include(":modules:news-packs")
+include(":modules:news-syndication")
 include(":modules:background-api")
 include(":modules:backgrounds")
 include(":modules:village")
@@ -316,7 +344,36 @@ include(":modules:sound-api")
 // of sound: see audio-api's own notes.
 include(":host:audio-api")
 include(":host:audio-libsound")
+include(":host:audio-android")
+// A stream of it as the sink a skinema player takes.
+include(":host:audio-skinema")
+// A skinema player as a playback, for the engines and for a wallpaper a player drives, and its picture as something to draw.
+include(":host:skinema-playback")
+include(":host:skinema-picture")
 include(":modules:sound")
+// Playing one file, and the answers to it: skinema on a desktop, Media3 on a phone. Above the sound and below the player.
+include(":modules:playback-api")
+include(":modules:playback-skinema")
+include(":modules:playback-media3")
+// A playback with a picture, and skinema's answer to it.
+include(":modules:video-api")
+include(":modules:video-skinema")
+// The choice of the quicker drawing, on a desktop.
+include(":modules:video-quick")
+// The address of a video as a file: who keeps the files, and what fetches from a page of a video service.
+include(":modules:video-fetch-api")
+include(":modules:video-fetch")
+include(":modules:video-fetch-ytdlp")
+// The player: the channel, what holds it, and the commands that drive it.
+include(":modules:player-api")
+include(":modules:player")
+// The person's files on it, one after another.
+include(":modules:music")
+// A video wallpaper on it, and the desktop's media controls over it.
+include(":modules:backgrounds-skinema")
+// The parallax by the tilt of a phone.
+include(":modules:backgrounds-tilt")
+include(":modules:media-session")
 // The pixel-art kit the village and the interface over it share: the art grid, trees, the step to an image.
 include(":ui:pixel-art")
 // The pixel interface's components: the book, the dialogue, the plate, the faces, shared by the sky and the sections.
@@ -325,6 +382,10 @@ include(":ui:pixel-ui")
 include(":modules:sky")
 // The sections of the new interface, each a place a navigation leads to: the player's packs as a book.
 include(":modules:packs-place")
+// The worlds and the servers of an installed pack, and how they are drawn.
+include(":modules:worlds-api")
+include(":modules:worlds")
+include(":modules:worlds-nx")
 // A window with the new interface alone over the village, for working on it live. Not shipped.
 include(":dev-tools:interface-bench")
 // The small application a bench is drawn in: the host put together the way an application does it, once for all of them.
@@ -332,21 +393,29 @@ include(":dev-tools:mini-app")
 // What an assembled launcher costs at rest, measured and held to a limit. Started in the application's place.
 include(":dev-tools:budget")
 include(":modules:notices-api")
+include(":modules:notices")
 include(":modules:notices-nx")
 include(":modules:players")
 include(":modules:news-feed")
 include(":modules:activity-api")
+include(":modules:activity")
+include(":modules:activity-nx")
+include(":modules:accounts-nx")
 // The accounts and sign-in module: the keys a widget reads and fires for who the
 // launcher is signed in as, the stored accounts and every way to sign in and out.
 // Its API carries no secret, and the module itself never depends on the interface.
 include(":modules:accounts-api")
+include(":modules:account-provider-api")
+include(":modules:account-sessions-api")
 include(":modules:smartycraft-api")
 include(":modules:accounts")
+// Who a person can sign in with, each a module over :modules:account-provider-api.
+include(":modules:accounts-smartycraft")
+include(":modules:accounts-microsoft")
 include(":modules:wardrobe-api")
 include(":modules:wardrobe")
 // The catalogue module: the keys a widget reads and fires to search the pack sources and
 // the catalogue, open a project, a build or a pack page, and put a project into a pack.
-// Like the others, brought in only by a document that names it.
 include(":modules:catalogue-api")
 include(":modules:catalogue")
 // Pages and their history, which the kernel does not have: what is shown and with what
@@ -376,6 +445,12 @@ include(":host:cursor-sdl")
 include(":host:cursor-compose")
 include(":host:opener-api")
 include(":host:opener-sdl")
+
+// What a phone brings for the same contracts, over the application's context.
+include(":host:android-context")
+include(":host:opener-android")
+include(":host:clipboard-android")
+include(":host:main-dispatcher")
 // Above the host's contracts rather than among them: an application made of windows, which is what the contracts add
 // up to and what none of them answers on its own.
 include(":host:app-windows")
@@ -394,7 +469,7 @@ include(":modules:editor")
 include(":modules:source-mirror")
 include(":modules:source-modrinth")
 // The mod loaders, one module per family: what each knows of its own upstream, what it needs on disk and how the
-// game starts with it, brought as a contribution of the launch API's loader contract. A document that names none
+// game starts with it, brought as a contribution of the launch API's loader contract. A build with none
 // of them starts vanilla and nothing else, and a third party adds a loader the same way.
 // What more than one of them needs and none owns is an artifact beside them, not a module.
 include(":loaders:kit")
@@ -430,15 +505,14 @@ include(":look:colour-nx")
 include(":look:colour-nx-controls")
 include(":look:motion-api")
 include(":look:motion")
-// The nx motion provider: nx's durations and curves, and the person's reduce motion, kept in its
-// own settings.
+// The nx motion provider: nx's durations and curves.
 include(":look:motion-nx")
-// The UI that steers the nx motion provider: the reduce motion switch.
-include(":look:motion-nx-controls")
 include(":look:shape-api")
 include(":look:shape")
 // The nx shape provider: nx's corners, with no settings of its own.
 include(":look:shape-nx")
+// The rounded shape provider: the softer corners, for whoever prefers them to nx's.
+include(":look:shape-rounded")
 include(":look:stroke-api")
 include(":look:stroke")
 // The nx stroke provider: nx's strokes, with no settings of its own.
@@ -472,9 +546,9 @@ include(":look:sound-api")
 include(":look:sound")
 // The pixel sound provider: blips and swishes made in code, for the pixel interface, with no settings of its own.
 include(":look:sound-pixel")
+include(":look:sound-nx")
 // What previews and tests draw with: the interface it asks, and the
 // implementation, which is in no application.
 include(":look:preview-api")
 include(":look:preview")
 include(":apps:profiler-agent")
-include(":apps:authlib-agent")

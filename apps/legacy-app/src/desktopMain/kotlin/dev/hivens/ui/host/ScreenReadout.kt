@@ -12,11 +12,8 @@ import dev.hivens.ui.diag.Screens
  * none: a window with nowhere else to go opens there, which is what makes it the one to report.
  */
 internal fun screensSeen(displays: List<Display>) {
-    val main = displays.firstOrNull { it.primary } ?: displays.firstOrNull()
-    Screens.publish(
-        main = main?.facts() ?: ScreenFacts.unknown,
-        tallestPixelHeight = displays.maxOfOrNull { it.pixelHeight() } ?: 0,
-    )
+    val main = displays.firstOrNull { it.primary }
+    Screens.publish((listOfNotNull(main) + (displays - setOfNotNull(main))).map { it.facts() })
 }
 
 /**
@@ -28,9 +25,7 @@ internal fun screensSeen(displays: List<Display>) {
  */
 private fun Display.facts(): ScreenFacts = ScreenFacts(
     widthPx = (bounds.width * pixelDensity).toInt(),
-    heightPx = pixelHeight(),
+    heightPx = (bounds.height * pixelDensity).toInt(),
     scale = scale,
     refreshHz = refreshHz,
 )
-
-private fun Display.pixelHeight(): Int = (bounds.height * pixelDensity).toInt()

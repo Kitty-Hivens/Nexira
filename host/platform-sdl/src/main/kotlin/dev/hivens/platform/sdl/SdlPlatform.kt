@@ -27,9 +27,11 @@ import org.lwjgl.sdl.SDLEvents.SDL_EVENT_TEXT_INPUT
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_CLOSE_REQUESTED
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_DISPLAY_CHANGED
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_ENTER_FULLSCREEN
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_FOCUS_GAINED
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_HIDDEN
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_FOCUS_LOST
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_LEAVE_FULLSCREEN
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_MAXIMIZED
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_MINIMIZED
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_MOUSE_ENTER
@@ -61,6 +63,7 @@ import org.lwjgl.sdl.SDLVideo.SDL_GetDisplayUsableBounds
 import org.lwjgl.sdl.SDLVideo.SDL_GetDisplays
 import org.lwjgl.sdl.SDLVideo.SDL_GetPrimaryDisplay
 import org.lwjgl.sdl.SDLVideo.SDL_GetWindowDisplayScale
+import org.lwjgl.sdl.SDLVideo.SDL_GetWindowFlags
 import org.lwjgl.sdl.SDLVideo.SDL_GetWindowFromID
 import org.lwjgl.sdl.SDLVideo.SDL_GetWindowPixelDensity
 import org.lwjgl.sdl.SDLKeyboard.SDL_GetModState
@@ -239,7 +242,7 @@ class SdlPlatform @JvmOverloads constructor(
                     // Something changed and the screen is ready for another picture.
                     wantsFrame && now >= due -> {
                         frameWanted.set(false)
-                        drawnAt = now
+                        drawnAt = beatOf(due, now, frameNanos)
                         drawFrame()
                     }
                     // Something changed and the screen is not. Waited out on the queue rather than spun, so an event
@@ -327,12 +330,12 @@ class SdlPlatform @JvmOverloads constructor(
                 PlatformEvent.Moved(event.window().handle(), event.window().data1(), event.window().data2())
             SDL_EVENT_WINDOW_FOCUS_GAINED -> PlatformEvent.FocusChanged(event.window().handle(), focused = true)
             SDL_EVENT_WINDOW_FOCUS_LOST -> PlatformEvent.FocusChanged(event.window().handle(), focused = false)
-            SDL_EVENT_WINDOW_MINIMIZED ->
-                PlatformEvent.StateChanged(event.window().handle(), WindowVisibility.Minimized)
-            SDL_EVENT_WINDOW_MAXIMIZED ->
-                PlatformEvent.StateChanged(event.window().handle(), WindowVisibility.Maximized)
-            SDL_EVENT_WINDOW_RESTORED ->
-                PlatformEvent.StateChanged(event.window().handle(), WindowVisibility.Normal)
+            // Read off the window rather than out of the event, which names the change alone: a window that leaves the
+            // full screen goes back to filling the work area where it did before, and says only that it left.
+            SDL_EVENT_WINDOW_MINIMIZED, SDL_EVENT_WINDOW_MAXIMIZED, SDL_EVENT_WINDOW_RESTORED,
+            SDL_EVENT_WINDOW_ENTER_FULLSCREEN, SDL_EVENT_WINDOW_LEAVE_FULLSCREEN -> event.window().let {
+                PlatformEvent.StateChanged(it.handle(), visibilityOf(SDL_GetWindowFlags(SDL_GetWindowFromID(it.windowID()))))
+            }
             SDL_EVENT_WINDOW_SHOWN -> PlatformEvent.VisibleChanged(event.window().handle(), visible = true)
             SDL_EVENT_WINDOW_HIDDEN -> PlatformEvent.VisibleChanged(event.window().handle(), visible = false)
             // SDL names the screen the window moved to in data1, as the id its own display list uses.
@@ -502,11 +505,23 @@ class SdlPlatform @JvmOverloads constructor(
                 SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1")
             }
             if (appId != null) SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_IDENTIFIER_STRING, appId)
-            if (appName != null) SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_NAME_STRING, appName)
+            if (appName != null) {
+                SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_NAME_STRING, appName)
+                nameProcess(appName)
+            }
             check(SDL_Init(SDL_INIT_VIDEO)) { "SDL did not start: ${SDL_GetError()}" }
         }
     }
 }
+
+/**
+ * What the frame drawn at [now] counts as drawn at, for the next one to be due a [frame] later: the moment it was [due].
+ *
+ * The loop waits in whole milliseconds, so it comes to a frame up to one late. Counted from when it came, every frame
+ * put off the one after it, and what moves was drawn 57 times a second on a screen of 60. A frame later than a whole
+ * one starts the count anew, since there is nothing to catch up with after a rest.
+ */
+internal fun beatOf(due: Long, now: Long, frame: Long): Long = if (now - due < frame) due else now
 
 /** SDL's rectangle as the contract's, read off the struct before the stack frame it sits in goes. */
 private fun SDL_Rect.rect(): ScreenRect = ScreenRect(x(), y(), w(), h())

@@ -2,6 +2,7 @@ package dev.hivens.packs.api
 
 import dev.hivens.manifest.FileManifest
 import kotlinx.serialization.Serializable
+import java.nio.file.Path
 
 /**
  * One pack as the launcher keeps it: what it was installed from, where its files are, what it is pinned to and
@@ -13,9 +14,8 @@ import kotlinx.serialization.Serializable
  *
  * Two installations of one pack are allowed, so the record's identity is its own [id], a UUID as a string, and
  * not the pack it points at: two instances may legitimately want the same folder name, and a UUID needs no
- * uniqueness check when one is created. The files live under the launcher's instances folder in a folder named
- * [instanceDirName], and the resolved path is not held here on purpose, since a record is data and resolving a
- * path is the repository's.
+ * uniqueness check when one is created. The record names its folder and holds no path, since the data folder can
+ * move under it: [folderIn] answers where the files are.
  */
 @Serializable
 data class PackInstance(
@@ -24,9 +24,8 @@ data class PackInstance(
     val packRef: PackReference,
     val displayName: String,
     /**
-     * Subdirectory name under `<dataDir>/instances/`. Repository
-     * resolves to the absolute path; this field never carries a
-     * leading separator or any path-traversal component.
+     * Name of the pack's own folder, see [folderIn]. Never carries a
+     * separator or any path-traversal component.
      */
     val instanceDirName: String,
     val createdAtEpoch: Long,
@@ -108,4 +107,13 @@ data class PackInstance(
      * label is identity enough.
      */
     val installedBuildKey: String? = null,
-)
+) {
+    /**
+     * The label of the build this instance is on: [pinnedPackVersion], or the build it was installed from where
+     * nothing was recorded since. Null means neither says, and the source's latest stands.
+     */
+    val installedVersion: String? get() = pinnedPackVersion ?: packRef.version
+
+    /** Where this pack's files are, under the launcher's data folder [dataDir]. */
+    fun folderIn(dataDir: Path): Path = InstanceFolders.of(dataDir, instanceDirName)
+}

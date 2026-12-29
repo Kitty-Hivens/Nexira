@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -101,7 +101,7 @@ class BackdropBlurRenderTest {
         blurDp: Float?,
         plate: Color? = null,
     ): Sample {
-        val scene = ImageComposeScene(width = W, height = H, density = Density(1f)) {
+        val scene = TestScene(width = W, height = H, density = Density(1f)) {
             NxThemed(TestTheme, dark = true) {
                 Box(Modifier.fillMaxSize().drawBehind { stripes() }) {
                     if (plate != null) {

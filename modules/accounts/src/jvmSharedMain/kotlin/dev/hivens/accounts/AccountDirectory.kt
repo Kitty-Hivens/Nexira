@@ -3,12 +3,10 @@ package dev.hivens.accounts
 import dev.hivens.accounts.api.AccountRef
 import dev.hivens.accounts.api.AccountRemoval
 import dev.hivens.accounts.api.AccountView
-import dev.hivens.accounts.api.FaceChoice
 import dev.hivens.accounts.api.RemovalOutcome
 import dev.hivens.accounts.api.RemovalView
-import dev.hivens.auth.AccountStore
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.core.data.releasingFace
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -26,7 +24,7 @@ import org.slf4j.LoggerFactory
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * The stored accounts as a list a widget reads, which face fronts the launcher, and
+ * The stored accounts as a list a widget reads, which of them plays, and
  * whether a sign-in keeps its account. Read again whenever the accounts may have
  * changed, which every part of this module that writes the store says through
  * [refresh]: the store itself tells nobody.
@@ -40,18 +38,14 @@ import java.util.concurrent.ConcurrentHashMap
 class AccountDirectory(
     private val accounts: AccountStore,
     private val settings: ISettingsService,
-    private val host: AccountsHost,
+    /** Saves a choice of the person's, its first argument naming it for the log. */
+    private val save: (what: String, write: () -> Unit) -> Unit,
     private val scope: CoroutineScope,
 ) {
     private val _accounts = MutableStateFlow<List<AccountView>?>(null)
 
     /** Every stored account, as of the last read. Null until the first read lands. */
     val list: StateFlow<List<AccountView>?> = _accounts.asStateFlow()
-
-    private val _face = MutableStateFlow(FaceChoice())
-
-    /** The provider the person named to front the launcher, or none. */
-    val face: StateFlow<FaceChoice> = _face.asStateFlow()
 
     private val _remember = MutableStateFlow(true)
 
@@ -66,7 +60,7 @@ class AccountDirectory(
     // first is still at the store does not find one account left and remove that too.
     private val removing: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
-    // A face choice and a removal each write the choice and sign the session in, so they run one
+    // A choice of who plays and a removal each write the choice and sign the session in, so they run one
     // at a time in the order they were asked for: a removal right behind a choice sees it made.
     private val facing = Mutex()
 
@@ -85,8 +79,10 @@ class AccountDirectory(
             reading.withLock {
                 try {
                     val (stored, current) = withContext(Dispatchers.IO) { accounts.listAccounts() to settings.getSettings() }
-                    _accounts.value = stored.map { accountView(it) }
-                    _face.value = FaceChoice(current.preferredFaceProvider)
+                    // What was known of a session stands until it is read again: listed as gone meanwhile, an account in
+                    // use would ask to be signed in to at every change of the list.
+                    val known = _accounts.value.orEmpty().associateBy { it.providerKey to it.accountId }
+                    _accounts.value = stored.map { accountView(it) }.map { it.copy(online = known[it.providerKey to it.accountId]?.online ?: it.online) }
                     _remember.value = current.saveCredentials
                     val full = withContext(Dispatchers.IO) {
                         stored.map { account ->
@@ -112,7 +108,7 @@ class AccountDirectory(
     }
 
     /**
-     * The face the launcher should wear right now: the person's choice first, licence
+     * The face the launcher should wear right now: the account last chosen to play first, licence
      * priority behind it. Reading the store's primary session bare decides by
      * priority alone, which silently discards the choice the moment anything is
      * signed in or out. Off the main thread.
@@ -120,24 +116,10 @@ class AccountDirectory(
     internal fun faceSession(): SessionData? = accounts.primarySession(settings.getSettings().preferredFaceProvider)
 
     /**
-     * Names [choice] to front the launcher and signs [session] in as the face that
-     * comes of it. The store decides, so a provider whose account has since gone lands
-     * on the same fallback as at startup.
+     * Makes [account] its provider's active one, puts that provider in front, and signs [session] in as it. The store
+     * decides, so an account that has since gone lands on the same fallback as at startup.
      */
-    fun setFace(choice: FaceChoice, session: SessionStore) {
-        _face.value = choice
-        inTurn {
-            val face = withContext(Dispatchers.IO) {
-                settings.updateSettings { it.copy(preferredFaceProvider = choice.providerKey) }
-                faceSession()?.let { it to session.providerOf(it) }
-            }
-            face?.let { (signed, provider) -> session.signIn(signed, provider) }
-        }
-    }
-
-    /** Makes [account] its provider's active one, puts that provider in front, and signs [session] in as it. */
     fun playAs(account: AccountRef, session: SessionStore) {
-        _face.value = FaceChoice(account.providerKey)
         inTurn {
             val face = withContext(Dispatchers.IO) {
                 accounts.setActive(account.providerKey, account.accountId)
@@ -150,7 +132,7 @@ class AccountDirectory(
     }
 
     /**
-     * Runs [block] after every face choice and removal asked for before it. Started on the caller's
+     * Runs [block] after every choice of who plays and removal asked for before it. Started on the caller's
      * thread, so the turn is taken in call order before anything suspends.
      */
     private fun inTurn(block: suspend () -> Unit) {
@@ -162,12 +144,17 @@ class AccountDirectory(
         _remember.value = value
         // The choice outlives the form, so it is saved on the flip rather than at a
         // sign-in: a person who unticks and leaves without signing in has made it.
-        host.persist("remember me") { settings.updateSettings { it.copy(saveCredentials = value) } }
+        save("remember me") {
+            settings.updateSettings { it.copy(saveCredentials = value) }
+            // A read already under way shows the choice before this one.
+            refresh()
+        }
     }
 
     /**
-     * Removes the active account of [request]'s provider, lets go of the face choice that
-     * named the provider where it has no other, and signs [session] in as the face that is left. Where the store gives
+     * Removes the active account of [request]'s provider, takes the provider out of the front
+     * where it has no other, and signs [session] in as the face that is left where the launcher was
+     * signed in as the one removed. Where the store gives
      * no face for what is left, the launcher stays signed in as it was and the outcome
      * says so, for whoever asked to put the sign-out question to the person: nothing
      * else is cleared without their word. A removal asked for while one of the same
@@ -179,14 +166,18 @@ class AccountDirectory(
         _removals.update { it + (provider to RemovalView(request.ticket, RemovalOutcome.Removing)) }
         inTurn {
             val outcome = try {
+                val removed = withContext(Dispatchers.IO) { accounts.listAccounts().firstOrNull { it.providerId == provider } }
+                val playing = removed == null || session.signedIn(provider)?.session?.accountId == removed.accountId
                 val face = withContext(Dispatchers.IO) {
-                    accounts.listAccounts().firstOrNull { it.providerId == provider }
-                        ?.let { accounts.removeAccount(it.providerId, it.accountId) }
-                    // The face choice goes with the last account of the provider it named.
+                    removed?.let { accounts.removeAccount(it.providerId, it.accountId) }
+                    // A provider with no account left fronts nothing, and is not to come back by itself with the next sign-in.
                     if (accounts.listAccounts().none { it.providerId == provider }) settings.updateSettings { it.releasingFace(provider) }
                     faceSession()?.let { it to session.providerOf(it) }
                 }
-                if (face != null) {
+                if (!playing) {
+                    // Whoever the launcher is signed in as stays, or nobody where nobody was.
+                    RemovalOutcome.Moved
+                } else if (face != null) {
                     session.signIn(face.first, face.second)
                     RemovalOutcome.Moved
                 } else {

@@ -1,6 +1,9 @@
 package dev.hivens.notices.nx
 
+import dev.hivens.look.sound.api.SoundRole
+import dev.hivens.look.sound.api.rememberSounds
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.nx.rememberWindowEdges
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import androidx.compose.animation.core.tween
@@ -31,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import dev.hivens.i18n.api.strings
+import dev.hivens.notices.api.NoticeCall
 import dev.hivens.notices.api.Notices
 import dev.hivens.ui.press.clickable
 import dev.hivens.ui.theme.Motion
@@ -39,10 +43,10 @@ import java.time.Instant
 import kotlin.time.Duration.Companion.milliseconds
 import dev.hivens.ui.theme.NxInk
 
+/** The notices on [center], stacked and aged out. [muted] shows none of them and ages them all the same. [run] runs what a button holds. */
 @Composable
-fun NotificationStack(center: Notices) {
+fun NotificationStack(center: Notices, muted: Boolean, run: (NoticeCall) -> Unit) {
     val groups by center.groups.collectAsState()
-    val doNotDisturb by center.doNotDisturb.collectAsState()
 
     // Gate the 1Hz ticker on groups.isNotEmpty -- NotificationStack is
     // mounted in AppShell at all times, so a naive `LaunchedEffect(Unit)`
@@ -77,7 +81,16 @@ fun NotificationStack(center: Notices) {
     // present in a list's first composition arrives without an appearance
     // animation, so unmounting on empty would cost every first toast its fade-in.
     // With no items the column measures to zero and overlays nothing.
-    if (doNotDisturb) return
+    if (muted) return
+
+    // Heard for a notice that was not there a moment ago, and not for those already up when the stack is first drawn.
+    val sounds = rememberSounds()
+    var heard by remember { mutableStateOf(groups.map { it.sourceKey }.toSet()) }
+    LaunchedEffect(groups) {
+        val up = groups.map { it.sourceKey }.toSet()
+        if ((up - heard).isNotEmpty()) sounds.play(SoundRole.Notice)
+        heard = up
+    }
 
     val strings = strings(NoticesNxModule.ID)
     // Overflow expansion: click "+N more" to show every group instead of
@@ -93,7 +106,8 @@ fun NotificationStack(center: Notices) {
     val motion = remember(motionMs) { tween<Float>(motionMs) }
     val placement = remember(motionMs) { tween<IntOffset>(motionMs) }
 
-    Box(modifier = Modifier.fillMaxSize().padding(top = 16.dp, end = 16.dp)) {
+    val edge = rememberWindowEdges()
+    Box(modifier = Modifier.fillMaxSize().padding(start = 16.dp + edge.start, top = 16.dp + edge.top, end = 16.dp + edge.end)) {
         // A LazyColumn (not a scrolling Column) is what carries the item
         // animations: keyed items fade in on arrival, fade out on dismissal --
         // which a plain Column cannot do, since a dismissed group is gone from
@@ -115,6 +129,7 @@ fun NotificationStack(center: Notices) {
                     group     = group,
                     now       = clockTick,
                     onDismiss = { center.dismiss(group.sourceKey) },
+                    run       = run,
                     modifier  = Modifier.animateItem(
                         fadeInSpec    = motion,
                         placementSpec = placement,

@@ -39,6 +39,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.hivens.look.sound.api.SoundRole
+import dev.hivens.look.sound.api.rememberSounds
 import dev.hivens.ui.customization.sliderKeyboardAdjust
 import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.NxColor
@@ -115,6 +117,9 @@ private val THUMB_REST = 6.5.dp
 private val THUMB_HOVER = 8.dp
 private val THUMB_DRAG = 9.5.dp
 
+/** How many ticks a drag over the whole track makes. */
+private const val NOTCHES = 24
+
 /**
  * The bare track, drawn rather than borrowed.
  *
@@ -150,10 +155,13 @@ fun NxSliderTrack(
 
     val span = (range.endInclusive - range.start).takeIf { it > 0f } ?: 1f
     val fraction = ((value - range.start) / span).coerceIn(0f, 1f)
+    val sounds = rememberSounds()
     val report = rememberUpdatedState<(Float) -> Unit> { x ->
         val travel = width.floatValue - 2f * insetPx
         if (travel > 0f) {
             val f = ((x - insetPx) / travel).coerceIn(0f, 1f)
+            // A tick each time it passes a notch.
+            if ((f * NOTCHES).toInt() != (fraction * NOTCHES).toInt()) sounds.play(SoundRole.Step)
             onValueChange(range.start + f * span)
         }
     }

@@ -7,17 +7,23 @@
     <id>dev.hivens.nexira</id>
 
     <name>Nexira</name>
-    <summary>Unofficial launcher for SMARTYcraft</summary>
+    <summary>Unofficial launcher for SMARTYcraft and almost any other Minecraft</summary>
 
     <metadata_license>CC0-1.0</metadata_license>
     <project_license>GPL-3.0-or-later</project_license>
 
     <description>
         <p>
-            Nexira is an unofficial third-party client for SMARTYcraft. It handles
-            authentication, game library management, automatic updates, and launching
-            game servers -- all from a single application.
+            Nexira is an unofficial launcher for SMARTYcraft's servers and for almost
+            any other Minecraft, from the old betas to the newest release.
         </p>
+        <ul>
+            <li>Forge, NeoForge, Fabric, Quilt, Legacy Fabric, Cleanroom, LiteLoader and lwjgl3ify</li>
+            <li>Packs, mods, resource packs and shaders from Modrinth, and packs of your own</li>
+            <li>The Java each version needs, downloaded and kept by the launcher</li>
+            <li>A home made of widgets, with themes, wallpapers and a music player</li>
+            <li>No telemetry and no analytics</li>
+        </ul>
     </description>
 
     <url type="homepage">https://github.com/Kitty-Hivens/Nexira</url>

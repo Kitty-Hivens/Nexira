@@ -20,9 +20,7 @@ import kotlin.test.assertSame
 import org.junit.jupiter.api.Tag
 
 /**
- * The window the launcher boots in and the shell take their icons from the Google icon provider, through
- * the standard document, which names the look manager and not the provider: the manager brings the
- * provider's module in before the boot as after it.
+ * The window the launcher boots in and the shell take their icons from the Google icon provider.
  */
 @Tag("integration")
 class IconLookTest {
@@ -37,7 +35,7 @@ class IconLookTest {
     fun `the boot window and the shell draw Google icons`() {
         val atBoot = requireNotNull(bootValues(dir)[LookKeys.Answers]).of(Icon)
         assertNotNull(atBoot.drawing(Icons.Star), "the library answers at boot")
-        ModuleAppLevel(dir, CompiledModules, scope, named = documentModules(dir)).use { shell ->
+        ModuleAppLevel(dir, CompiledModules, scope).use { shell ->
             shell.app.prepareLook()
             assertEquals("google-rounded", shell.value(LookKeys.State).axis(Icon.id)?.family)
             assertSame(atBoot, shell.value(LookKeys.Answers).of(Icon))

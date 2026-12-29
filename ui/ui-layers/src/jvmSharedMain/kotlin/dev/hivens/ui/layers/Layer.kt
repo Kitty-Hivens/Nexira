@@ -70,12 +70,12 @@ fun Layer(
     content: @Composable BoxScope.() -> Unit,
 ) = ShowLayer(
     visible, modal, staysUsable, pinnedTop, focusable, onDismissRequest, dismissOnOutsidePress,
-    returnFocus, yieldsToField = false, liftsOverKeyboard = true, content,
+    returnFocus, yieldsToField = false, liftsOverKeyboard = true, holdsFrame = false, content,
 )
 
 /**
- * [Layer], with [yieldsToField] for the layers [AnchoredLayer] places, and
- * [liftsOverKeyboard] off for them, which place themselves clear of the keyboard.
+ * [Layer], with [yieldsToField] and [holdsFrame] for the layers [AnchoredLayer] places,
+ * and [liftsOverKeyboard] off for them, which place themselves clear of the keyboard.
  */
 @Composable
 internal fun ShowLayer(
@@ -89,6 +89,7 @@ internal fun ShowLayer(
     returnFocus: FocusRequester?,
     yieldsToField: Boolean,
     liftsOverKeyboard: Boolean,
+    holdsFrame: Boolean,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val layers = LocalWindowLayers.current
@@ -124,6 +125,7 @@ internal fun ShowLayer(
     resident.focusable = focusable
     resident.yieldsToField = yieldsToField
     resident.liftsOverKeyboard = liftsOverKeyboard
+    resident.holdsFrame = holdsFrame
     resident.returnFocus = returnFocus
     resident.onOutsidePress = requestDismiss.takeIf { dismissible && dismissOnOutsidePress }
     resident.context = currentCompositionLocalContext

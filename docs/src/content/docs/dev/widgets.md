@@ -53,7 +53,7 @@ ksp {
 tasks.jar {
     manifest {
         attributes(
-            "Nexira-Widget-Api" to 9,
+            "Nexira-Widget-Api" to 10,
             "Nexira-Module-Id" to "mymodule",
             "Nexira-Module-Name" to "My Module",
         )
@@ -119,48 +119,53 @@ It is a library and not a contract: there is nothing in it to implement, only co
 To use another module's API, for example the packs, the accounts, the catalogue or the language module, name it in the manifest beside the other attributes:
 
 ```kotlin
-"Nexira-Module-Requires" to "nexira.nx.ui=1.5, nexira.i18n=2.0, nexira.themes=3.0, nexira.packs=7.0, nexira.accounts=5.0, nexira.catalogue=6.0",
+"Nexira-Module-Requires" to "nexira.nx.ui=2.3, nexira.i18n=2.0, nexira.themes=3.0, nexira.packs=8.0, nexira.accounts=6.0, nexira.catalogue=7.0",
 ```
 
-| API id                 | Artifact                  | Package                        | What it is for                                                                                                     |
-|------------------------|---------------------------|--------------------------------|--------------------------------------------------------------------------------------------------------------------|
-| `nexira.i18n`          | `:modules:i18n-api`       | `dev.hivens.i18n.api`          | Looking words up, the language in use, the language setting                                                        |
-| `nexira.themes`        | `:look:colour-nx-api`     | `dev.hivens.themes.api`        | The theme in use, the choice, and bringing a theme                                                                 |
-| `nexira.packs`         | `:modules:packs-api`      | `dev.hivens.packs.api`         | Listing, launching, installing and updating packs                                                                  |
-| `nexira.accounts`      | `:modules:accounts-api`   | `dev.hivens.accounts.api`      | Who is signed in, the stored accounts, signing in and out                                                          |
-| `nexira.catalogue`     | `:modules:catalogue-api`  | `dev.hivens.catalogue.api`     | Searching, installing a project, and bringing a source                                                             |
-| `nexira.update`        | `:modules:update-api`     | `dev.hivens.update.api`        | The launcher's own update, asking for it now, its details, the restart into it, and what the person chose about it |
-| `nexira.system`        | `:modules:system-api`     | `dev.hivens.system.api`        | What the host can do for the launcher, a restart included, the machine's facts, and the main screen                |
-| `nexira.console`       | `:modules:console-api`    | `dev.hivens.console.api`       | Reading and printing to the console, its commands, showing it, and how it draws                                    |
-| `nexira.sessions`      | `:modules:sessions-api`   | `dev.hivens.sessions.api`      | The games running now                                                                                              |
-| `nexira.net`           | `:modules:net-api`        | `dev.hivens.net.api`           | Whether the launcher's server is reached past its certificate, and the question about one                          |
-| `nexira.news`          | `:modules:news-api`       | `dev.hivens.news.api`          | The news channels, each a feed read a page at a time                                                               |
-| `nexira.background`    | `:modules:background-api` | `dev.hivens.background.api`    | The wallpaper, its settings, taking a picked one in, and bringing a background                                     |
-| `nexira.notices`       | `:modules:notices-api`    | `dev.hivens.notices.api`       | Posting notices, their history, and muting the popups                                                              |
-| `nexira.activity`      | `:modules:activity-api`   | `dev.hivens.activity.api`      | What the launcher is doing, acting on it, and what the view shown has selected                                     |
-| `nexira.look.manager`  | `:look:manager-api`       | `dev.hivens.look.manager.api`  | Bringing an axis of the look, a provider or a pack, and the choice                                                 |
-| `nexira.look.colour`   | `:look:colour-api`        | `dev.hivens.look.colour.api`   | Asking colour by role, and answering the colour axis                                                               |
-| `nexira.look.motion`   | `:look:motion-api`        | `dev.hivens.look.motion.api`   | Asking movement by role, and answering the motion axis                                                             |
-| `nexira.look.shape`    | `:look:shape-api`         | `dev.hivens.look.shape.api`    | Asking corners and outlines by role, and answering the shape axis                                                  |
-| `nexira.look.stroke`   | `:look:stroke-api`        | `dev.hivens.look.stroke.api`   | Asking strokes by role, and answering the stroke axis                                                              |
-| `nexira.look.surface`  | `:look:surface-api`       | `dev.hivens.look.surface.api`  | Asking planes by kind, and answering the surface axis                                                              |
-| `nexira.look.timing`   | `:look:timing-api`        | `dev.hivens.look.timing.api`   | Asking the delay before a tooltip appears, and answering the timing axis                                           |
-| `nexira.look.feedback` | `:look:feedback-api`      | `dev.hivens.look.feedback.api` | Asking how a widget answers hover, focus, press and drag, and answering the feedback axis                          |
-| `nexira.look.type`     | `:look:type-api`          | `dev.hivens.look.type.api`     | Asking the face text is drawn in, and answering the type axis                                                      |
-| `nexira.look.icon`     | `:look:icon-api`          | `dev.hivens.look.icon.api`     | Drawing an icon of the look's library or one of your own, and answering the icon axis                              |
-| `nexira.look.cursor`   | `:look:cursor-api`        | `dev.hivens.look.cursor.api`   | Asking the pointer over what you draw, and answering the cursor axis                                               |
+| API id                     | Artifact                        | Package                            | What it is for                                                                                                                                                    |
+|----------------------------|---------------------------------|------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `nexira.i18n`              | `:modules:i18n-api`             | `dev.hivens.i18n.api`              | Looking words up, the language in use, the language setting                                                                                                       |
+| `nexira.themes`            | `:look:colour-nx-api`           | `dev.hivens.themes.api`            | The theme in use, the choice, and bringing a theme                                                                                                                |
+| `nexira.packs`             | `:modules:packs-api`            | `dev.hivens.packs.api`             | Listing, launching, installing and updating packs                                                                                                                 |
+| `nexira.accounts`          | `:modules:accounts-api`         | `dev.hivens.accounts.api`          | Who is signed in, the stored accounts, signing in and out                                                                                                         |
+| `nexira.accounts.provider` | `:modules:account-provider-api` | `dev.hivens.accounts.provider.api` | Bringing the accounts of a service. It carries tokens                                                                                                             |
+| `nexira.accounts.sessions` | `:modules:account-sessions-api` | `dev.hivens.accounts.sessions.api` | Who a game is played as. The launcher hands its services to no jar                                                                                                |
+| `nexira.catalogue`         | `:modules:catalogue-api`        | `dev.hivens.catalogue.api`         | Searching, installing a project, and bringing a source                                                                                                            |
+| `nexira.update`            | `:modules:update-api`           | `dev.hivens.update.api`            | The launcher's own update, asking for it now, its details, the restart into it, and what the person chose about it                                                |
+| `nexira.system`            | `:modules:system-api`           | `dev.hivens.system.api`            | What the system does for a module, a link, a folder and the clipboard, what the host can do, the machine's facts, the screens and the window a widget is drawn in |
+| `nexira.window.input`      | `:modules:window-input-api`     | `dev.hivens.window.input.api`      | What a person does in a window that nothing drawn in it took, and where the pointer is                                                                            |
+| `nexira.console`           | `:modules:console-api`          | `dev.hivens.console.api`           | Reading and printing to the console, its commands, showing it, and how it draws                                                                                   |
+| `nexira.sessions`          | `:modules:sessions-api`         | `dev.hivens.sessions.api`          | The games running now                                                                                                                                             |
+| `nexira.diagnostics`       | `:modules:diagnostics-api`      | `dev.hivens.diagnostics.api`       | Making the bundle a person sends with a report, and writing a crash down                                                                                          |
+| `nexira.worlds`            | `:modules:worlds-api`           | `dev.hivens.worlds.api`            | The worlds and servers of each installed pack, who plays on a server, and the widget that shows them                                                              |
+| `nexira.news`              | `:modules:news-api`             | `dev.hivens.news.api`              | The news channels with what is loaded of each, loading more, and bringing a channel of your own                                                                   |
+| `nexira.background`        | `:modules:background-api`       | `dev.hivens.background.api`        | The wallpaper, its settings, taking a picked one in, and bringing a background                                                                                    |
+| `nexira.notices`           | `:modules:notices-api`          | `dev.hivens.notices.api`           | Posting notices and their history                                                                                                                                 |
+| `nexira.activity`          | `:modules:activity-api`         | `dev.hivens.activity.api`          | What the launcher is doing and acting on it, telling of your own work, and what the view shown has selected                                                       |
+| `nexira.settings.page`     | `:pages:settings-page-api`      | `dev.hivens.settings.page.api`     | Opening the launcher's settings, and bringing a section of your own to them                                                                                       |
+| `nexira.look.manager`      | `:look:manager-api`             | `dev.hivens.look.manager.api`      | Bringing an axis of the look, a provider or a pack, and the choice                                                                                                |
+| `nexira.look.colour`       | `:look:colour-api`              | `dev.hivens.look.colour.api`       | Asking colour by role, and answering the colour axis                                                                                                              |
+| `nexira.look.motion`       | `:look:motion-api`              | `dev.hivens.look.motion.api`       | Asking movement by role, and answering the motion axis                                                                                                            |
+| `nexira.look.shape`        | `:look:shape-api`               | `dev.hivens.look.shape.api`        | Asking corners and outlines by role, and answering the shape axis                                                                                                 |
+| `nexira.look.stroke`       | `:look:stroke-api`              | `dev.hivens.look.stroke.api`       | Asking strokes by role, and answering the stroke axis                                                                                                             |
+| `nexira.look.surface`      | `:look:surface-api`             | `dev.hivens.look.surface.api`      | Asking planes by kind, and answering the surface axis                                                                                                             |
+| `nexira.look.timing`       | `:look:timing-api`              | `dev.hivens.look.timing.api`       | Asking the delay before a tooltip appears, and answering the timing axis                                                                                          |
+| `nexira.look.feedback`     | `:look:feedback-api`            | `dev.hivens.look.feedback.api`     | Asking how a widget answers hover, focus, press and drag, and answering the feedback axis                                                                         |
+| `nexira.look.type`         | `:look:type-api`                | `dev.hivens.look.type.api`         | Asking the face text is drawn in, and answering the type axis                                                                                                     |
+| `nexira.look.icon`         | `:look:icon-api`                | `dev.hivens.look.icon.api`         | Drawing an icon of the look's library or one of your own, and answering the icon axis                                                                             |
+| `nexira.look.cursor`       | `:look:cursor-api`              | `dev.hivens.look.cursor.api`       | Asking the pointer over what you draw, and answering the cursor axis                                                                                              |
 
 Each entry is an API id and the version you compiled against. An API you name is visible to your module. One you do not name is not, even when the launcher carries it.
 
 ### Requiring and using
 
-`Nexira-Module-Requires` names what your module does not run without. The launcher brings each in with your module, whether the document names it or not, and it resolves the modules of the folder and its own together, so yours loads after everything it requires. Where something is missing, is switched off, or is there in a version that does not serve yours (another major version, or an older minor one), your module waits: it is listed with the reason, its widgets stay in the layout, and it loads as soon as the reason is gone. Modules that require each other in a circle all wait.
+`Nexira-Module-Requires` names what your module does not run without. The launcher resolves the modules of the folder and its own together, so yours loads after everything it requires. Where something is missing, is switched off, or is there in a version that does not serve yours (another major version, or an older minor one), your module waits: it is listed with the reason, its widgets stay in the layout, and it loads as soon as the reason is gone. Modules that require each other in a circle all wait.
 
 `Nexira-Module-Uses` names what your module makes use of where it is there and runs without. Nothing is brought in for it and nothing waits. The classes of an API you only use are visible while it is there in a version that serves yours, so ask before you touch them, by a key that answers or a source that is not null.
 
 ```kotlin
-"Nexira-Module-Requires" to "nexira.catalogue=6.0",
-"Nexira-Module-Uses" to "nexira.packs=7.0",
+"Nexira-Module-Requires" to "nexira.catalogue=7.0",
+"Nexira-Module-Uses" to "nexira.packs=8.0",
 ```
 
 A module can also be required by its id. It offers itself by it where its manifest states a version of its own, `"Nexira-Module-Version" to "1.0"`, and there need be no API behind it.
@@ -260,6 +265,21 @@ class MyKeys : KeyContribution {
 
 A widget reads `rememberScopedSource(ClockKeys.Settings)` and changes it by firing `ClockKeys.Update` with `SettingsChange { it.copy(seconds = true) }`. A service of the module reads the same value through `context.services.get<SettingsStores>().of(ClockDomain)`.
 
+A person changes it from a widget of yours, or from a section your module has in the launcher's settings. Compile against `:pages:settings-page-api`, name `nexira.settings.page` in `Nexira-Module-Uses`, and bring a `SettingsSectionContribution`:
+
+```kotlin
+class ClockSection : SettingsSectionContribution {
+    override val id = "mymodule.clock.section"
+    override val label = "clock.name"          // a key into your words, in the list and over the section
+    override val icon = "schedule"             // a Material Symbols name
+    override val settings = listOf(ModuleSetting.Toggle("seconds", "clock.seconds", hint = "clock.seconds.hint"))
+    override val values = ClockKeys.Values     // SourceKey<Map<String, String>>, by the key of the setting
+    override val change = ClockKeys.Set        // CommandKey<SettingValue>
+}
+```
+
+The page draws a switch, a slider or a row of choices for each of `settings` and keeps nothing itself. What is set is in your domain: `values` answers it as `ModuleValues.encode` writes it, and `change` is handed the key and the new value. The section is there while your module is.
+
 The launcher applies changes one at a time and writes the file whole. Where the file is absent or cannot be read, the module gets its defaults, or what `imported` takes from the launcher's former single settings file for a domain that was kept there before. Nothing is written for that, so it is asked again at every start until the first change is saved. A domain that was kept there can name, in `mirrored`, the fields an older build reads, and the launcher writes them there with every change, so going back to an older build keeps the choice, and a choice made there is taken back on the way up again. Taking it back, `imported` is handed the value the domain holds as `current`, and lays the former file's fields over it, so a field that file never held is kept. A file written by a newer build of the module, with a higher `schema` than the domain declares, is read as far as it can be and never written. A domain id is the module's for good, since the file is named by it, and a domain id another module already declared keeps your module's keys out entirely.
 
 ## Themes
@@ -302,9 +322,9 @@ The launcher draws its windows with what modules answer, and names nothing of th
 
 There is no bridge from the look to Material: each component of `nx-ui` asks the axes where it is drawn. A press given no indication shows the one the feedback axis answers for a control, the kit's text inputs draw a selection in the lead and open the kit's own menu, `NxContextMenuArea` does the same for any area, `NxType.mono` gives the mono face and `NxColor.dark` says whether the look is dark. A Material component your module draws itself is drawn in Material's own defaults. To draw something in one theme of the themes module on purpose, a preview of a component say, wrap it in `ThemePreview(theme, dark) { }`: `ThemePreview`, of the themes module's API, provides that theme's answers for colour.
 
-The themes module and the language module make what answers those keys themselves, as app services: the theme manager over the module's settings and its theme file, the language engine over the person's own translations and the words every module ships. They reach what they need for that the way every module does, compiled in or a jar, with the same rights: `HostFiles` for the module's own folder under the data directory and the files it claims there, written through the host's atomic, ordered writes, and the name a file of the module's is told to the person as when a newer build wrote it, `TakenWords` for the words every owner ships, `TakenContributions` for what the modules brought in contribute of the kinds the module takes, and `BringIn` to bring in a module compiled into the launcher that the document does not name, through the same checks as the ones it names.
+The themes module and the language module make what answers those keys themselves, as app services: the theme manager over the module's settings and its theme file, the language engine over the person's own translations and the words every module ships. They reach what they need for that the way every module does, compiled in or a jar, with the same rights: `HostFiles` for the module's own folder under the data directory and the files it claims there, written through the host's atomic, ordered writes, and the name a file of the module's is told to the person as when a newer build wrote it, `TakenWords` for the words every owner ships, `TakenContributions` for what the modules brought in contribute of the kinds the module takes, and `BringIn` to hear whether a module compiled into the launcher, a contribution of which it is about to open, is in with all its keys.
 
-What a module sees of another module's services follows what it declared it depends on: its own, and those of the modules whose API or id its manifest names. A widget sees none. Some of what the host offers it hands only to a module that names the API it comes under, the way a module names another's: `kernel.document`, the document the launcher draws and the widgets' state, for a module that arranges the interface, and `kernel.modules`, the module list and its switches, for one that manages modules. The launcher's own editor is such a module, `nexira.editor`, and a document that does not name it has no editor.
+What a module sees of another module's services follows what it declared it depends on: its own, and those of the modules whose API or id its manifest names. A widget sees none. Some of what the host offers it hands only to a module that names the API it comes under, the way a module names another's: `kernel.document`, the document the launcher draws and the widgets' state, for a module that arranges the interface, and `kernel.modules`, the module list and its switches, for one that manages modules. The launcher's own editor is such a module, `nexira.editor`, and a build without it has no editor.
 
 The window the launcher boots in is drawn before any key is up, so a module compiled into the launcher answers the app sources that window needs with a contribution of its own, from the same files its keys open on:
 
@@ -317,7 +337,7 @@ override val contributions = listOf(
 )
 ```
 
-`context.settings` reads a settings domain the way the host opens it and writes nothing. The answer has to be what the key answers once it is up, or the window changes under the person as the boot ends. The modules asked are the compiled modules the document names, read before the boot the way the shell reads it, so a document that leaves a module out has the boot window drawn with the same fallbacks as the shell. A module answers only the app sources its keys declare and reads only the settings domains it declares, and an answer that strays from them is refused whole. Of two modules that declare one key, the first the build lists keeps it. A module whose words, keys or answer throw costs only its own values. A jar is not loaded yet when the boot window is drawn, so it is never asked.
+`context.settings` reads a settings domain the way the host opens it and writes nothing. The answer has to be what the key answers once it is up, or the window changes under the person as the boot ends. Every compiled module is asked, and a build that leaves one out has the boot window drawn with the same fallbacks as the shell. A module answers only the app sources its keys declare and reads only the settings domains it declares, and an answer that strays from them is refused whole. Of two modules that declare one key, the first the build lists keeps it. A module whose words, keys or answer throw costs only its own values. A jar is not loaded yet when the boot window is drawn, so it is never asked.
 
 ## Axes of the look
 
@@ -365,7 +385,7 @@ List each in `META-INF/services` under its type, `dev.hivens.look.manager.api.Lo
 
 A widget reads `WobbleAxis.local.current`, and draws still outside any look. To draw a subtree in another look, wrap it in `OverrideLook(LookChoice.build { pack = "mymodule.jelly" }) { ... }`: the subtree gets what the person would get by choosing that on top of their own choice, every axis going down the whole chain again, the subtree's family for it, the person's own, the subtree's pack or else the person's, the default pack, the base. Until its providers have answered, the subtree keeps the look around it. A choice is made with `LookChoice.build` and changed with its `with` functions, never through a constructor, so a field a later launcher adds does not break your module. The person's choice is `LookKeys.Settings`, changed through `LookKeys.UpdateSettings`, and `LookKeys.State` says which provider answers each axis, why, and what is on offer. Code outside composition, a window's chrome or a tray icon say, reads every axis at once from `LookKeys.Answers`, a `LookSnapshot` holding what the composition is provided at that moment: `snapshot.of(WobbleAxis)`. A service, which reads no source, gets the same from the app service `LookView`, beside the state. Before the boot the manager answers the snapshot too, from the same pass as the rest.
 
-A document names the manager and nothing else of the look. The axes, providers and packs of every module compiled into the launcher reach the manager whether the document names their module or not, beside those of every jar switched on, and only what the choice needs is opened. A provider is opened with what its own module may use: the services as its module sees them, its own settings among them and no other module's, in `LookContext.services`. Where the provider's module is compiled into the launcher and the document does not name it, the manager brings that module in first, so its keys, services and settings are there as if the document named it, and it stays in while the launcher runs. Before the boot a provider gets its own module's boot context in `LookContext.boot` instead, its files and settings read and not kept, and answers the same from them. The boot window opens in the look the shell then draws: the manager answers the same keys before the boot, from the same choice and the modules compiled in, and closes the providers it opened for that before the window draws. A jar is not loaded before the boot, so a choice that names a jar's pack or family opens the boot window on what comes next in the choice, and the shell turns to the jar's look once the jar is loaded.
+The axes, providers and packs of every module compiled into the launcher reach the manager, beside those of every jar switched on, and only what the choice needs is opened. A provider is opened with what its own module may use: the services as its module sees them, its own settings among them and no other module's, in `LookContext.services`. A provider of a compiled module that was refused its keys is passed over. Before the boot a provider gets its own module's boot context in `LookContext.boot` instead, its files and settings read and not kept, and answers the same from them. The boot window opens in the look the shell then draws: the manager answers the same keys before the boot, from the same choice and the modules compiled in, and closes the providers it opened for that before the window draws. A jar is not loaded before the boot, so a choice that names a jar's pack or family opens the boot window on what comes next in the choice, and the shell turns to the jar's look once the jar is loaded.
 
 ### Colour
 
@@ -377,7 +397,7 @@ A provider of colour answers with `ColourAnswers.build { ... }`, filling the rol
 
 The motion axis, `motion`, comes with the launcher in `:look:motion-api` (`nexira.look.motion`). A widget asks it by what is happening, never by a duration: `Motion.tap` for a press or a hover answering, `Motion.colourShift`, `Motion.track` for a mark travelling, `Motion.fade`, `Motion.popup`, `Motion.panelSlide`, `Motion.reveal`, `Motion.emphasis` and `Motion.pageSwap` for something arriving or leaving, `Motion.scroll` and `Motion.dismiss` for what input drives, `Motion.lookChange` for the look itself changing, and `Motion.drift`, `Motion.sweep` and `Motion.ambient(periodMs)` for movement that goes on. A role is a `MotionRole`: a spec for any type through `of()`, usable as it is where a `FiniteAnimationSpec<Float>` is asked, with the `enter` and `exit` of something coming and going by it. A widget's arrival is `Motion.arrival(entrance)` and the order a slot's widgets arrive in `Motion.stagger(order)`.
 
-Some movement only dresses a change already made. A widget that has some asks `Motion.decoration(role)`, and draws the change at once where it answers null. `Motion.lookChange` and `Motion.drift` answer null the same way. That is how a provider holds movement still where the person asked for less: reduce motion is the provider's own setting, not the launcher's, and an entrance or a delay a widget's node names is the node's and plays all the same.
+Some movement only dresses a change already made. A widget that has some asks `Motion.decoration(role)`, and draws the change at once where it answers null. `Motion.lookChange` and `Motion.drift` answer null the same way. That is how a provider holds such movement still, which nx does not. An entrance or a delay a widget's node names is the node's and plays all the same.
 
 A provider of motion answers with `MotionAnswers.build { ... }`. A role it leaves alone keeps its base answer, Compose's own 300 ms tween on its standard curve, a plain fade, and linear loops. The default pack names the `nx` family for motion.
 
@@ -385,7 +405,7 @@ A provider of motion answers with `MotionAnswers.build { ... }`. A role it leave
 
 The shape axis, `shape`, comes with the launcher in `:look:shape-api` (`nexira.look.shape`). A widget asks it by the kind of thing it draws, a category every interface has, never by a radius: `Shape.control` for something pressed, typed into or picked, `Shape.card` for a region in the flow, `Shape.capsule` for what is round at its ends, `Shape.indicator` for a mark saying where something is, `Shape.menu`, `Shape.tooltip`, `Shape.sheet` and `Shape.dialog` for what floats, and `Shape.thumb` for a scrollbar's grip. Each answers a Compose `Shape`, so a provider may answer cut, smoothed or any other corners. A component that keeps a corner of its own beside its category's answer keeps it as its own, and is no new role. `Shape.plate` answers the outline of a widget's own plate where the widget's node leaves it unsaid: its corner, its smoothing and how round a star's or a polygon's points are. A value set on the node is stronger.
 
-A provider of shape answers with `ShapeAnswers.build { ... }`. A role it leaves alone keeps its base answer: square, as Compose draws where nobody chose, with the capsule fully round and the thumb at Compose's own 4dp. The default pack names the `nx` family for shape.
+A provider of shape answers with `ShapeAnswers.build { ... }`. A role it leaves alone keeps its base answer: square, as Compose draws where nobody chose, with the capsule fully round and the thumb at Compose's own 4dp. The default pack names the `rounded` family for shape, and `nx`, nearly square, stands beside it.
 
 ### Stroke
 
@@ -465,17 +485,78 @@ and list it in `META-INF/services/dev.hivens.catalogue.api.PackSourceContributio
 
 `filters` are the ways your source splits its own list. Browse shows each as a block of switches, titled and worded by your labels, while your packs are listed, every option on until the person turns it off. A card says which option it falls under in `facets`, by the filter's id, and turning an option off hides those cards where the list is shown without asking your source again. What the person turned off is kept per window.
 
-`id` is written into every pack installed from your source, so it never changes. A pack whose source module is off or gone still lists, opens and plays, and its badge says the source is not loaded. Installing, updating and reattaching a pack go through the work a source brings with what it opens, which is the launcher engine's own type, and the engine's classes are not shared with a jar yet, so a third source from a jar lists and shows its packs but does not install them yet.
+`id` is written into every pack installed from your source, so it never changes. A pack whose source module is off or gone still lists, opens and plays, and its badge says the source is not loaded. Installing, updating and reattaching a pack go through the work a source brings with what it opens, `SourcePackWork` in the packs API. A source from a jar brings it the same way as one compiled in.
 
 The catalogue refuses a source, and says why in the log, when its id is one the launcher keeps for itself (`Local`, `Smartycraft` and `Unknown`), one that a source compiled into the launcher declares, whether or not that module is switched on, or one a module listed before yours already brought. Of two modules bringing the same id the first keeps it, and the log names both. Ids are compared exactly, so `shelf` and `Shelf` are two sources.
 
 A source whose own code throws, an exception or a class its jar cannot link, is left out and named in the log, and every other source goes on working.
 
-A source that searches projects by the catalogue's project types, filters and sorts implements `ProjectSearchContribution`: `types` names the project types it searches (`mod`, `resourcepack`, `shader`, `modpack`), and its searcher answers a search and the lists the filters are built from. A pack source whose packs that search lists names the type in `packType`, the way Modrinth's modpacks are searched.
+A source of projects implements `ProjectSourceContribution`: `types` names the project types it knows (`mod`, `resourcepack`, `shader`, `modpack`), and what it opens, a `ProjectListing`, answers a search by the catalogue's filters and sorts, the lists the filters are built from and a project's page. A source that only describes what it is asked about sets `searches` to false. A pack source whose packs that search lists names the type in `packType`, the way Modrinth's modpacks are searched.
 
-A project of a third project source is listed and searched, but the launcher installs projects from Modrinth alone, so its install dialog says it cannot install from that source and nothing else is asked.
+Its projects are installed and updated where the listing gives `builds`, a `ProjectBuilds`. A build is taken only where its file has both an address and a sha1, and `content` says what it is in a pack. Without `builds` the project is listed and shown, and its install dialog says it cannot be installed from that source. Browse searches a type in the first source brought in that searches it.
 
 `open` is called once for the app with the services as your own module sees them: the app's services and your module's own settings stores, never another module's. Browse, a pack's page and every install read the one listing it returns. A module loaded again brings a new instance of the source, which is opened again, and what read the old one reads the new one. A source that needs more than the services declares a service of its own through its `KeyContribution` and reads it there.
+
+## Accounts of a service
+
+Who a person can sign in with is brought by modules, one for each service. SmartyCraft and Microsoft ship as two, and a service of yours is a third one beside them. Nothing in the launcher names a service.
+
+To bring one, name `nexira.accounts.provider` and `nexira.accounts` in the manifest, compile against `:modules:account-provider-api`, and implement `AccountProviderContribution`:
+
+```kotlin
+class Example : AccountProviderContribution {
+    override val id = "example.accounts"
+    override val label = "example.name"         // a key into your words: example.name=Example
+    override val provider = "example"           // what stored accounts and packs name it by, for ever
+
+    override fun open(services: LevelServices, kept: KeptSessions) = AccountProvider(ExampleSignIn())
+}
+
+class ExampleSignIn : AuthProvider {
+    override val id = "example"
+    override val displayName = "Example"
+    override val capabilities = AuthCapabilities(supports2FA = false)
+
+    override suspend fun login(username: String, password: String): SessionData {
+        val answer = ask(username, password)    // your own call to your own service
+        if (answer.refused) throw AuthException(AuthStatus.WRONG_PASSWORD, "the service refused the password")
+        return SessionData(playerName = answer.name, uuid = answer.uuid, accessToken = answer.token)
+    }
+}
+```
+
+and list it in `META-INF/services/dev.hivens.accounts.provider.api.AccountProviderContribution`. The sign-in forms offer it beside the others, the account it gives is kept with the others, and a pack that names `example` is played as it.
+
+A service that is signed in to with a code on a page implements `DeviceCodeAuthProvider` as well, and one that renews its sessions `RefreshableAuthProvider`. `AccountProvider` takes two more answers: how an account looks, and putting a skin on. `gameTerms` is what a game is started with for your servers to accept the session, a Java agent of yours among it.
+
+A refusal is an `AuthStatus`, and the launcher says it in the person's language. The message of an `AuthException` is for the log: put no answer of the service into it, since an answer to a sign-in holds a token.
+
+You are handed the stored sessions of your own accounts, in `kept`, and no other's. An id that a module compiled into the launcher brings is refused, and of two modules bringing the same id the first keeps it. An account outlives the module it came with: it stays in the list, plays as nobody, and can be removed.
+
+## Mod loaders
+
+A mod loader is a contribution too, and nothing in the launcher names one. To bring yours, name `nexira.launch` in the manifest, compile against `:engine:launch-api`, and implement `LoaderContribution`:
+
+```kotlin
+class Unheard : LoaderContribution {
+    override val id = "unheard"
+    override val label = "Unheard"      // the name as it writes itself
+    override val loader = "unheard"     // the name a pack's record keeps, for good
+
+    override val alsoCalled = setOf("unheard-loader")      // in a .mrpack
+    override val look = LoaderLook(0xFF7FB2A0)
+
+    // Runs Fabric's mods beside its own, and answers for its own api
+    override fun mods(mcVersion: String) =
+        LoaderMods(builds = listOf("unheard", "fabric"), manifests = listOf("fabric"), satisfies = setOf("unheard_api"))
+
+    override fun open(services: LevelServices, setup: LoaderSetup): LoaderResolver = UnheardResolver(setup)
+}
+```
+
+and list it in `META-INF/services/dev.hivens.launch.api.loader.LoaderContribution`. Its packs start, its mods' needs are checked, the catalogue offers a pack the builds it runs, and its name, mark and colour are shown. The resolver says what has to be on disk and how the game is started, and downloads no library itself. Everything but the names and `open` has a default that means nothing special, and the [README of launch-api](https://github.com/Kitty-Hivens/Nexira/blob/dev/engine/launch-api/README.md) goes through each answer.
+
+A manifest inside a mod is read where it is Forge's, NeoForge's, Fabric's or Quilt's. The needs stated in a manifest of another format are not known.
 
 ## Installing while you work
 

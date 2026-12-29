@@ -1,7 +1,7 @@
 package dev.hivens.ui.legacy
 
 import dev.hivens.launch.IJavaManager
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.launcher.legacy.RetiredClientAdopter
 import dev.hivens.launcher.legacy.RetiredClientScanner
@@ -73,7 +73,7 @@ class RetiredClientsStateTest {
     }
 
     /** Records what the adoption registered, which is what the assertions read. */
-    private class RecordingRepo : IPackRepository {
+    private class RecordingRepo : PackRepository {
         var last: PackInstance? = null
         private val flow = MutableStateFlow<List<PackInstance>>(emptyList())
         override fun observe(): StateFlow<List<PackInstance>> = flow
@@ -90,7 +90,6 @@ class RetiredClientsStateTest {
 
     /** No JDK is provisioned here; the major is only recorded on the instance. */
     private object FixedJavaManager : IJavaManager {
-        override suspend fun getJavaPath(version: String): Path = Path.of("/usr/bin/java")
         override suspend fun getJavaPathForMajor(javaMajor: Int, onProgress: (String) -> Unit): Path =
             Path.of("/usr/bin/java")
     }

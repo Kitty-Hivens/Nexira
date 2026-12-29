@@ -3,9 +3,10 @@ package dev.hivens.window
 import dev.hivens.platform.api.ScreenRect
 import dev.hivens.platform.api.WindowHandle
 import dev.hivens.platform.api.WindowVisibility
+import dev.hivens.window.api.FramePart
+import dev.hivens.window.api.PressTest
 import dev.hivens.window.api.Window
 import dev.hivens.window.api.WindowAllows
-import dev.hivens.window.api.WindowHitTest
 import dev.hivens.window.api.WindowIcon
 import dev.hivens.window.api.WindowState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -133,7 +134,7 @@ class WindowSessionTest {
      */
     @Test
     fun `the frame written down is in the desktop's units, not the pixels the window reports`() {
-        val dense = WindowStand(WindowState(width = 1280, height = 800, x = 200, y = 100, scale = 2f))
+        val dense = WindowStand(WindowState(width = 1280, height = 800, x = 200, y = 100, scale = 2f, density = 2f))
         assertEquals(
             SavedWindow(maximized = false, x = 200, y = 100, width = 640, height = 400),
             WindowSessionRecorder(dense, initialNormal = null) {}.snapshot(),
@@ -146,10 +147,49 @@ class WindowSessionTest {
         )
     }
 
-    /** A scale the windowing system has not answered yet counts as one, never as zero. */
+    /** Windows and X11 at 150 percent: the content is drawn larger and the desktop still counts in pixels. */
     @Test
-    fun `a window that has not been told its scale is recorded as it stands`() {
-        val unsaid = WindowStand(WindowState(width = 1280, height = 800, x = 0, y = 0, scale = 0f))
+    fun `a scaled screen whose desktop counts in pixels keeps the window's size`() {
+        val scaled = WindowStand(WindowState(width = 1032, height = 800, x = 200, y = 100, scale = 1.5f, density = 1f))
+        assertEquals(
+            SavedWindow(maximized = false, x = 200, y = 100, width = 1032, height = 800),
+            WindowSessionRecorder(scaled, initialNormal = null) {}.snapshot(),
+        )
+    }
+
+    /** The density is a quotient of whole numbers, so cutting instead of rounding would lose a unit at a start. */
+    @Test
+    fun `a frame at a density between whole numbers is given back exactly`() {
+        for (width in 640..2560) {
+            val pixels = (width * 1.5f).toInt()
+            val stand = WindowStand(WindowState(width = pixels, height = 1200, scale = 1.5f, density = pixels / width.toFloat()))
+            assertEquals(width, WindowSessionRecorder(stand, initialNormal = null) {}.snapshot()?.width)
+        }
+    }
+
+    @Test
+    fun `a window left in the full screen is recorded as it stood before`() {
+        val state = MutableStateFlow(WindowState(width = 1100, height = 720, x = 50, y = 40))
+        val recorder = WindowSessionRecorder(WindowStand(state), initialNormal = null) {}
+        recorder.snapshot()
+        val normal = SavedWindow(maximized = false, x = 50, y = 40, width = 1100, height = 720)
+
+        state.value = WindowState(width = 2560, height = 1440, visibility = WindowVisibility.Fullscreen)
+        assertEquals(normal, recorder.snapshot(), "the whole screen is not the frame to come back to")
+
+        state.value = WindowState(width = 2560, height = 1400, visibility = WindowVisibility.Maximized)
+        recorder.snapshot()
+        state.value = WindowState(width = 2560, height = 1440, visibility = WindowVisibility.Fullscreen)
+        assertEquals(normal.copy(maximized = true), recorder.snapshot(), "it filled the work area before")
+
+        state.value = WindowState(width = 2560, height = 1400, visibility = WindowVisibility.Minimized)
+        assertEquals(normal.copy(maximized = true), recorder.snapshot(), "closed from the taskbar it was maximized too")
+    }
+
+    /** A density the windowing system has not answered yet counts as one, never as zero. */
+    @Test
+    fun `a window that has not been told its density is recorded as it stands`() {
+        val unsaid = WindowStand(WindowState(width = 1280, height = 800, x = 0, y = 0, density = 0f))
         assertEquals(
             SavedWindow(maximized = false, x = 0, y = 0, width = 1280, height = 800),
             WindowSessionRecorder(unsaid, initialNormal = null) {}.snapshot(),
@@ -174,9 +214,10 @@ class WindowSessionTest {
      * A window that only has a state. The recorder reads nothing else of one, and what is being checked is which
      * units come out, so commanding it is beside the point and every command here says so by doing nothing.
      */
-    private class WindowStand(state: WindowState) : Window {
+    private class WindowStand(override val state: StateFlow<WindowState>) : Window {
+        constructor(state: WindowState) : this(MutableStateFlow(state))
+
         override val handle = WindowHandle(1)
-        override val state: StateFlow<WindowState> = MutableStateFlow(state)
 
         override fun resize(width: Int, height: Int) = Unit
         override fun move(x: Int, y: Int) = Unit
@@ -187,7 +228,9 @@ class WindowSessionTest {
         override fun visible(visible: Boolean) = Unit
         override fun raise() = Unit
         override fun title(title: String) = Unit
-        override fun hitTest(test: WindowHitTest?) = Unit
+        override fun frame(part: FramePart) = Unit
+        override fun takesPress(test: PressTest?) = Unit
+        override fun requestClose() = Unit
         override fun close() = Unit
     }
 }

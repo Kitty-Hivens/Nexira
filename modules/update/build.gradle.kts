@@ -42,6 +42,7 @@ kotlin {
                 implementation(project(":modules:app-information-api"))
                 implementation(project(":modules:i18n-api"))
                 implementation(project(":modules:system-api"))
+                implementation(project(":modules:notices-api"))
                 api(project(":kernel:module-api"))
                 api(project(":kernel:module-model"))
                 api(project(":kernel:scope"))
@@ -54,6 +55,8 @@ kotlin {
         getByName("jvmTest") {
             dependencies {
                 implementation(kotlin("test"))
+                // The strings of the notice, read in each language.
+                implementation(project(":modules:i18n"))
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(project(":artifacts:http"))
                 implementation(libs.ktor.client.mock)

@@ -15,7 +15,7 @@ import androidx.compose.runtime.Composition
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Recomposer
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -280,7 +280,7 @@ private fun render(
     between: (frame: Int) -> Unit = {},
     content: @Composable () -> Unit,
 ): ByteArray {
-    val scene = ImageComposeScene(width, height, Density(density), content = content)
+    val scene = TestScene(width, height, Density(density), content = content)
     try {
         var image = scene.render(0L)
         for (frame in 0 until frames) {

@@ -2,14 +2,11 @@ package dev.hivens.nexira
 
 import android.content.Context
 import android.util.Log
-import dev.hivens.auth.AccountStore
-import dev.hivens.auth.AuthProviderRegistry
+import dev.hivens.libvault.SecretVault
 import dev.hivens.launch.IJavaManager
 import dev.hivens.launch.ILauncherService
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.update.PackUpdater
-import dev.hivens.launcher.PackInstallService
 import dev.hivens.launch.LauncherController
 import dev.hivens.launch.GameHost
 import dev.hivens.launcher.platform.PlatformPaths
@@ -34,14 +31,11 @@ object GraphProbe {
         probe("settings") { graph.get<ISettingsService>().also { it.getSettings() } }
         probe("launcher service") { graph.get<ILauncherService>() }
         probe("launcher controller") { graph.get<LauncherController>() }
-        probe("pack updater") { graph.get<PackUpdater>() }
-        probe("pack install service") { graph.get<PackInstallService>() }
-        probe("auth providers") { graph.get<AuthProviderRegistry>() }
-        probe("account store") { graph.get<AccountStore>().also { Log.i(TAG, "graph accounts=${it.listAccounts().size}") } }
+        probe("vault") { graph.get<SecretVault>().also { Log.i(TAG, "graph vault=${it.tier}") } }
         probe("game host") { graph.get<GameHost>() }
         probe("java manager") { graph.get<IJavaManager>() }
         probe("library") { graph.get<dev.hivens.launcher.PackImportService>() }
-        val repo = graph.get<IPackRepository>()
+        val repo = graph.get<PackRepository>()
         Log.i(TAG, "graph pack registry lists ${repo.list().size} instance(s)")
         Log.i(TAG, "graph java manager bound: ${graph.find<IJavaManager>() != null} (the shipped runtime)")
     }

@@ -10,10 +10,10 @@ import dev.hivens.module.ApiVersion
 
 /**
  * The API of one build of a project: what another module compiles against to open it ([ProjectBuildPage]). Answered by
- * the module that brings the page, which a document brings in by [ID].
+ * the module that brings the page, [ID].
  */
 object ProjectBuildPageApi {
-    /** What a manifest names this API by, and what a document names the module by to bring it in. */
+    /** What a manifest names this API by, and what a requirement names the module by. */
     const val ID: String = "nexira.project.build.page"
 
     /**

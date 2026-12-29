@@ -46,7 +46,7 @@ class NxBasicTextFieldInputTest {
         }
     }
 
-    private fun line(accept: (String) -> Boolean = { true }, body: Line.() -> Unit) = onEdt {
+    private fun line(accept: (String) -> Boolean = { true }, body: Line.() -> Unit) = run {
         val line = Line(accept)
         try {
             line.field.focus()
@@ -117,7 +117,7 @@ class NxBasicTextFieldInputTest {
     }
 
     @Test
-    fun `a filter keeps what it refuses out of the field and away from the caller`() = onEdt {
+    fun `a filter keeps what it refuses out of the field and away from the caller`() = run {
         var text by mutableStateOf("")
         val heard = mutableListOf<String>()
         val digits = InputTransformation.byValue { _, proposed -> proposed.filter(Char::isDigit).take(4) }
@@ -262,7 +262,7 @@ class NxBasicTextFieldInputTest {
         }
     }
 
-    private fun slowLine(body: SlowLine.() -> Unit) = onEdt {
+    private fun slowLine(body: SlowLine.() -> Unit) = run {
         val line = SlowLine()
         try {
             line.field.focus()

@@ -38,7 +38,7 @@ class NxBasicTextFieldShortcutsTest {
         }
     }
 
-    private fun line(body: Line.() -> Unit) = onEdt {
+    private fun line(body: Line.() -> Unit) = run {
         val line = Line()
         try {
             line.field.focus()

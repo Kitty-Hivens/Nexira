@@ -8,10 +8,10 @@ import kotlinx.serialization.builtins.serializer
 
 /**
  * The API of the catalogue browse, which searches the sources the catalogue lists: what another module compiles against
- * to open it ([BrowsePage]). Answered by the module that brings the page, which a document brings in by [ID].
+ * to open it ([BrowsePage]). Answered by the module that brings the page, [ID].
  */
 object BrowsePageApi {
-    /** What a manifest names this API by, and what a document names the module by to bring it in. */
+    /** What a manifest names this API by, and what a requirement names the module by. */
     const val ID: String = "nexira.browse.page"
 
     /**

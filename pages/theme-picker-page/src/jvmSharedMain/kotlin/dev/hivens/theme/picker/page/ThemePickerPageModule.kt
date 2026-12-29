@@ -12,7 +12,7 @@ import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
- * The theme picker's page as the application carries it: compiled in, and brought in by a document that names [ID]. It
+ * The theme picker's page as the application carries it: compiled in. It
  * brings the picker's screen to the pages module and the widget `screen.theme.picker` that draws it, and answers the
  * picker's page API.
  */
@@ -25,7 +25,7 @@ object ThemePickerPageModule : CompiledModule {
     override val provides: Map<String, ApiVersion> = mapOf(ThemePickerPageApi.ID to ThemePickerPageApi.VERSION)
 
     override val requires: Map<String, ApiVersion> = emptyMap()
-    // The screen is the pages module's to show, and the picker is there only where a document brings pages in.
+    // The screen is the pages module's to show, and the picker is there only where the build carries the pages.
     override val uses: Map<String, ApiVersion> = mapOf(PagesApi.ID to PagesApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(
         ScreenContribution(ThemePickerPage.Screen.value, SCREEN_LABEL, WidgetKind("screen.${ThemePickerPage.Screen.value}")),

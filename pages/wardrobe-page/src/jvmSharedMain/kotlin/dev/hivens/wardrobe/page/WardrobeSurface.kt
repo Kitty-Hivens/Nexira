@@ -1,5 +1,6 @@
 package dev.hivens.wardrobe.page
 
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -73,9 +75,9 @@ import dev.hivens.wardrobe.api.PlayerRef
 import dev.hivens.wardrobe.api.WardrobeKeys
 import dev.hivens.wardrobe.api.WardrobeView
 import dev.hivens.wardrobe.api.WearLook
-import dev.hivens.widget.api.FileRequest
-import dev.hivens.widget.api.WindowKeys
-import dev.hivens.widget.api.pickFiles
+import dev.hivens.filepicker.api.FileRequest
+import dev.hivens.filepicker.api.FilePickerKeys
+import dev.hivens.filepicker.api.pickFiles
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.rememberScopedAction
@@ -106,8 +108,7 @@ fun WardrobeScreenWidget() {
 
 // Wardrobe screen -- the skins workspace. Left: the live 3D preview (the picked
 // library skin, else the current applied look). Right: the local library --
-// import a PNG, pick one to preview, apply it to SmartyCraft, or delete it.
-// Mojang apply + default skins + capes build on this.
+// import a PNG, pick one to preview, put it on the account, or delete it.
 @Composable
 fun WardrobeSurface(session: SessionView?, onBack: () -> Unit) {
     val s = strings(WardrobePageModule.ID)
@@ -141,8 +142,8 @@ fun WardrobeSurface(session: SessionView?, onBack: () -> Unit) {
  * An account that may not set a cape and still [wearing] one sees it, with nothing to bring or put
  * on: a service can leave a cape on an account after taking the right to set one away.
  *
- * Why it is permitted is not asked here. The service that holds the account decides that, and in
- * SmartyCraft's case it is about leading a clan, which is theirs to know and not a wardrobe's.
+ * Why it is permitted is not asked here. The service that holds the account decides that, for
+ * reasons that are its own to know.
  */
 internal fun capeSectionVisible(hasAccount: Boolean, cape: CapeStanding, given: Int = 0, wearing: Boolean = false): Boolean = when {
     !hasAccount -> false
@@ -176,7 +177,7 @@ private fun WardrobePose.label(s: Strings): String = when (this) {
 private fun Wardrobe(session: SessionView, wardrobe: WardrobeView) {
     val s = strings(WardrobePageModule.ID)
     val scope = rememberCoroutineScope()
-    val pick = rememberScopedCommand(WindowKeys.PickFiles)
+    val pick = rememberScopedCommand(FilePickerKeys.Pick)
     val wear = rememberScopedCommand(WardrobeKeys.Wear)
     val takeOff = rememberScopedCommand(WardrobeKeys.TakeOffCape)
     val add = rememberScopedCommand(WardrobeKeys.Add)
@@ -296,22 +297,31 @@ private fun Wardrobe(session: SessionView, wardrobe: WardrobeView) {
                 ) {
                     if (wardrobe.account != null) {
                         selectedId?.let { id ->
+                            val worn = id == wardrobe.wornSkin
                             NxButton(
-                                label = s.text("wardrobeApply"),
+                                label = s.text(if (worn) "wardrobeWorn" else "wardrobeApply"),
                                 onClick = { wear?.invoke(WearLook(id)) },
                                 style = NxButtonStyle.Primary,
-                                enabled = !busy,
+                                enabled = !busy && !worn,
                             )
                         }
                         if (changesCape) {
                             selectedCapeId?.let { id ->
                                 val given = wardrobe.capeStanding == CapeStanding.Given
-                                val takesOff = given && id == wardrobe.wornCape
+                                val worn = id == wardrobe.wornCape
+                                // One the service gave can be taken off, one of the person's own only changed for another.
+                                val takesOff = given && worn
+                                val label = when {
+                                    takesOff -> "wardrobeTakeOffCape"
+                                    worn -> "wardrobeCapeWorn"
+                                    given -> "wardrobeWearCape"
+                                    else -> "wardrobeApplyCape"
+                                }
                                 NxButton(
-                                    label = s.text(if (takesOff) "wardrobeTakeOffCape" else if (given) "wardrobeWearCape" else "wardrobeApplyCape"),
+                                    label = s.text(label),
                                     onClick = { if (takesOff) takeOff?.invoke(Unit) else wear?.invoke(WearLook(id)) },
                                     style = NxButtonStyle.Secondary,
-                                    enabled = !busy,
+                                    enabled = !busy && (takesOff || !worn),
                                 )
                             }
                         }
@@ -340,6 +350,7 @@ private fun Wardrobe(session: SessionView, wardrobe: WardrobeView) {
             // section is never truly empty -- it doubles as the import prompt.
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 96.dp),
+                contentPadding = PaddingValues(bottom = FloatingRoom),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {

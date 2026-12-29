@@ -4,11 +4,12 @@ import dev.hivens.platform.api.Platform
 import dev.hivens.platform.api.PlatformEvent
 import dev.hivens.platform.api.WindowHandle
 import dev.hivens.platform.api.WindowVisibility
+import dev.hivens.window.api.FramePart
+import dev.hivens.window.api.PressTest
 import dev.hivens.window.api.Window
-import dev.hivens.window.api.WindowHitTest
+import dev.hivens.window.api.WindowChrome
 import dev.hivens.window.api.WindowAllows
 import dev.hivens.window.api.WindowIcon
-import dev.hivens.window.api.WindowRegion
 import dev.hivens.window.api.WindowState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -48,10 +49,14 @@ import org.lwjgl.sdl.SDLSurface.SDL_CreateSurfaceFrom
 import org.lwjgl.sdl.SDLSurface.SDL_DestroySurface
 import org.lwjgl.system.MemoryUtil
 import java.nio.ByteOrder
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_CLOSE_REQUESTED
+import org.lwjgl.sdl.SDLEvents.SDL_PushEvent
+import org.lwjgl.sdl.SDL_Event
 import org.lwjgl.sdl.SDL_HitTest
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil.memGetInt
 import org.slf4j.LoggerFactory
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * One SDL window. Every call into SDL happens on the platform's thread: a command made anywhere else is handed over
@@ -62,6 +67,7 @@ internal class SdlWindow(
     private val pointer: Long,
     override val handle: WindowHandle,
     asked: WindowAllows,
+    private val chrome: WindowChrome,
     private val declared: XdgCapabilities,
     private val onClosed: (SdlWindow) -> Unit,
 ) : Window {
@@ -71,9 +77,14 @@ internal class SdlWindow(
 
     private val log = LoggerFactory.getLogger(SdlWindow::class.java)
 
-    private val _state = MutableStateFlow(readState().copy(allows = allowed(asked)))
+    private val _state = MutableStateFlow(readState().copy(allows = allowed(asked, declared), chrome = chrome))
 
-    /** Freed when the window closes or the test changes, or the native callback outlives what it calls. */
+    private val regions = FrameRegions()
+
+    @Volatile
+    private var press: PressTest? = null
+
+    /** Asked by the window manager where the content draws the frame. Freed as the window closes, or it outlives what it calls. */
     private var hitTestCallback: SDL_HitTest? = null
 
     @Volatile
@@ -81,9 +92,13 @@ internal class SdlWindow(
 
     override val state: StateFlow<WindowState> = _state.asStateFlow()
 
+    init {
+        if (chrome == WindowChrome.Own) asksAboutTheFrame()
+    }
+
     /** Folds what the platform reported into the state its holder watches. */
     fun took(event: PlatformEvent) {
-        _state.took(event)
+        _state.took(event, ::density)
     }
 
     override fun resize(width: Int, height: Int) = onPlatform { SDL_SetWindowSize(pointer, width, height) }
@@ -95,7 +110,11 @@ internal class SdlWindow(
                 SDL_RestoreWindow(pointer)
             }
             WindowVisibility.Minimized -> SDL_MinimizeWindow(pointer)
-            WindowVisibility.Maximized -> SDL_MaximizeWindow(pointer)
+            WindowVisibility.Maximized -> {
+                // SDL maximizes under the full screen and leaves the window in it.
+                SDL_SetWindowFullscreen(pointer, false)
+                SDL_MaximizeWindow(pointer)
+            }
             WindowVisibility.Fullscreen -> SDL_SetWindowFullscreen(pointer, true)
         }
     }
@@ -117,8 +136,8 @@ internal class SdlWindow(
     override fun move(x: Int, y: Int) = onPlatform { SDL_SetWindowPosition(pointer, x, y) }
 
     /**
-     * Resizing is set through SDL. Maximizing and minimizing follow what the compositor declares ([declared]), since
-     * SDL can neither forbid them nor tell what the window manager allows. Moving is always allowed.
+     * Resizing is set through SDL, which can neither forbid maximizing and minimizing nor tell what the window manager
+     * allows of them: that is what the compositor declares ([declared]).
      */
     override fun allow(allows: WindowAllows) = onPlatform {
         SDL_SetWindowResizable(pointer, allows.resizable)
@@ -131,10 +150,8 @@ internal class SdlWindow(
     }
 
     private fun publishAllows() {
-        _state.value = _state.value.copy(allows = allowed(asked))
+        _state.value = _state.value.copy(allows = allowed(asked, declared))
     }
-
-    private fun allowed(asked: WindowAllows) = asked.copy(maximizable = declared.maximize, minimizable = declared.minimize, movable = true)
 
     /**
      * The window's picture, made into a surface SDL can read and let go of again at once.
@@ -160,27 +177,34 @@ internal class SdlWindow(
         }
     }
 
-    override fun hitTest(test: WindowHitTest?) = onPlatform {
-        hitTestCallback?.free()
-        if (test == null) {
-            hitTestCallback = null
-            SDL_SetWindowHitTest(pointer, null, 0L)
-            return@onPlatform
+    override fun frame(part: FramePart) = regions.put(part)
+
+    override fun takesPress(test: PressTest?) {
+        press = test
+    }
+
+    override fun requestClose() = onPlatform {
+        SDL_Event.calloc().use { event ->
+            event.window().type(SDL_EVENT_WINDOW_CLOSE_REQUESTED).windowID(handle.id.toInt())
+            SDL_PushEvent(event)
         }
-        // SDL calls this inside the pump, before the press reaches anything drawn, and acts on the answer itself.
-        // `area` points at an SDL_Point, two ints, in the DESKTOP's units, like every other position SDL reports.
-        // The contract answers in the window's pixels, because whoever says where its frame is measured that frame
-        // in the tree it drew, so the point is converted on the way in. Without it, on a scaled screen, the band
-        // along the right and bottom edges could never be reached and the caption's own buttons sat under the
-        // window manager's drag lane.
+    }
+
+    /**
+     * Tells the window manager to ask this window what is at a point before it hands a press to the content. SDL asks inside
+     * the pump and acts on the answer itself. `area` is an SDL_Point, two ints in the DESKTOP's units, and the regions are in
+     * pixels, so the point is converted: without it the edges of a scaled screen could never be reached.
+     */
+    private fun asksAboutTheFrame() {
         val callback = SDL_HitTest.create { _, area, _ ->
             val density = density()
             val x = (memGetInt(area) * density).toInt()
             val y = (memGetInt(area + Int.SIZE_BYTES) * density).toInt()
-            val region = runCatching { test.at(x, y) }
-                .onFailure { log.error("a window's hit test threw, the point counts as content", it) }
-                .getOrDefault(WindowRegion.Content)
-            region.toSdl()
+            val now = _state.value
+            val filling = now.visibility == WindowVisibility.Maximized || now.visibility == WindowVisibility.Fullscreen
+            runCatching { regions.at(x, y, now.width, now.height, GRIP_PIXELS, now.allows, filling) { px, py -> press?.at(px, py) == true } }
+                .onFailure { log.error("what is at a point of the frame could not be told, it counts as content", it) }
+                .getOrDefault(WindowRegion.Content).toSdl()
         }
         hitTestCallback = callback
         SDL_SetWindowHitTest(pointer, callback, 0L)
@@ -188,7 +212,7 @@ internal class SdlWindow(
 
     /** Apart from [onPlatform] because that refuses to touch a closed window, and this is what closes it. */
     override fun close() {
-        if (platform.onMain()) closeNow() else platform.main.dispatch(kotlin.coroutines.EmptyCoroutineContext) { closeNow() }
+        if (platform.onMain()) closeNow() else platform.main.dispatch(EmptyCoroutineContext) { closeNow() }
     }
 
     private fun closeNow() {
@@ -215,6 +239,7 @@ internal class SdlWindow(
             x = a[0],
             y = b[0],
             scale = SDL_GetWindowDisplayScale(pointer).takeIf { it > 0f } ?: 1f,
+            density = density(),
             // Zero is SDL's way of saying it could not tell, which the contract calls not having been said yet.
             display = SDL_GetDisplayForWindow(pointer).takeIf { it != 0 }?.toLong(),
         )
@@ -231,17 +256,30 @@ internal class SdlWindow(
      * Runs [block] on the platform's thread, now if that is where the caller already is, and never on a window that
      * has been closed.
      *
-     * The closed check is not tidiness. A command handed over from another thread lands a pass later, so a title set
-     * or a frame registered as a window closes would arrive at a pointer the windowing system has already freed, and
-     * what it reads out of that freed memory decides whether it merely does nothing.
+     * The closed check is not tidiness, and it is made where [block] runs. A command handed over from another thread
+     * lands a pass later, so a title set as a window closes would arrive at a pointer the windowing system has already
+     * freed, and what it reads out of that freed memory decides whether it merely does nothing.
      */
-    private inline fun onPlatform(crossinline block: () -> Unit) {
-        if (closed) return
-        if (platform.onMain()) block() else platform.main.dispatch(kotlin.coroutines.EmptyCoroutineContext) { block() }
+    private fun onPlatform(block: () -> Unit) = platform.command({ closed }, block)
+}
+
+/** Runs [block] on the platform's thread, now where the caller is on it, unless the window is [closed] by then. */
+internal fun Platform.command(closed: () -> Boolean, block: () -> Unit) {
+    if (onMain()) {
+        if (!closed()) block()
+    } else {
+        main.dispatch(EmptyCoroutineContext) { if (!closed()) block() }
     }
 }
 
-/** The contract's regions in SDL's numbers. */
+/** How wide the band along each edge of a window that draws its own frame is, in pixels. */
+private const val GRIP_PIXELS = 6
+
+/** What is left of what was [asked] for once the compositor has said what it does. */
+internal fun allowed(asked: WindowAllows, declared: XdgCapabilities): WindowAllows =
+    asked.copy(maximizable = asked.maximizable && declared.maximize, minimizable = asked.minimizable && declared.minimize)
+
+/** The regions in SDL's numbers. */
 internal fun WindowRegion.toSdl(): Int = when (this) {
     WindowRegion.Content -> SDL_HITTEST_NORMAL
     WindowRegion.Drag -> SDL_HITTEST_DRAGGABLE

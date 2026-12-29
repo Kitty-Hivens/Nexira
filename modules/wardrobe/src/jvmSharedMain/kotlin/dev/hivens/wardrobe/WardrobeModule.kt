@@ -2,13 +2,12 @@ package dev.hivens.wardrobe
 
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.AccountsApi
-import dev.hivens.auth.AccountAppearances
-import dev.hivens.auth.AccountName
+import dev.hivens.accounts.api.AccountAppearances
+import dev.hivens.accounts.api.AccountName
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.module.ApiVersion
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.HostFiles
-import dev.hivens.module.api.HostGates
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleStrings
 import dev.hivens.scope.KeyContribution
@@ -26,17 +25,15 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlin.io.path.readBytes
 
-/** The wardrobe as the application carries it: compiled in, and brought in by a document that names [WardrobeApi.ID]. */
+/** The wardrobe as the application carries it: compiled in. */
 object WardrobeModule : CompiledModule {
     override val id: String = WardrobeApi.ID
     override val name: String = "wardrobe.name"
     override val strings: ModuleStrings = ModuleStrings.resources(WardrobeModule::class.java, WardrobeApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(WardrobeApi.ID to WardrobeApi.VERSION)
 
-    // The channel the skins are read over, which follows the certificate the person let through.
-    override val requires: Map<String, ApiVersion> = mapOf(HostGates.SECRETS to ApiVersion(1, 0))
-
-    // Whom it dresses. Without the accounts the skins are there to look at.
+    // Whom it dresses, and what the account's own service says of a player, which is how a skin is found. Without the
+    // accounts the skins are there to look at.
     override val uses: Map<String, ApiVersion> = mapOf(AccountsApi.ID to AccountsApi.VERSION)
 
     override val contributions: List<ModuleContribution> = listOf(WardrobeKeysContribution)

@@ -9,12 +9,13 @@ import dev.hivens.catalogue.api.ENV_SERVER
 import dev.hivens.catalogue.api.FilterField
 import dev.hivens.catalogue.api.FilterPick
 import dev.hivens.catalogue.api.ProjectKind
+import dev.hivens.catalogue.api.ProjectRef
+import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.catalogue.api.ProjectTypes
 import dev.hivens.catalogue.api.SearchFilter
 import dev.hivens.catalogue.api.SourceView
 import dev.hivens.catalogue.api.TagSearch
-import dev.hivens.library.page.api.LibraryPage
 import dev.hivens.pages.api.HistoryEntry
 import dev.hivens.pages.api.Show
 import dev.hivens.project.page.api.ProjectPage
@@ -145,7 +146,7 @@ class CatalogueSearchTest {
         assertTrue(c.view.value.unlocked.isEmpty())
     }
 
-    private val onProject = ProjectPage.show(ProjectTarget.Catalogue("sodium")).let { HistoryEntry(it.screen, it.values) }
+    private val onProject = ProjectPage.show(ProjectTarget.Catalogue(ProjectRef(EngineSources.Modrinth.id, "sodium"))).let { HistoryEntry(it.screen, it.values) }
 
     /** The lists can take seconds, and the search waits on the shell's scope, not the page's. */
     @Test
@@ -156,7 +157,7 @@ class CatalogueSearchTest {
 
         searchFromTag(
             "mod", ProjectTag.Category("optimization"), packId = null,
-            known = { entry = HistoryEntry(LibraryPage.Screen); tags },
+            known = { entry = HistoryEntry(BrowsePage.Screen); tags },
             current = { entry },
             show = { opened += it },
             search = { asked += it },

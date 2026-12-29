@@ -12,9 +12,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -81,7 +80,7 @@ class EscapeAsBackTest {
             Field(Modifier.focusRequester(field).onFocusChanged { fieldFocused = it.isFocused })
         }.use { w ->
             w.settle()
-            field.requestFocus()
+            w.focus(field)
             w.settle()
             assertTrue(fieldFocused)
             w.pressEscape()
@@ -102,7 +101,7 @@ class EscapeAsBackTest {
             Field(Modifier.persistentInput().focusRequester(field).onFocusChanged { fieldFocused = it.isFocused })
         }.use { w ->
             w.settle()
-            field.requestFocus()
+            w.focus(field)
             w.settle()
             w.pressEscape()
             assertEquals(1, closed)
@@ -158,7 +157,7 @@ private class PhoneWindow(content: @Composable () -> Unit) : AutoCloseable {
     private val escape = EscapeAsBack(layers.dismiss) {
         if (layers.dismiss.handlesBack) layers.dismiss.dismissTop() else backs++
     }
-    private val scene = ImageComposeScene(300, 300, density = Density(1f)) {
+    private val scene = TestScene(300, 300, density = Density(1f)) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -173,11 +172,13 @@ private class PhoneWindow(content: @Composable () -> Unit) : AutoCloseable {
 
     fun settle() {
         repeat(4) {
-            Snapshot.sendApplyNotifications()
             time += 16_000_000L
             scene.render(time)
         }
     }
+
+    /** Gives [requester] the focus, on the scene's thread. */
+    fun focus(requester: FocusRequester) = scene.onSceneThread { requester.requestFocus() }
 
     /** One edge of Escape, and whether anything in the window took it. */
     fun escape(type: KeyEventType): Boolean = scene.sendKeyEvent(KeyEvent(Key.Escape, type)).also { settle() }

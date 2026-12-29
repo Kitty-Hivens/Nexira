@@ -14,6 +14,8 @@ import dev.hivens.launch.api.loader.LoaderProfile
 import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launch.runtime.loader.registryOf
 import dev.hivens.launch.api.loader.LoaderResolver
+import dev.hivens.packs.api.LaunchTarget
+import dev.hivens.packs.api.LaunchTargets
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -23,6 +25,7 @@ import io.ktor.utils.io.ByteReadChannel
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import java.io.IOException
+import java.io.RandomAccessFile
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
@@ -33,6 +36,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class RuntimeProvisionerTest {
@@ -64,6 +68,7 @@ class RuntimeProvisionerTest {
         osArch: String = "amd64",
         libc: Libc = Libc.UNKNOWN,
         hostNatives: HostNativeSource? = null,
+        loaderRegistry: LoaderRegistry = LoaderRegistry(),
     ) = RuntimeProvisioner(
         librariesDir = librariesDir,
         assetsDir = assetsDir,
@@ -76,7 +81,48 @@ class RuntimeProvisionerTest {
         resourcesBaseUrl = RES_BASE,
         libc = libc,
         hostNatives = hostNatives,
+        loaderRegistry = loaderRegistry,
     )
+
+    @Test
+    fun `the Java is the loader's before it is the game's, and neither is asked of the network`() = runTest {
+        val offline = HttpClient(MockEngine { error("the Java of a pack was asked of the network: ${it.url}") })
+        val modern = object : LoaderResolver {
+            override fun knownJava(mcVersion: String, loaderVersion: String): Int = 25
+            override suspend fun resolve(mcVersion: String, loaderVersion: String): LoaderProfile = error("a profile is not needed to know the Java")
+        }
+        for ((version, major) in listOf("1.12.2" to 8, "1.17.1" to 16)) {
+            val kept = librariesDir.resolve(provisioner(offline).versionJsonRelPath(version))
+            Files.createDirectories(kept.parent)
+            Files.writeString(
+                kept,
+                """{"assetIndex":{"id":"1.12","sha1":"x","url":"u"},"downloads":{"client":{"sha1":"c","size":9,"url":"u"}},"libraries":[],"javaVersion":{"component":"jre-legacy","majorVersion":$major}}""",
+            )
+        }
+
+        assertEquals(25, provisioner(offline, loaderRegistry = registryOf(modern)).knownJavaMajor("1.12.2", "cleanroom", "1"))
+        assertEquals(8, provisioner(offline, loaderRegistry = registryOf(modern)).knownJavaMajor("1.12.2", null, ""))
+        assertEquals(17, provisioner(offline).knownJavaMajor("1.12.2", null, "", declared = 17), "the author of the pack knows better than Mojang")
+        assertEquals(25, provisioner(offline, loaderRegistry = registryOf(modern)).knownJavaMajor("1.12.2", "cleanroom", "1", declared = 17), "and the loader better than the author")
+        assertEquals(8, provisioner(offline).knownJavaMajor("1.7.10", null, ""), "a version never read goes by its number")
+        assertEquals(17, provisioner(offline).knownJavaMajor("1.17.1", null, ""), "what Mojang names 16 for runs on 17")
+    }
+
+    @Test
+    fun `what a version can be started into is known from the file on the disk alone, and its arguments once it was fetched`() = runTest {
+        var asked = 0
+        val file = """{"assetIndex":{"id":"1.12","sha1":"x","url":"u"},"downloads":{"client":{"sha1":"c","size":9,"url":"u"}},"mainClass":"net.minecraft.client.main.Main"}"""
+        val client = HttpClient(MockEngine { request ->
+            asked++
+            respond(if (request.url.toString() == MANIFEST_URL) """{"versions":[{"id":"1.12.2","url":"https://example.invalid/1.12.2.json"}]}""" else file)
+        })
+
+        assertNull(provisioner(client).knownTargets("1.12.2"))
+        assertEquals(0, asked, "a tile on the screen asks nothing of the network")
+        assertEquals(listOf("--server", "10.0.0.7", "--port", "25565"), provisioner(client).targetArguments("1.12.2").to(LaunchTarget.Server("10.0.0.7")))
+        assertEquals(LaunchTargets(server = true), provisioner(client).knownTargets("1.12.2"))
+        assertEquals(2, asked)
+    }
 
     // -- pure logic -----------------------------------------------------------
 
@@ -107,6 +153,16 @@ class RuntimeProvisionerTest {
         assertTrue(!p.isLibraryAllowed(listOf(MojangRule("allow"), MojangRule("disallow", MojangOs("linux")))))
         // default-disallow then allow-only-osx -> disallowed on linux.
         assertTrue(!p.isLibraryAllowed(listOf(MojangRule("disallow"), MojangRule("allow", MojangOs("osx")))))
+    }
+
+    @Test
+    fun `what Mojang starts a desktop with is not for a phone, which goes by linux as well`() {
+        val offline = HttpClient(MockEngine { respond("", HttpStatusCode.OK) })
+        val version = json.decodeFromString<MojangVersion>(
+            """{"assetIndex":{"id":"1","sha1":"x","url":"u"},"downloads":{"client":{"sha1":"c","size":9,"url":"u"}},"javaVersion":{"majorVersion":25},"arguments":{"default-user-jvm":[{"value":["-Xmx4G","-XX:+UseZGC"]}]}}""",
+        )
+        assertEquals(MojangFlags(25, listOf("-XX:+UseZGC")), provisioner(offline).flagsFor(version))
+        assertEquals(null, provisioner(offline, libc = Libc.BIONIC).flagsFor(version))
     }
 
     @Test
@@ -415,6 +471,54 @@ class RuntimeProvisionerTest {
         assertTrue(requests.none { "repo1.maven.org" in it }, "a relaunch asks nothing, got $requests")
     }
 
+    /** Mojang names the natives of 3.2.2 for x64 alone, and the phone has a build of that very release. */
+    @Test
+    fun `a game on LWJGL 3_2 gets a later one on an arm64 computer, and keeps its own on x64 and on the phone`() = runTest {
+        val jar = "JAR".toByteArray()
+        val indexJson = """{"objects":{}}"""
+        fun artifact(name: String) = """{"path":"org/lwjgl/lwjgl/3.2.2/$name","sha1":"${sha1(jar)}","size":${jar.size},"url":"https://test.invalid/$name"}"""
+        val versionJson = """
+            {
+              "assetIndex": {"id":"1.16","sha1":"${sha1(indexJson)}","size":${indexJson.length},"totalSize":0,"url":"$INDEX_URL"},
+              "downloads": {"client": {"sha1":"${sha1(jar)}","size":${jar.size},"url":"$CLIENT_URL"}},
+              "libraries": [
+                {"name":"org.lwjgl:lwjgl:3.2.2","downloads":{"artifact":${artifact("lwjgl-3.2.2.jar")}}},
+                {"name":"org.lwjgl:lwjgl:3.2.2","downloads":{"artifact":${artifact("lwjgl-3.2.2.jar")},"classifiers":{"natives-linux":${artifact("lwjgl-3.2.2-natives-linux.jar")}}}}
+              ]
+            }
+        """.trimIndent()
+        val engine = MockEngine { req ->
+            when (val url = req.url.toString()) {
+                MANIFEST_URL -> respond("""{"versions":[{"id":"1.16.5","url":"$VERSION_URL"}]}""", HttpStatusCode.OK, jsonHeaders)
+                VERSION_URL -> respond(versionJson, HttpStatusCode.OK, jsonHeaders)
+                INDEX_URL -> respond(indexJson, HttpStatusCode.OK, jsonHeaders)
+                else -> if ("test.invalid" in url) respond(ByteReadChannel(jar), HttpStatusCode.OK) else respond("missing: $url", HttpStatusCode.NotFound)
+            }
+        }
+        // The pinned ones are held to digests no test has the bytes for, and one already here is known by its size.
+        for (file in listOf("3.3.2/lwjgl-3.3.2.jar" to 786_196L, "3.3.2/lwjgl-3.3.2-natives-linux-arm64.jar" to 90_795L)) {
+            val dest = librariesDir.resolve("org/lwjgl/lwjgl/${file.first}")
+            Files.createDirectories(dest.parent)
+            RandomAccessFile(dest.toFile(), "rw").use { it.setLength(file.second) }
+        }
+        val phone = HostNativeSource { release, _ -> listOf(tmp.resolve("phone-$release.jar")) }
+        suspend fun resolved(arch: String, libc: Libc = Libc.GLIBC, natives: HostNativeSource? = null) =
+            provisioner(HttpClient(engine), osArch = arch, libc = libc, hostNatives = natives).ensureRuntime("1.16.5", null, "")
+        fun List<Path>.names() = map { it.fileName.toString() }
+
+        val arm64 = resolved("aarch64")
+        assertEquals(listOf("lwjgl-3.3.2.jar", "lwjgl-3.3.2-natives-linux-arm64.jar"), arm64.libraries.map { it.path }.names())
+        assertEquals(listOf("lwjgl-3.3.2-natives-linux-arm64.jar"), arm64.natives.names())
+
+        val x64 = resolved("amd64")
+        assertEquals(listOf("lwjgl-3.2.2.jar", "lwjgl-3.2.2.jar"), x64.libraries.map { it.path }.names(), "as Mojang lists it")
+        assertEquals(listOf("lwjgl-3.2.2-natives-linux.jar"), x64.natives.names())
+
+        val android = resolved("aarch64", Libc.BIONIC, phone)
+        assertEquals(setOf("lwjgl-3.2.2.jar"), android.libraries.map { it.path }.names().toSet())
+        assertEquals(listOf("phone-3.2.2.jar"), android.natives.names())
+    }
+
     @Test
     fun `a variant of the LWJGL core jar takes the natives of its release`() = runTest {
         val libBytes = "LWJGL-JAR".toByteArray()
@@ -544,6 +648,79 @@ class RuntimeProvisionerTest {
         val again = p.ensureVanilla("1.12.2")
         assertEquals("1.12", again.assetIndexId)
         assertTrue(requests.isEmpty(), "a warm relaunch must make ZERO network requests, got: $requests")
+    }
+
+    /** Minecraft 1.6 to 1.7.2 opens a sound by its name. With the store by hash alone it started silent and in English. */
+    @Test
+    fun `the assets of a version that reads them by name are laid out by name, once for the index`() = runTest {
+        val clientBytes = "CLIENT-JAR".toByteArray()
+        val sound = "CLICK".toByteArray()
+        val hash = sha1(sound)
+        val indexJson = """{"virtual":true,"objects":{"sound/random/click.ogg":{"hash":"$hash","size":${sound.size}}}}"""
+        val versionJson = """
+            {
+              "assetIndex": {"id":"legacy","sha1":"${sha1(indexJson)}","size":${indexJson.length},"url":"$INDEX_URL"},
+              "downloads": {"client": {"sha1":"${sha1(clientBytes)}","size":${clientBytes.size},"url":"$CLIENT_URL"}},
+              "libraries": []
+            }
+        """.trimIndent()
+        val engine = MockEngine { req ->
+            when (req.url.toString()) {
+                MANIFEST_URL -> respond("""{"versions":[{"id":"1.6.4","url":"$VERSION_URL"}]}""", HttpStatusCode.OK, jsonHeaders)
+                VERSION_URL -> respond(versionJson, HttpStatusCode.OK, jsonHeaders)
+                INDEX_URL -> respond(indexJson, HttpStatusCode.OK, jsonHeaders)
+                CLIENT_URL -> respond(ByteReadChannel(clientBytes), HttpStatusCode.OK)
+                "$RES_BASE/${hash.take(2)}/$hash" -> respond(ByteReadChannel(sound), HttpStatusCode.OK)
+                else -> respond("missing: ${req.url}", HttpStatusCode.NotFound)
+            }
+        }
+        val p = provisioner(HttpClient(engine))
+
+        val named = p.ensureRuntime("1.6.4", null, "").namedAssets
+
+        assertEquals(assetsDir.resolve("virtual/legacy"), named)
+        val click = assetsDir.resolve("virtual/legacy/sound/random/click.ogg")
+        assertEquals("CLICK", click.readText())
+
+        Files.delete(click)
+        Files.writeString(click, "cut")
+        p.ensureRuntime("1.6.4", null, "")
+        assertEquals("CLICK", click.readText(), "a file that is not whole is laid out again")
+    }
+
+    /** 1.5.2 and older started silent: which layout a version reads is marked in its asset index alone. */
+    @Test
+    fun `the assets of a version that reads them out of the pack are handed on by name, and of no other`() = runTest {
+        val clientBytes = "CLIENT-JAR".toByteArray()
+        val sound = "CLICK".toByteArray()
+        val hash = sha1(sound)
+        val marks = mapOf("1.7.10" to "", "1.6.4" to ""","virtual":true""", "1.5.2" to ""","map_to_resources":true""")
+        fun index(version: String) = """{"objects":{"sound3/random/click.ogg":{"hash":"$hash","size":${sound.size}}}${marks.getValue(version)}}"""
+        val engine = MockEngine { req ->
+            val url = req.url.toString()
+            val version = marks.keys.firstOrNull { it in url }
+            when {
+                url == MANIFEST_URL -> respond(marks.keys.joinToString(",", """{"versions":[""", "]}") { """{"id":"$it","url":"https://test.invalid/$it.json"}""" }, HttpStatusCode.OK, jsonHeaders)
+                url == CLIENT_URL -> respond(ByteReadChannel(clientBytes), HttpStatusCode.OK)
+                url.startsWith(RES_BASE) -> respond(ByteReadChannel(sound), HttpStatusCode.OK)
+                version != null && "index" in url -> respond(index(version), HttpStatusCode.OK, jsonHeaders)
+                version != null -> respond(
+                    """{"assetIndex":{"id":"i-$version","sha1":"${sha1(index(version))}","url":"https://test.invalid/index-$version"},"downloads":{"client":{"sha1":"${sha1(clientBytes)}","size":${clientBytes.size},"url":"$CLIENT_URL"}}}""",
+                    HttpStatusCode.OK, jsonHeaders,
+                )
+                else -> respond("missing: $url", HttpStatusCode.NotFound)
+            }
+        }
+        val p = provisioner(HttpClient(engine))
+        val runtimes = marks.keys.associateWith { p.ensureRuntime(it, null, "") }
+
+        val objectOnDisk = assetsDir.resolve("objects/${hash.take(2)}/$hash")
+        assertEquals("CLICK", objectOnDisk.readText())
+        assertEquals(
+            mapOf("1.7.10" to emptyMap(), "1.6.4" to emptyMap(), "1.5.2" to mapOf("sound3/random/click.ogg" to objectOnDisk)),
+            runtimes.mapValues { it.value.packAssets },
+        )
+        assertEquals(listOf("1.6.4"), runtimes.filterValues { it.namedAssets != null }.keys.toList(), "the folder for all packs is of the versions between")
     }
 
     // Another launcher's tree is offered, not trusted: what matches the manifest is

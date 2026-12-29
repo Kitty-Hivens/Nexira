@@ -1,19 +1,15 @@
 package dev.hivens.about.page
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
-import dev.hivens.about.page.generated.resources.feather
 import dev.hivens.about.page.generated.resources.marck_script
 import dev.hivens.about.page.generated.resources.yuji_syuku_motto
 import org.jetbrains.compose.resources.Font
-import org.jetbrains.compose.resources.painterResource
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -73,7 +69,7 @@ import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.nx.NxRow
 import dev.hivens.ui.nx.NxVerticalDivider
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.system.api.SystemKeys
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.nx.WidthClass
 import dev.hivens.ui.nx.widthClassFor
@@ -290,7 +286,7 @@ private fun entries(s: Strings): List<Entry> {
     val notices = AppNotices.found
     val own = listOf(
         Entry(launcher, name, notices?.licenseName(OWN_LICENSE) ?: OWN_LICENSE, "GPL-3.0", copyleft = true,
-            mark = { size -> FeatherMark(size) },
+            mark = { size -> ApplicationMark(size) },
             about = {
                 NxText(s.text("licensesGplSummary", name), style = NxType.bodyMedium, color = NxInk.main)
                 Spacer(Modifier.height(10.dp))
@@ -399,12 +395,6 @@ internal fun sourceUrl(repository: String, version: String): String {
 }
 
 private val COMMIT_IN_VERSION = Regex("""-g([0-9a-f]{7,40})(?:-dirty)?$""")
-
-/** The feather of the about page, the launcher's own mark, in the lead colour. */
-@Composable
-private fun FeatherMark(size: Dp) {
-    Image(painterResource(Res.drawable.feather), null, Modifier.size(size), colorFilter = ColorFilter.tint(NxColor.lead()))
-}
 
 /** A letter or two written in a face, as that face's mark in the list. */
 @Composable

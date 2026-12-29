@@ -5,10 +5,10 @@ import dev.hivens.module.ApiVersion
 
 /**
  * The API of the home page, where the launcher opens: what another module compiles against to open it ([HomePage]).
- * Answered by the module that brings the page, which a document brings in by [ID].
+ * Answered by the module that brings the page, [ID].
  */
 object HomePageApi {
-    /** What a manifest names this API by, and what a document names the module by to bring it in. */
+    /** What a manifest names this API by, and what a requirement names the module by. */
     const val ID: String = "nexira.home.page"
 
     /**

@@ -4,8 +4,8 @@ import dev.hivens.packs.api.PackOrigin
 
 /**
  * The ids of the two sources the launcher still names outside their modules, as their
- * records carry them. The engine's routing of installs, updates, reattach, repair and art
- * reaches every source through [SourceWorks] and names none of them. What still reads
+ * records carry them. The packs module's routing of installs, updates, reattach, repair and
+ * art reaches every source through what the catalogue lists and names none of them. What still reads
  * these ids is what has not moved into the source modules yet: the mirror's installer in
  * this module, which stamps its records `Mirror`, the content installer's rule for what a
  * pack takes from the player, the catalogue's project installs (`ENGINE_INSTALLS`) and its

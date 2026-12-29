@@ -1,6 +1,10 @@
 package dev.hivens.catalogue.pack.page
 
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.catalogue.kit.tagLabel
+import dev.hivens.ui.nx.StandInWords
+import dev.hivens.ui.nx.NxStandIn
+import dev.hivens.ui.nx.GhostShape
+import dev.hivens.system.api.SystemKeys
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +14,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -24,12 +27,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.GameVersionTag
+import dev.hivens.catalogue.api.ListedAs
 import dev.hivens.catalogue.api.PackDetails
 import dev.hivens.catalogue.api.PackPageStatus
 import dev.hivens.catalogue.api.PackVisit
@@ -47,7 +51,7 @@ import dev.hivens.pack.ui.kit.installFailureText
 import dev.hivens.pack.ui.kit.rememberLinkFollower
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
-import dev.hivens.ui.nx.CenteredProgress
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxIconButton
 import dev.hivens.ui.nx.NxKebabButton
@@ -55,15 +59,14 @@ import dev.hivens.ui.nx.NxMenuItem
 import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.nx.NxTabRow
-import dev.hivens.ui.nx.RetryStateBlock
 import dev.hivens.markup.compose.MarkdownPage
-import dev.hivens.pack.ui.kit.rememberBrowserOpener
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxColor
-import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.Status
 import dev.hivens.scope.ProvideScoped
+import dev.hivens.catalogue.api.packTargetKey
+import dev.hivens.pages.api.PageKeys
 import dev.hivens.widget.api.SlotRenderer
 import dev.hivens.scope.rememberScopedAction
 import dev.hivens.scope.rememberScopedCommand
@@ -81,8 +84,6 @@ import dev.hivens.catalogue.kit.BuildsTable
 import dev.hivens.catalogue.kit.ProjectTag
 import dev.hivens.catalogue.kit.tagSearch
 import dev.hivens.catalogue.kit.rememberPageVisit
-import dev.hivens.catalogue.kit.categoryLabel
-import dev.hivens.catalogue.kit.kitWords
 
 /**
  * A pack's page in the catalogue, whichever source lists it.
@@ -128,11 +129,13 @@ fun CataloguePackDetailScreen(
     )
     val page = rememberScopedSource(CatalogueKeys.PackPage).valueOrNull()?.takeIf { it.visit == visit }
     val status = page?.status ?: PackPageStatus.Loading
+    val loaded = (status as? PackPageStatus.Loaded)?.details
 
     // The install is the packs module's and runs on past this screen. Matched on the
-    // pack, so a return here finds an install started before the reader left.
+    // pack, so a return here finds an install started before the reader left, and by the id the
+    // source answers with, since a link opens the page under the pack's short name.
     val installs = rememberScopedSource(PackKeys.Installs).valueOrNull().orEmpty()
-    val active = installs.values.firstOrNull { it.origin == origin && it.packId == packId }
+    val active = installs.values.firstOrNull { it.origin == origin && it.packId == (loaded?.id ?: packId) }
     val installingVersion = (active?.status as? InstallStatus.Running)?.let { active.versionId }
     val installError = (active?.status as? InstallStatus.Failed)?.let { installFailureText(it.refusedLoader) }
 
@@ -155,11 +158,17 @@ fun CataloguePackDetailScreen(
         mutableStateOf(PackTab.Description)
     }
     var tab by tabState
-    val loaded = (status as? PackPageStatus.Loaded)?.details
+    // Until the page is read, what it was called on a visit before, and the id where there was none.
+    val names = rememberScopedSource(CatalogueKeys.Names).valueOrNull().orEmpty()
+    val setName = rememberScopedCommand(PageKeys.SetName)
+    val name = loaded?.title ?: page?.listed?.title ?: names[packTargetKey(origin, packId)] ?: packId
+    LaunchedEffect(setName, name) { setName?.invoke(name) }
     val tabs = remember(loaded) { loaded?.let(::tabsOf) ?: listOf(PackTab.Description) }
-    LaunchedEffect(tabs) { if (tab !in tabs) tab = PackTab.Description }
+    // Until the page is read there is one tab, and the one come back to is kept for when there are more.
+    LaunchedEffect(tabs) { if (loaded != null && tab !in tabs) tab = PackTab.Description }
     val pagePart = CataloguePackPage(
         packId = packId,
+        listed = page?.listed,
         detail = status,
         tab = tabState,
         tabs = tabs,
@@ -195,8 +204,6 @@ fun CataloguePackDetailScreen(
         }
     }
 
-    loaded?.let { d ->
-    }
 }
 
 
@@ -206,6 +213,8 @@ fun CataloguePackDetailScreen(
  */
 internal class CataloguePackPage(
     val packId: String,
+    /** What a search listed the pack as, which the header shows until the page is read. */
+    val listed: ListedAs?,
     val detail: PackPageStatus,
     tab: MutableState<PackTab>,
     /** The tabs the pack has something behind. */
@@ -250,6 +259,7 @@ internal fun sampleCataloguePackPage(): CataloguePackPage {
     )
     return CataloguePackPage(
         packId = details.id,
+        listed = null,
         detail = PackPageStatus.Loaded(details),
         tab = mutableStateOf(PackTab.Description),
         tabs = listOf(PackTab.Description, PackTab.Versions),
@@ -266,6 +276,7 @@ internal fun sampleCataloguePackPage(): CataloguePackPage {
 internal fun CataloguePackPageHeader(page: CataloguePackPage) {
     PackHeader(
         packId = page.packId,
+        listed = page.listed,
         details = page.details,
         installingVersion = page.installingVersion,
         installError = page.installError,
@@ -288,25 +299,27 @@ internal fun CataloguePackPageTabs(page: CataloguePackPage) {
 @Composable
 internal fun CataloguePackPageBody(page: CataloguePackPage, modifier: Modifier = Modifier) {
     val s = strings(CataloguePackPageModule.ID)
+    // A tab that is left is disposed of, so what its pane saves waits here: how far it was scrolled, and which video it plays.
+    val panes = rememberSaveableStateHolder()
     Box(modifier) {
         when (val st = page.detail) {
-            PackPageStatus.Loading -> CenteredProgress(Modifier.fillMaxSize())
-            is PackPageStatus.Failed -> RetryStateBlock(
-                title      = s.text("browseDetailErrorTitle"),
+            PackPageStatus.Loading -> NxStandIn(GhostShape.Text, Modifier.fillMaxSize())
+            is PackPageStatus.Failed -> NxStandIn(
+                GhostShape.Text,
+                Modifier.fillMaxSize(),
                 // The page's own words and never the exception's: what one says is the machine's
                 // English with an address in it, and the cause is in the log.
-                message    = s.text("browseDetailErrorMessage"),
-                retryLabel = s.text("browseRetry"),
-                onRetry    = page.onRetry,
-                modifier   = Modifier.fillMaxWidth().padding(32.dp),
+                StandInWords(NxIcon.Warning, s.text("browseDetailErrorTitle"), s.text("browseDetailErrorMessage"), s.text("browseRetry"), page.onRetry),
             )
-            is PackPageStatus.Loaded -> PackBody(
-                details = st.details,
-                tab = page.tab,
-                gameVersionTags = page.gameVersionTags,
-                installingVersion = page.installingVersion,
-                onInstall = { v -> page.onInstall(st.details, v) },
-            )
+            is PackPageStatus.Loaded -> panes.SaveableStateProvider("${st.details.origin}/${st.details.id}/${page.tab.name}") {
+                PackBody(
+                    details = st.details,
+                    tab = page.tab,
+                    gameVersionTags = page.gameVersionTags,
+                    installingVersion = page.installingVersion,
+                    onInstall = { v -> page.onInstall(st.details, v) },
+                )
+            }
         }
     }
 }
@@ -331,6 +344,7 @@ private fun tabsOf(d: PackDetails): List<PackTab> = buildList {
 @Composable
 private fun PackHeader(
     packId: String,
+    listed: ListedAs?,
     details: PackDetails?,
     installingVersion: String?,
     installError: String?,
@@ -338,13 +352,13 @@ private fun PackHeader(
 ) {
     val s = strings(CataloguePackPageModule.ID)
     val scope = rememberCoroutineScope()
-    val browse = rememberBrowserOpener()
+    val browse = rememberScopedCommand(SystemKeys.OpenUrl)
     val copyText = rememberScopedCommand(SystemKeys.CopyText)
     ProjectHeader(
-        title = details?.title ?: packId,
+        title = details?.title ?: listed?.title ?: packId,
         // Mirror summaries sometimes ship a tagline that is the name again.
-        description = details?.tagline?.takeIf { it.isNotBlank() && !it.equals(details.title, ignoreCase = true) },
-        iconUrl = details?.iconUrl,
+        description = (details?.tagline ?: listed?.tagline)?.takeIf { it.isNotBlank() && !it.equals(details?.title ?: listed?.title, ignoreCase = true) },
+        iconUrl = if (details != null) details.iconUrl else listed?.iconUrl,
         facts = {
             if (details != null) {
                 details.downloads?.let { HeaderStat(NxIcon.Download, compactCount(it, s), s.text("modPageStatDownloads")) }
@@ -356,7 +370,7 @@ private fun PackHeader(
                     ) {
                         details.tags.forEach { tag ->
                             NxMetaChip(
-                                kitWords().categoryLabel(tag),
+                                tagLabel(tag),
                                 tone = NxMetaChipTone.Surface,
                                 onClick = tagSearch(details.projectType, null, ProjectTag.Category(tag)),
                             )
@@ -376,6 +390,7 @@ private fun PackHeader(
                     onClick = { latest?.let { onInstall(details, it) } },
                     icon = NxIcon.Download,
                     enabled = installingVersion == null && latest != null,
+                    turnsInto = listOf(s.text("browseDetailInstallButton"), s.text("modPageInstalling")),
                 )
                 details.pageUrl?.let { url ->
                     NxKebabButton(contentDescription = s.text("contentActionDetails")) { dismiss ->
@@ -434,18 +449,13 @@ private fun PackBody(
                 MarkdownPage(
                     markdown = body,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
+                    contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = FloatingRoom),
                     onLink   = { url -> if (showOverWindow != null && isPlayableVideoUrl(url)) showOverWindow(VideoShow(url)) else follow(url) },
                 )
             } else {
                 // A source that says nothing about its pack is not a page that
                 // failed to load, and must not read like one.
-                Box(
-                    Modifier.fillMaxSize().padding(16.dp).heightIn(min = 120.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    NxText(s.text("browseDetailNoDescription"), style = NxType.bodyMedium, color = NxInk.quiet)
-                }
+                NxStandIn(GhostShape.Text, Modifier.fillMaxSize(), StandInWords(NxIcon.Description, s.text("browseDetailNoDescription")))
             }
         }
         PackTab.Versions -> BuildsTable(
@@ -466,7 +476,7 @@ private fun PackBody(
             modifier = Modifier.fillMaxSize(),
         )
         PackTab.Changelog -> ChangelogList(details.versions, Modifier.fillMaxSize())
-        PackTab.Gallery -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+        PackTab.Gallery -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = FloatingRoom)) {
             ImageGallery(
                 media = remember(details) { galleryMedia(details.gallery) },
                 modifier = Modifier.fillMaxWidth(),

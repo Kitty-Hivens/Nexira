@@ -19,9 +19,9 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * Disk backend for one cache namespace over a shared Xodus [Environment]: the
  * namespace is a named store, each key the SHA-256 of the cache key (URLs are long
- * and contain `/ : ?`), each value the same JSON envelope [JsonDiskStore] uses --
- * but in one transactional, log-structured DB instead of a file per key, so a write
- * is an O(log n) B-tree put with no PATH_MAX or atomic-rename dance. Pure-JVM (no
+ * and contain `/ : ?`), each value a JSON envelope, in one transactional,
+ * log-structured DB rather than a file per key, so a write is an O(log n) B-tree put
+ * with no PATH_MAX or atomic-rename dance. Pure-JVM (no
  * JNA/JNI). Tolerant by contract: any read failure returns null AND deletes the bad
  * entry so it self-heals instead of re-failing every launch.
  *
@@ -44,9 +44,6 @@ class XodusDiskStore<V>(
     private val maxAgeMillis: Long? = null,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : DiskStore<V> {
-
-    constructor(env: Environment, storeName: String, serializer: KSerializer<V>, json: Json) :
-        this({ env }, storeName, serializer, json)
 
     private val log = LoggerFactory.getLogger(XodusDiskStore::class.java)
 

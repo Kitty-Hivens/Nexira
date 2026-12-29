@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
@@ -90,7 +90,7 @@ class SurfaceEdgeRenderTest {
 
     @OptIn(ExperimentalComposeUiApi::class)
     private fun render(name: String, content: @androidx.compose.runtime.Composable () -> Unit): IntArray {
-        val scene = ImageComposeScene(width = SW, height = SH, density = Density(1f)) {
+        val scene = TestScene(width = SW, height = SH, density = Density(1f)) {
             NxThemed(TestTheme, dark = true) {
                 Box(Modifier.fillMaxSize().background(PAGE)) { content() }
             }

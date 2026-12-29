@@ -1,5 +1,6 @@
 package dev.hivens.players
 
+import dev.hivens.player.api.PlayerStatus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,16 +9,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.hivens.i18n.api.LocalTranslator
 import dev.hivens.themes.Themes
-import dev.hivens.ui.audio.PlaybackState
-import dev.hivens.ui.audio.RepeatMode
-import dev.hivens.ui.audio.TrackInfo
+import dev.hivens.player.api.RepeatMode
 import dev.hivens.ui.theme.NxThemed
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.EncodedImageFormat
@@ -45,14 +44,10 @@ class PlaybackWidgetsRenderTest {
     private val width = 460
     private val height = 340
 
-    private val track = TrackInfo(title = "Bus Stop", artist = "Jun Maeda", album = "Hikarizaka")
+    private val track = ShownTrack(title = "Bus Stop", artist = "Jun Maeda", album = "Hikarizaka")
     private val file: Path = Path.of("/music/bus-stop.flac")
 
-    private fun playing(fraction: Float, durationMs: Long = 200_000L) = PlaybackState.Playing(
-        file       = file,
-        positionMs = (durationMs * fraction).toLong(),
-        durationMs = durationMs,
-    )
+    private fun playing(fraction: Float, durationMs: Long = 200_000L) = Transport(PlayerStatus.Playing, positionMs = (durationMs * fraction).toLong(), durationMs = durationMs)
 
     /** Accent captured out of the live theme, so the probe cannot drift from it. */
     private var progressAccent: Color = Color.Unspecified
@@ -64,7 +59,7 @@ class PlaybackWidgetsRenderTest {
         scale: Float = 1f,
         content: @Composable () -> Unit,
     ): Bitmap {
-        val scene = ImageComposeScene(
+        val scene = TestScene(
             width   = (width * scale).toInt(),
             height  = (height * scale).toInt(),
             density = Density(scale),

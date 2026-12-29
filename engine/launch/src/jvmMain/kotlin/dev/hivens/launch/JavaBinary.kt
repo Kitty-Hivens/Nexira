@@ -47,4 +47,19 @@ object JavaBinary {
             head.size >= magic.size && magic.indices.all { head[it] == magic[it] }
         }
     }
+
+    /**
+     * The version of the Java at [path], `21.0.4` or `1.8.0_402`, out of the `release` file its build put beside `bin`, or
+     * null where there is none. Java 8 has it a folder higher for the `java` in its `jre`.
+     */
+    fun versionOf(path: Path): String? = runCatching {
+        val home = path.toRealPath().parent.parent
+        listOfNotNull(home, home.parent).map { it.resolve("release") }.firstOrNull { Files.isRegularFile(it) }
+            ?.let { Files.readAllLines(it) }?.firstOrNull { it.startsWith("JAVA_VERSION=") }
+            ?.substringAfter('=')?.trim('"')?.takeIf { it.isNotBlank() }
+    }.getOrNull()
+
+    /** The major of [versionOf]: 21 of `21.0.4`, 8 of `1.8.0_402`. */
+    fun majorOf(path: Path): Int? =
+        versionOf(path)?.removePrefix("1.")?.takeWhile(Char::isDigit)?.toIntOrNull()
 }

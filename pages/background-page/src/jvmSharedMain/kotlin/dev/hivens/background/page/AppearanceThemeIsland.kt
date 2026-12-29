@@ -19,7 +19,7 @@ import dev.hivens.widget.model.WidgetInstance
 
 // Right island of the Appearance studio beside the wallpaper controls, over the live
 // preview: the slots the look's providers' controls are drawn in (dark and light, what
-// decides it, whether motion is reduced, the way to the theme picker) and the one the
+// decides it, the way to the theme picker) and the one the
 // host draws the modules' screen effects in, which hold nothing where they are absent
 // or what is in them does not draw.
 // The wallpaper does not colour the theme: it is a picture under the interface,
@@ -35,8 +35,6 @@ fun AppearanceThemeIsland(instance: WidgetInstance, modifier: Modifier = Modifie
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp).withoutLeadingGap(ROW_GAP, Orientation.Vertical),
         ) {
             SlotRenderer(instance, SlotId("theme"), gap, spacing = ROW_GAP)
-
-            SlotRenderer(instance, SlotId("motion"), gap, spacing = ROW_GAP)
 
             SlotRenderer(instance, SlotId("effects"), gap)
 

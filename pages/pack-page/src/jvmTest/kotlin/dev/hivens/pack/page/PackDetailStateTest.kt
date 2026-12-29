@@ -1,6 +1,6 @@
 package dev.hivens.pack.page
 
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackReference
 import dev.hivens.launcher.sources.EngineSources
@@ -42,7 +42,7 @@ class PackDetailStateTest {
         createdAtEpoch = 0L,
     )
 
-    private class FakeRepo(initial: List<PackInstance> = emptyList()) : IPackRepository {
+    private class FakeRepo(initial: List<PackInstance> = emptyList()) : PackRepository {
         private val instances = MutableStateFlow(initial)
 
         override fun observe(): StateFlow<List<PackInstance>> = instances
@@ -60,7 +60,7 @@ class PackDetailStateTest {
     }
 
     private fun state(
-        repo: IPackRepository,
+        repo: PackRepository,
         onAbort: () -> Unit = {},
         onOpenFolder: (Path) -> Unit = {},
         writeScope: CoroutineScope = CoroutineScope(UnconfinedTestDispatcher()),

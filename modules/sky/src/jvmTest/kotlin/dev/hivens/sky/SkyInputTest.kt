@@ -4,14 +4,13 @@ import dev.hivens.places.api.PlaceHints
 import dev.hivens.places.api.PlaceGroups
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Density
 import java.time.LocalDateTime
-import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.jupiter.api.Tag
@@ -27,8 +26,8 @@ class SkyInputTest {
     fun `a press on a star opens its place, a press on the empty sky goes on to the scene`() {
         var opened: String? = null
         val beneath = ArrayList<Offset>()
-        SwingUtilities.invokeAndWait {
-            val scene = ImageComposeScene(1920, 1080, density = Density(1f)) {
+        run {
+            val scene = TestScene(1920, 1080, density = Density(1f)) {
                 Box(Modifier.fillMaxSize()) {
                     Box(
                         Modifier.fillMaxSize().pointerInput(Unit) {

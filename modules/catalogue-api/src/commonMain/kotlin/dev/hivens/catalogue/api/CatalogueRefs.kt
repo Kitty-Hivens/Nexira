@@ -2,6 +2,13 @@ package dev.hivens.catalogue.api
 
 import kotlinx.serialization.Serializable
 
+/**
+ * A project of a source: a mod, a resource pack or a shader, by the source's id and the project's id there. Two sources
+ * may both have a project under one id, so neither half names one alone.
+ */
+@Serializable
+data class ProjectRef(val source: String, val id: String)
+
 /** A pack of a source: the source's id and the pack's id there. */
 @Serializable
 data class CataloguePackRef(val origin: String, val packId: String)

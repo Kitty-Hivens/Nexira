@@ -1,7 +1,8 @@
 package dev.hivens.ui.host
 
-import dev.hivens.widget.api.WindowState
-import dev.hivens.widget.api.WindowCapabilities
+import dev.hivens.window.api.WindowState
+import dev.hivens.window.api.Window
+import dev.hivens.toolkit.compose.FakeWindow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -23,13 +24,12 @@ class WindowRegistryTest {
     fun stop() = scope.cancel()
 
     /** A window that does what the registry tells it and remembers it. */
-    private class FakeWindow(focused: Boolean = false) : WindowBackend {
-        val live = MutableStateFlow(WindowState.Sample.copy(focused = focused, allowed = WindowCapabilities.Everything))
-        override val state: StateFlow<WindowState> = live
-        override val commands: Set<WindowCommand> = WindowCommand.entries.toSet()
+    private class Opened(focused: Boolean = false) : WindowBackend {
+        val live = MutableStateFlow(WindowState(focused = focused))
+        override val window: Window = object : Window by FakeWindow(1280, 800) {
+            override val state: StateFlow<WindowState> = live
+        }
         var closed = 0
-
-        override fun run(command: WindowCommand) = Unit
 
         override fun raise() = Unit
 
@@ -45,7 +45,7 @@ class WindowRegistryTest {
     private fun WindowRegistry.open(
         id: String,
         owner: WindowOwner = WindowOwner.Launcher,
-        window: WindowBackend = FakeWindow(),
+        window: WindowBackend = Opened(),
         composition: CompositionId = CompositionId.of(WindowId(id)),
     ): RegisteredWindow = assertIs<Registration.Opened>(register(WindowId(id), owner, composition, window, scope)).window
 
@@ -66,7 +66,7 @@ class WindowRegistryTest {
         val registry = WindowRegistry()
         val main = registry.open("main")
         registry.open("picker", WindowOwner.Composition(main.composition))
-        val again = registry.register(WindowId("picker"), WindowOwner.Composition(main.composition), CompositionId("other"), FakeWindow(), scope)
+        val again = registry.register(WindowId("picker"), WindowOwner.Composition(main.composition), CompositionId("other"), Opened(), scope)
         assertIs<Registration.Refused>(again, "a nested id is never taken over")
         assertEquals(listOf("main", "picker"), registry.ids)
     }
@@ -74,8 +74,8 @@ class WindowRegistryTest {
     @Test
     fun `the focus follows what each window says, and leaves with it`() {
         val registry = WindowRegistry()
-        val mainWindow = FakeWindow(focused = true)
-        val consoleWindow = FakeWindow()
+        val mainWindow = Opened(focused = true)
+        val consoleWindow = Opened()
         val main = registry.open("main", window = mainWindow)
         registry.open("console", window = consoleWindow)
         assertEquals(WindowId.Main, registry.focused.value, "the focus the window had when it registered counts")
@@ -100,11 +100,11 @@ class WindowRegistryTest {
     fun `closing a window closes what its composition owns, all the way down`() {
         val registry = WindowRegistry()
         val main = registry.open("main")
-        val pickerWindow = FakeWindow()
+        val pickerWindow = Opened()
         val picker = registry.open("picker", WindowOwner.Composition(main.composition), pickerWindow)
-        val nestedWindow = FakeWindow()
+        val nestedWindow = Opened()
         registry.open("nested", WindowOwner.Composition(picker.composition), nestedWindow)
-        val consoleWindow = FakeWindow()
+        val consoleWindow = Opened()
         registry.open("console", window = consoleWindow)
 
         registry.unregister(WindowId.Main, main.composition)
@@ -119,16 +119,16 @@ class WindowRegistryTest {
     fun `a nested window needs a composition that is on screen`() {
         val registry = WindowRegistry()
         val orphan = WindowOwner.Composition(CompositionId("gone"))
-        assertIs<Registration.Refused>(registry.register(WindowId("picker"), orphan, CompositionId("picker"), FakeWindow(), scope))
+        assertIs<Registration.Refused>(registry.register(WindowId("picker"), orphan, CompositionId("picker"), Opened(), scope))
     }
 
     @Test
     fun `a phone answers a second window with a refusal and a reason`() {
         val registry = WindowRegistry(WindowPolicy.Single("one window on a phone"))
         val activity = registry.open("main")
-        val second = registry.register(WindowId("picker"), WindowOwner.Composition(activity.composition), CompositionId("picker"), FakeWindow(), scope)
+        val second = registry.register(WindowId("picker"), WindowOwner.Composition(activity.composition), CompositionId("picker"), Opened(), scope)
         assertEquals(Registration.Refused("one window on a phone"), second)
-        val console = registry.register(WindowId.Console, WindowOwner.Launcher, CompositionId("console"), FakeWindow(), scope)
+        val console = registry.register(WindowId.Console, WindowOwner.Launcher, CompositionId("console"), Opened(), scope)
         assertEquals(Registration.Refused("one window on a phone"), console)
         assertEquals(listOf(activity), registry.windows.value, "the Activity stays the one registered window")
     }
@@ -150,68 +150,25 @@ class WindowRegistryTest {
     @Test
     fun `a shell restarted after a crash takes over the window the dead one left behind`() {
         val registry = WindowRegistry()
-        val deadWindow = FakeWindow(focused = true)
+        val deadWindow = Opened(focused = true)
         val dead = registry.open("main", window = deadWindow)
-        val pickerOfDead = FakeWindow()
+        val pickerOfDead = Opened()
         registry.open("picker", WindowOwner.Composition(dead.composition), pickerOfDead)
-        var deadDialog = 0
-        val _ = registry.holdDialog(dead.composition) { deadDialog++ }
         assertEquals(WindowId.Main, registry.focused.value)
 
-        val restartedWindow = FakeWindow()
+        val restartedWindow = Opened()
         val restarted = registry.open("main", window = restartedWindow)
 
         assertEquals(listOf(restarted), registry.windows.value)
         assertEquals(1, pickerOfDead.closed, "what the dead shell owned goes with it")
-        assertEquals(1, deadDialog, "and so do its dialogs")
         assertEquals(0, deadWindow.closed, "the old window is not asked to close: what drew it is gone")
         assertNull(registry.focused.value, "the focus the dead window had is not carried over")
 
-        var restartedDialog = 0
-        val pending = registry.holdDialog(restarted.composition) { restartedDialog++ }
-        assertEquals(0, restartedDialog, "the restarted shell's pickers keep working")
         restartedWindow.live.value = restartedWindow.live.value.copy(focused = true)
         assertEquals(WindowId.Main, registry.focused.value, "and its focus is followed")
 
         // The dead shell's disposal catching up late changes nothing.
         registry.unregister(WindowId.Main, dead.composition)
         assertEquals(listOf(restarted), registry.windows.value)
-        pending.close()
-    }
-
-    @Test
-    fun `a system dialog is taken back when the composition that opened it goes`() {
-        val registry = WindowRegistry()
-        val main = registry.open("main")
-        val console = registry.open("console")
-        var mainDialog = 0
-        var consoleDialog = 0
-        val _ = registry.holdDialog(main.composition) { mainDialog++ }
-        val answered = registry.holdDialog(console.composition) { consoleDialog++ }
-        answered.close()
-
-        registry.unregister(WindowId.Main, main.composition)
-        registry.unregister(WindowId.Console, console.composition)
-
-        assertEquals(1, mainDialog, "the main window's dialog went with it")
-        assertEquals(0, consoleDialog, "a dialog already answered has nothing left to take back")
-    }
-
-    @Test
-    fun `a dialog is taken back at once only for a composition that has gone`() {
-        val registry = WindowRegistry()
-        val main = registry.open("main")
-        registry.unregister(WindowId.Main, main.composition)
-        var late = false
-        val _ = registry.holdDialog(main.composition) { late = true }
-        assertTrue(late, "a composition that left never comes back to answer it")
-
-        val notYet = CompositionId("not-registered-yet")
-        var early = 0
-        val _ = registry.holdDialog(notYet) { early++ }
-        assertEquals(0, early, "a composition not registered yet holds its dialog like any other")
-        registry.open("main", composition = notYet)
-        registry.unregister(WindowId.Main, notYet)
-        assertEquals(1, early, "and it goes when that composition does")
     }
 }

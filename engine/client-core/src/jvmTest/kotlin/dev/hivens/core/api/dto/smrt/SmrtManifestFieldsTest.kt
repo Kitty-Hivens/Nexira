@@ -1,6 +1,6 @@
 package dev.hivens.core.api.dto.smrt
 
-import dev.hivens.core.update.VersionChannel
+import dev.hivens.catalogue.api.VersionChannel
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -1,7 +1,7 @@
 package dev.hivens.catalogue
 
 import dev.hivens.catalogue.api.CatalogueKeys
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.services.ContributedServices
@@ -48,7 +48,7 @@ class BrowseLevelTest {
     @AfterTest
     fun tearDown() = Files.deleteIfExists(dir).let { }
 
-    private object NoPacks : IPackRepository {
+    private object NoPacks : PackRepository {
         override fun observe(): StateFlow<List<PackInstance>> = MutableStateFlow(emptyList())
         override suspend fun list(): List<PackInstance> = emptyList()
         override suspend fun get(id: String): PackInstance? = null
@@ -62,7 +62,7 @@ class BrowseLevelTest {
             TakenContributions::class to object : TakenContributions {
                 override val all = MutableStateFlow(emptyList<TakenContribution<ModuleContribution>>())
             },
-            IPackRepository::class to NoPacks,
+            PackRepository::class to NoPacks,
             PlatformPaths::class to PlatformPaths(dir),
         )
         override val services = object : LevelServices {
@@ -77,7 +77,7 @@ class BrowseLevelTest {
     private fun app(): LevelScope {
         val sources = SourceRegistry()
         val commands = CommandRegistry()
-        val services = ContributedServices().apply { listOf(TakenContributions::class, IPackRepository::class, PlatformPaths::class).forEach(::expose) }
+        val services = ContributedServices().apply { listOf(TakenContributions::class, PackRepository::class, PlatformPaths::class).forEach(::expose) }
         val result = registerModuleKeys(CatalogueModule.id, CatalogueKeysContribution, sources, commands, services)
         assertIs<ModuleKeysResult.Registered>(result)
         return LevelScope.app(sources, services.host(Engine(), Dispatchers.Unconfined), Dispatchers.Unconfined, commands, access = access)

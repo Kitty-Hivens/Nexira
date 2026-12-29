@@ -3,9 +3,11 @@ package dev.hivens.pages
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.look.motion.api.MotionApi
 import dev.hivens.history.api.HistoryApi
+import dev.hivens.history.api.HistoryKeys
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.pages.api.PageKeys
 import dev.hivens.pages.api.PagesApi
+import dev.hivens.pages.api.namedPage
 import dev.hivens.pages.api.pagesHost
 import dev.hivens.pages.api.pagesHostProps
 import dev.hivens.pages.api.PagesKeys
@@ -43,12 +45,11 @@ import dev.hivens.widget.api.widgetsOf
 import dev.hivens.services.get
 import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 
 /**
- * The pages module as the application carries it: compiled in, and brought in by a document that names [PagesApi.ID],
+ * The pages module as the application carries it: compiled in,
  * or by the history module, which requires it. It takes the screens the modules contribute and answers which page is
  * shown, with no history of its own.
  */
@@ -99,6 +100,7 @@ object PagesKeysContribution : KeyContribution {
             flowSource(start.stateIn(composition.coroutineScope, SharingStarted.Eagerly, startOf(screens.value, record.value?.pagesHost())))
         }
         keys.source(PagesKeys.Shown, sample = { null }) { composition -> flowSource(composition.shownPage().shown) }
+        keys.source(PagesKeys.Standing, sample = { null }) { composition -> flowSource(composition.shownPage().standing) }
         keys.command(PagesKeys.Show) { composition ->
             val page = composition.shownPage()
             command { show -> page.show(show) }
@@ -110,6 +112,14 @@ object PagesKeysContribution : KeyContribution {
         keys.command(PagesKeys.Rewrite) { composition ->
             val page = composition.shownPage()
             command { values -> page.rewrite(values) }
+        }
+        keys.command(PageKeys.SetName) { page ->
+            command { name ->
+                // A page fading out has another one shown over it, whose name this is not.
+                val shown = page.find(PagesKeys.Shown)?.state?.value
+                val drawn = page.find(PageKeys.Entry)?.state?.value
+                if (shown != null && shown.page == drawn?.page) page.findCommand(PagesKeys.Rewrite)?.run(namedPage(name))
+            }
         }
         // The entry each page is drawn for, which the page host provides on the page's level.
         keys.owned(PageKeys.Entry) { HistoryEntry(ScreenId("sample")) }
@@ -137,43 +147,57 @@ internal class ShownPage(private val composition: LevelContext) {
     private val start: StateFlow<ScreenId?> = composition.find(PagesKeys.Start)?.state ?: MutableStateFlow(null)
     private val state = MutableStateFlow(composition.find(PagesKeys.Resume)?.state?.value?.takeIf { has(it.screen) } ?: start())
 
+    private val under = MutableStateFlow(state.value?.takeUnless { isOver(it) })
+
     val shown: StateFlow<HistoryEntry?> = state.asStateFlow()
+
+    /** See [PagesKeys.Standing]. */
+    val standing: StateFlow<HistoryEntry?> = under.asStateFlow()
 
     init {
         composition.coroutineScope.launch {
-            combine(screens, start) { _, _ -> }.collect { state.update { now -> now?.takeIf { has(it.screen) } ?: start() } }
+            combine(screens, start) { _, _ -> }.collect { move { now -> now?.takeIf { has(it.screen) } ?: start() } }
         }
     }
 
-    /**
-     * Shows what [show] asks for and tells [PagesKeys.Opened], where the composition has its screen. A screen shown
-     * over the page goes on top of what is shown whatever [Show.over] says: the page under it is the one drawn, so
-     * closing it has to come back there and not to the screen a rail cuts back to.
-     */
+    /** Moves the page shown to what [next] makes of it, and the page stood on with it, that one first: [from] under a screen shown over one. */
+    @Synchronized
+    private fun move(from: HistoryEntry? = null, next: (HistoryEntry?) -> HistoryEntry?) {
+        val to = next(state.value)
+        under.value = if (to != null && !isOver(to)) to else (from ?: under.value)?.takeIf { has(it.screen) }
+        state.value = to
+    }
+
+    /** Shows what [show] asks for and tells [PagesKeys.Opened], where the composition has its screen. */
     fun show(show: Show) {
         if (!has(show.screen)) return
         val target = HistoryEntry(show.screen, show.values)
         var left: HistoryEntry? = null
-        state.update { now ->
+        move { now ->
             left = now
             if (now?.page == target.page) now else target
         }
-        val asked = if (overlay(show.screen)) show.copy(over = null) else show
-        composition.findCommand(PagesKeys.Opened)?.run(Opening(asked, left))
+        composition.findCommand(PagesKeys.Opened)?.run(Opening(show, left))
     }
 
     /** Shows [entry] as it is, where the composition has its screen. */
     fun present(entry: HistoryEntry) {
-        if (has(entry.screen)) state.value = entry
+        if (has(entry.screen)) move(from = if (isOver(entry)) openedFrom() else null) { entry }
     }
 
+    /**
+     * The page the screen a history has just come back to was opened from. The one shown until now is a page opened out of
+     * that screen, and left under it closing the screen would seem to close both.
+     */
+    private fun openedFrom(): HistoryEntry? =
+        composition.find(HistoryKeys.History)?.state?.value?.entries?.dropLast(1)?.lastOrNull { has(it.screen) && !isOver(it) }
+
     /** Rewrites values of the page shown, see [HistoryEntry.rewritten]. */
-    fun rewrite(values: Map<String, JsonElement?>) = state.update { it?.rewritten(values) }
+    fun rewrite(values: Map<String, JsonElement?>) = move { it?.rewritten(values) }
 
     private fun start(): HistoryEntry? = start.value?.let { HistoryEntry(it) }
 
-    private fun overlay(screen: ScreenId): Boolean =
-        screens.value.firstOrNull { it.id == screen }?.presentation == ScreenPresentation.Overlay
+    private fun isOver(entry: HistoryEntry): Boolean = screens.value.any { it.id == entry.screen && it.presentation == ScreenPresentation.Overlay }
 
     // True where nothing says which screens the composition has.
     private fun has(screen: ScreenId): Boolean = screens.value.takeIf { it.isNotEmpty() }?.any { it.id == screen } ?: true

@@ -1,8 +1,13 @@
 package dev.hivens.pages
 
+import dev.hivens.history.api.History
+import dev.hivens.history.api.HistoryKeys
 import dev.hivens.pages.api.HistoryEntry
 import dev.hivens.pages.api.Opening
+import dev.hivens.pages.api.PageKeys
 import dev.hivens.pages.api.PagesKeys
+import dev.hivens.pages.api.levelFor
+import dev.hivens.pages.api.name
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.pages.api.ScreenId
 import dev.hivens.pages.api.ScreenPresentation
@@ -22,6 +27,7 @@ import dev.hivens.scope.SourceRegistry
 import dev.hivens.scope.LevelScope
 import dev.hivens.scope.command
 import dev.hivens.scope.current
+import dev.hivens.scope.flowSource
 import dev.hivens.scope.registerModuleKeys
 import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.WidgetKind
@@ -52,6 +58,9 @@ class PagesKeysTest {
     /** What [PagesKeys.Opened] was told, where the test answers it the way a history would. */
     private val heard = ArrayList<Opening>()
 
+    /** What a history says of itself, where the test keeps one. */
+    private var history: MutableStateFlow<History>? = null
+
     private fun app(listening: Boolean): LevelScope {
         val sources = SourceRegistry()
         val commands = CommandRegistry()
@@ -64,6 +73,14 @@ class PagesKeysTest {
                 override fun declare(keys: ModuleKeys) = keys.command(PagesKeys.Opened) { command { heard += it } }
             }
             registerModuleKeys("test", listener, sources, commands, services)
+        }
+        history?.let { kept ->
+            val keeper = object : KeyContribution {
+                override val id = "test.kept"
+                override val label = "Test kept"
+                override fun declare(keys: ModuleKeys) = keys.source(HistoryKeys.History, sample = { kept.value }) { flowSource(kept) }
+            }
+            registerModuleKeys("test", keeper, sources, commands, services)
         }
         return LevelScope.app(sources, services.host(HostWith(Taken(taken)), Dispatchers.Unconfined), Dispatchers.Unconfined, commands)
     }
@@ -106,14 +123,57 @@ class PagesKeysTest {
     }
 
     @Test
-    fun `a screen shown over the page goes on top of the page shown, whatever it was asked to go over`() {
+    fun `under a screen shown over the page the composition stands on that page`() {
+        val settings = ScreenId("settings")
+        taken.value = brought(listOf(home, library, pack)) +
+            TakenContribution("test", ScreenContribution(settings.value, "settings.label", WidgetKind("screen.settings"), presentation = ScreenPresentation.Overlay))
+        val main = composition()
+        fun standing() = main.current(PagesKeys.Standing)
+        assertEquals(HistoryEntry(home), standing())
+
+        main.show(Show(library))
+        main.show(Show(settings))
+        assertEquals(settings, main.shown()?.screen)
+        assertEquals(HistoryEntry(library), standing())
+        main.findCommand(PagesKeys.Rewrite)!!.run(mapOf("tab" to JsonPrimitive(1)))
+        assertEquals(HistoryEntry(library), standing(), "what the screen over it writes is its own")
+
+        main.show(Show(pack))
+        assertEquals(HistoryEntry(pack), standing())
+    }
+
+    @Test
+    fun `a screen shown over the page, come back to from a page opened out of it, stands on the page it was opened from`() {
+        val settings = ScreenId("settings")
+        taken.value = brought(listOf(home, library, pack)) +
+            TakenContribution("test", ScreenContribution(settings.value, "settings.label", WidgetKind("screen.settings"), presentation = ScreenPresentation.Overlay))
+        val kept = MutableStateFlow(History(home)).also { history = it }
+        val main = composition()
+        listOf(library, settings, pack).forEach { screen ->
+            main.show(Show(screen))
+            kept.value = kept.value.show(Show(screen))
+        }
+        assertEquals(HistoryEntry(pack), main.current(PagesKeys.Standing))
+
+        kept.value = kept.value.back()
+        main.findCommand(PagesKeys.Present)!!.run(kept.value.current)
+        assertEquals(settings, main.shown()?.screen)
+        assertEquals(HistoryEntry(library), main.current(PagesKeys.Standing), "and not on the page that was opened out of it")
+
+        kept.value = kept.value.back()
+        main.findCommand(PagesKeys.Present)!!.run(kept.value.current)
+        assertEquals(HistoryEntry(library), main.shown(), "so closing it changes nothing under it")
+    }
+
+    @Test
+    fun `what was asked for is told as it was asked, a screen shown over the page included`() {
         val settings = ScreenId("settings")
         taken.value = brought(listOf(home, library, pack)) +
             TakenContribution("test", ScreenContribution(settings.value, "settings.label", WidgetKind("screen.settings"), presentation = ScreenPresentation.Overlay))
         val main = composition(listening = true)
         main.show(Show(library))
         main.show(Show(settings, over = home))
-        assertEquals(Opening(Show(settings), left = HistoryEntry(library)), heard.last(), "closing it comes back to the page drawn under it")
+        assertEquals(Opening(Show(settings, over = home), left = HistoryEntry(library)), heard.last(), "where it goes in the history is the asker's to say")
     }
 
     @Test
@@ -125,6 +185,29 @@ class PagesKeysTest {
         main.show(Show(pack))
         assertEquals(noted, main.shown())
         assertEquals(2, heard.size, "a history may still have to cut back to it")
+    }
+
+    @Test
+    fun `a page says what it is called, and stays the page it was`() {
+        val main = composition(listening = true)
+        main.show(Show(pack))
+        val opened = main.shown()!!
+        assertNull(opened.name)
+        main.pages.levelFor(opened).findCommand(PageKeys.SetName)!!.run("My pack")
+        assertEquals("My pack", main.shown()!!.name)
+        assertEquals(opened.page, main.shown()!!.page)
+        main.show(Show(library))
+        assertEquals("My pack", heard.last().left!!.name, "whatever keeps a history is handed the name with the page")
+    }
+
+    @Test
+    fun `a page no longer shown does not name the one that is`() {
+        val main = composition()
+        main.show(Show(pack))
+        val left = main.pages.levelFor(main.shown()!!)
+        main.show(Show(library))
+        left.findCommand(PageKeys.SetName)!!.run("My pack")
+        assertNull(main.shown()!!.name)
     }
 
     @Test

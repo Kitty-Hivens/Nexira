@@ -1,28 +1,47 @@
 package dev.hivens.launch
 
+import dev.hivens.jvm.AutomaticHeap
+import dev.hivens.jvm.ProfilerMetrics
+import dev.hivens.launch.api.loader.LoaderChoice
+import dev.hivens.launch.api.loader.LoaderContribution
+import dev.hivens.launch.api.loader.LoaderResolver
+import dev.hivens.launch.api.loader.LoaderSetup
+import dev.hivens.launch.runtime.loader.LoaderRegistry
+import dev.hivens.launch.runtime.loader.LoadersBrought
+import dev.hivens.machine.SystemMemory
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.InstanceRuntime
+import dev.hivens.packs.api.LaunchTarget
 import dev.hivens.launch.LauncherLogType
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.GameAgent
+import dev.hivens.accounts.provider.api.GameTerms
+import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.launch.LaunchError
 import dev.hivens.launch.LaunchHandle
 import dev.hivens.launch.SpawnResult
 import dev.hivens.redaction.Redactor
 import dev.hivens.launch.EnvironmentPreparer
-import dev.hivens.launch.AuthlibRedirect
 import dev.hivens.launch.GameCommandBuilder
 import dev.hivens.launch.GameLaunch
 import dev.hivens.launch.GameHost
 import dev.hivens.launch.PackPrepBlocked
 import dev.hivens.launch.PreparedRuntime
 import dev.hivens.launch.RuntimeRequest
+import dev.hivens.launch.api.loader.MojangArtifact
+import dev.hivens.launch.runtime.MojangAssetIndexRef
+import dev.hivens.launch.runtime.MojangDownloads
+import dev.hivens.launch.runtime.MojangFlags
+import dev.hivens.launch.runtime.MojangVersion
 import dev.hivens.launch.runtime.RuntimeProvisioner
+import dev.hivens.launch.runtime.TargetArguments
 import dev.hivens.launch.runtime.loader.ResolvedRuntime
+import dev.hivens.services.LevelServices
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.OutputStream
@@ -33,6 +52,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
@@ -76,11 +96,24 @@ class LauncherServiceLaunchTest {
         var refusePrepare: Throwable? = null
         var failStart: Throwable? = null
 
+        /** The Java that runs, which is the one asked for unless the instance has its own. */
+        var runs: (RuntimeRequest) -> Int? = { it.javaMajor }
+
+        /** What it answers for the options its major alone cannot tell of, and what it was asked. */
+        var accepts = false
+        val askedOf = mutableListOf<List<String>>()
+
         override suspend fun prepare(request: RuntimeRequest, onLog: (String, LauncherLogType) -> Unit): PreparedRuntime {
             requests += request
             refusePrepare?.let { throw it }
             return object : PreparedRuntime {
                 override val description: String = "fake-java"
+                override val javaMajor: Int? = runs(request)
+
+                override suspend fun accepts(args: List<String>): Boolean {
+                    askedOf += args
+                    return accepts
+                }
 
                 override fun start(
                     launch: GameLaunch,
@@ -116,6 +149,13 @@ class LauncherServiceLaunchTest {
         loaderVersion = "14.23.5.2860",
     )
 
+    /** The version file of the packs here: one of a game that takes a server and no world. */
+    private val version = MojangVersion(
+        assetIndex = MojangAssetIndexRef("1.12", "x", url = "u"),
+        downloads = MojangDownloads(MojangArtifact(sha1 = "x")),
+        mainClass = RuntimeProvisioner.VANILLA_MAIN_CLASS,
+    )
+
     private val manifest = CachedManifestSnapshot(
         minecraftVersion = "1.12.2",
         loaderName = "forge",
@@ -123,19 +163,44 @@ class LauncherServiceLaunchTest {
         javaMajor = 8,
     )
 
-    private fun service(host: FakeHost, resolved: ResolvedRuntime = this.resolved): LauncherService {
+    /** The loaders the modules of a build brought: the one the pack runs on, by the name it writes itself. */
+    private val brought = object : LoadersBrought {
+        override fun resolver(loader: String, mcVersion: String): LoaderResolver? = null
+        override fun choices(mcVersion: String): List<LoaderChoice> = all()
+        override fun all(): List<LoaderChoice> = listOf(LoaderChoice("forge", "FoRGe", "test"), LoaderChoice("unheard", "Unheard", "test"), LoaderChoice("other", "Other", "test"))
+        override fun contribution(loader: String, mcVersion: String): LoaderContribution = Moving(loader)
+    }
+
+    /** Two of the loaders brought run Minecraft 1.12.2 on LWJGL 3, and the one the packs here are on does not. */
+    private class Moving(override val loader: String) : LoaderContribution {
+        override val id: String = loader
+        override val label: String = loader
+        override fun movesToLwjgl3(mcVersion: String): Boolean = loader != "forge" && mcVersion == "1.12.2"
+        override fun open(services: LevelServices, setup: LoaderSetup): LoaderResolver = error("nothing is opened to ask it")
+    }
+
+    private fun service(
+        host: FakeHost,
+        resolved: ResolvedRuntime = this.resolved,
+        profiles: ProfilerProfileStore = mockk(relaxed = true),
+        unpacked: Path? = null,
+        preparer: EnvironmentPreparer = mockk(relaxed = true),
+    ): LauncherService {
         val provisioner = mockk<RuntimeProvisioner>()
+        every { provisioner.loaders } returns LoaderRegistry(brought)
         coEvery { provisioner.ensureRuntime(any(), any(), any(), any(), any()) } returns resolved
+        coEvery { provisioner.targetArguments("1.12.2") } returns TargetArguments.of(version)
         val agents = mockk<AgentExtractor>(relaxed = true)
-        every { agents.ensureAuthlibAgent() } returns null
         every { agents.ensureProfilerAgent() } returns null
+        every { agents.ensure(any()) } returns unpacked
         return LauncherService(
             host = host,
-            envPreparer = mockk<EnvironmentPreparer>(relaxed = true),
-            commandBuilder = GameCommandBuilder(AuthlibRedirect("https://example.invalid/launcher/", "example.invalid")),
+            envPreparer = preparer,
+            commandBuilder = GameCommandBuilder(),
             runtimeProvisioner = provisioner,
-            profilerStore = mockk<ProfilerProfileStore>(relaxed = true),
+            profilerStore = profiles,
             agentExtractor = agents,
+            gameLogs = GameLogConfig(root),
             sharedAssetsDir = root.resolve("assets"),
             sharedLibrariesDir = root.resolve("libraries"),
         )
@@ -144,16 +209,23 @@ class LauncherServiceLaunchTest {
     private suspend fun LauncherService.launch(
         runtime: InstanceRuntime = InstanceRuntime(),
         seal: (suspend () -> Boolean)? = null,
+        manifest: CachedManifestSnapshot = this@LauncherServiceLaunchTest.manifest,
+        said: MutableList<String> = mutableListOf(),
+        adaptive: Boolean = false,
+        terms: GameTerms = GameTerms(),
+        token: String = this@LauncherServiceLaunchTest.token,
+        target: LaunchTarget? = null,
     ): SpawnResult = launchPackClient(
         sessionData = SessionData(playerName = "Steve", uuid = "00000000000000000000000000000001", accessToken = token),
         manifest = manifest,
         runtime = runtime,
         clientRootPath = clientRoot,
-        redirectAuthHost = false,
-        useNetworkAgent = false,
+        adaptiveEnabled = adaptive,
+        terms = terms,
         seal = seal,
         displayName = "Test pack",
-        onLog = { _, _ -> },
+        onLog = { line, _ -> said += line },
+        target = target,
     )
 
     // -- what the host is asked ------------------------------------------------
@@ -177,6 +249,31 @@ class LauncherServiceLaunchTest {
     }
 
     @Test
+    fun `the Java is the loader's, then the one the pack's author named, then the game's`() = runTest {
+        val declared = manifest.copy(javaMajor = 17, javaDeclared = true)
+        suspend fun asked(resolved: ResolvedRuntime, manifest: CachedManifestSnapshot) =
+            FakeHost().also { service(it, resolved).launch(manifest = manifest) }.requests.single().javaMajor
+
+        assertEquals(17, asked(resolved.copy(javaMajor = 8), declared), "the author goes before Mojang")
+        assertEquals(21, asked(resolved, declared), "but not with a Java the game does not run on")
+        assertEquals(8, asked(resolved.copy(javaMajor = 8), declared.copy(javaMajor = 11)), "nor with one there is no build of")
+        assertEquals(25, asked(resolved.copy(javaMajor = 25, loaderJavaMajor = 25), declared), "the loader goes before the author")
+        assertEquals(21, asked(resolved, declared.copy(javaDeclared = false)), "a reading of the version is nobody's word")
+        assertEquals(8, asked(resolved.copy(javaMajor = null), manifest), "and stands in where Mojang names none")
+        assertEquals(17, asked(resolved.copy(javaMajor = 16), manifest.copy(minecraftVersion = "1.17.1")), "what Mojang names 16 for runs on 17")
+    }
+
+    @Test
+    fun `the game is told its loader by the name the loader writes itself, and by the id where nothing brought it`() = runTest {
+        suspend fun version(manifest: CachedManifestSnapshot) =
+            FakeHost().also { service(it).launch(manifest = manifest) }.launches.single().gameArgs.let { it[it.indexOf("--version") + 1] }
+
+        assertEquals("FoRGe 1.12.2", version(manifest))
+        assertEquals("absent 1.12.2", version(manifest.copy(loaderName = "absent")))
+        assertEquals("Minecraft 1.12.2", version(manifest.copy(loaderName = "vanilla")))
+    }
+
+    @Test
     fun `the game is started with the launch the builder produced, in the instance directory`() = runTest {
         val host = FakeHost()
         val result = service(host).launch()
@@ -191,6 +288,135 @@ class LauncherServiceLaunchTest {
         assertTrue(launch.mainClass !in launch.jvmArgs, "and the main class is not among them")
         assertEquals(listOf("--username", "Steve"), launch.gameArgs.take(2))
         assertEquals(clientRoot, host.workDirs.single())
+    }
+
+    @Test
+    fun `a version that reads its assets out of the pack has them there as it starts, and is pointed at them`() = runTest {
+        val sound = Files.writeString(root.resolve("object"), "click")
+        val preparer = mockk<EnvironmentPreparer>(relaxed = true)
+        coEvery { preparer.placeAssets(any(), any()) } coAnswers { callOriginal() }
+        val host = FakeHost()
+
+        service(host, resolved.copy(packAssets = mapOf("sound3/random/click.ogg" to sound)), preparer = preparer).launch()
+
+        val folder = clientRoot.resolve("resources")
+        assertEquals("click", Files.readString(folder.resolve("sound3/random/click.ogg")))
+        assertEquals(folder.toAbsolutePath().toString(), host.launches.single().gameArgs.let { it[it.indexOf("--assetsDir") + 1] })
+    }
+
+    @Test
+    fun `the game is sent to the place asked for, and starts all the same where its version has no way there`() = runTest {
+        suspend fun started(target: LaunchTarget?, said: MutableList<String> = mutableListOf()): List<String> =
+            FakeHost().also { service(it).launch(target = target, said = said) }.launches.single().gameArgs
+
+        val menu = started(null)
+        assertEquals(menu + listOf("--server", "10.0.0.7", "--port", "25570"), started(LaunchTarget.Server("10.0.0.7:25570")))
+        val said = mutableListOf<String>()
+        assertEquals(menu, started(LaunchTarget.World("New World"), said))
+        assertTrue(said.any { "New World" in it }, "the console names what was not done: $said")
+    }
+
+    /** The arguments are kept as text and outlive the Java they were written for, and one it does not have stops it at the door. */
+    @Test
+    fun `an option the Java that runs does not have is left out and named, and the rest stay`() = runTest {
+        val saved = InstanceRuntime(jvmArgs = "-XX:+UseZGC -XX:+ZGenerational -Dmine=1")
+        suspend fun startedWith(major: Int?, said: MutableList<String> = mutableListOf()): List<String> {
+            val host = FakeHost().apply { runs = { major } }
+            service(host).launch(runtime = saved, said = said)
+            return host.launches.single().jvmArgs
+        }
+
+        val said = mutableListOf<String>()
+        val on17 = startedWith(17, said)
+        assertTrue("-XX:+ZGenerational" !in on17 && "-XX:+UseZGC" in on17 && "-Dmine=1" in on17, "$on17")
+        assertTrue(said.any { "-XX:+ZGenerational" in it }, "$said")
+        assertTrue("-XX:+ZGenerational" !in startedWith(25))
+        assertTrue("-XX:+ZGenerational" in startedWith(21), "the Java of the instance itself has it, whatever its pack asked for")
+        assertTrue("-XX:+ZGenerational" in startedWith(null), "one that cannot be told is left what was typed for it")
+    }
+
+    /** Red Hat's Java 8 has Shenandoah and most others do not, so the Java is asked where it is named, and only there. */
+    @Test
+    fun `a collector that some builds of Java 8 have stays where the Java itself takes it`() = runTest {
+        val unlocked = listOf("-XX:+UnlockExperimentalVMOptions", "-XX:+UseShenandoahGC")
+        suspend fun startedWith(args: String, accepts: Boolean): Pair<List<String>, List<List<String>>> {
+            val host = FakeHost().apply { runs = { 8 }; this.accepts = accepts }
+            service(host).launch(runtime = InstanceRuntime(jvmArgs = args))
+            return host.launches.single().jvmArgs to host.askedOf
+        }
+
+        val typed = "-Dmine=1 ${unlocked.joinToString(" ")} -XX:+UseZGC"
+        val (taken, asked) = startedWith(typed, accepts = true)
+        assertTrue(taken.containsAll(unlocked) && "-XX:+UseZGC" !in taken, "$taken")
+        assertEquals(listOf(unlocked), asked, "nothing else of what was typed is tried")
+        assertTrue(unlocked.last() !in startedWith(typed, accepts = false).first)
+        assertEquals(emptyList(), startedWith("-XX:+UseZGC", accepts = true).second, "no build of it has that one")
+    }
+
+    @Test
+    fun `a pack with no arguments of its own starts with Mojang's, on the Java they were chosen for`() = runTest {
+        val zgc = "-XX:+UseZGC"
+        val given = resolved.copy(mojangFlags = MojangFlags(21, listOf(zgc)))
+        suspend fun started(runtime: InstanceRuntime = InstanceRuntime(), runs: Int = 21, said: MutableList<String> = mutableListOf()): List<String> {
+            val host = FakeHost().apply { this.runs = { runs } }
+            service(host, given).launch(runtime = runtime, said = said)
+            return host.launches.single().jvmArgs
+        }
+
+        val said = mutableListOf<String>()
+        val plain = started(said = said)
+        assertTrue(zgc in plain && plain.any { it.startsWith("-Xmx") }, "$plain")
+        assertTrue(said.any { zgc in it }, "the console names them: $said")
+        assertTrue(zgc !in started(InstanceRuntime(jvmArgs = "-Dmine=1")), "what a person typed is all there is")
+        assertTrue(zgc !in started(InstanceRuntime(jvmArgs = "")), "and so is none on purpose")
+        assertTrue(zgc !in started(InstanceRuntime(javaPath = "/opt/java")), "a Java of the person's own may lack the collector")
+        assertTrue(zgc !in started(runs = 25))
+    }
+
+    @Test
+    fun `an agent the session needs and the game does not have is told of, and only where there is a token to join by`() = runTest {
+        val agent = GameTerms(agents = listOf(GameAgent("theirs", "host=example.invalid") { null }))
+        suspend fun missing(terms: GameTerms, unpacked: Path? = null, token: String = this@LauncherServiceLaunchTest.token) =
+            assertIs<SpawnResult.Started>(service(FakeHost(), unpacked = unpacked).launch(terms = terms, token = token)).agentMissing
+
+        assertFalse(missing(GameTerms()))
+        assertFalse(missing(agent, unpacked = root.resolve("theirs.jar")))
+        assertTrue(missing(agent))
+        assertFalse(missing(agent, token = ""), "a game with no token joins nothing")
+    }
+
+    // -- the automatic heap ----------------------------------------------------
+
+    /** A heap roomy enough never fills, so the peak of a light session says nothing of what the pack needs. */
+    @Test
+    fun `the first session, a light one, does not take the heap down`() = runTest {
+        val profiles = ProfilerProfileStore(Json { ignoreUnknownKeys = true })
+        val base = AutomaticHeap.compute(SystemMemory.heapBudgetMb())
+        Files.writeString(profiles.metricsPath(clientRoot), Json.encodeToString(ProfilerMetrics(peakHeapMb = 600, sessionMs = 600_000)))
+
+        val host = FakeHost()
+        service(host, profiles = profiles).launch(adaptive = true)
+
+        assertTrue("-Xmx${base}M" in host.launches.single().jvmArgs, "${host.launches.single().jvmArgs}")
+        assertEquals(base, profiles.readProfile(clientRoot)?.derivedHeapMb)
+    }
+
+    /** The settings read the heap kept by the launch before, and the session since then changed it at the next one. */
+    @Test
+    fun `the heap shown before a launch is the one the launch passes`() = runTest {
+        val profiles = ProfilerProfileStore(Json { ignoreUnknownKeys = true })
+        val base = AutomaticHeap.compute(SystemMemory.heapBudgetMb())
+        Files.writeString(
+            profiles.metricsPath(clientRoot),
+            Json.encodeToString(ProfilerMetrics(liveSetMb = 800, liveSetReliable = true, peakHeapMb = 900, sessionMs = 600_000)),
+        )
+
+        val shown = profiles.nextProfile(clientRoot, base).derivedHeapMb
+        val host = FakeHost()
+        service(host, profiles = profiles).launch(adaptive = true)
+
+        assertEquals(1200, shown, "800 MB live and half as much again")
+        assertTrue("-Xmx${shown}M" in host.launches.single().jvmArgs, "${host.launches.single().jvmArgs}")
     }
 
     // -- refusals ---------------------------------------------------------------
@@ -227,8 +453,25 @@ class LauncherServiceLaunchTest {
     fun `a game with no native LWJGL for this machine is refused by name before its Java is asked for`() = runTest {
         for (natives in listOf(emptyList(), listOf(root.resolve("jinput-platform-2.0.5-natives-linux.jar")))) {
             val host = FakeHost().apply { refusePrepare = IOException("asked for a Java") }
-            assertEquals(SpawnResult.Failed(LaunchError.NoNatives), service(host, resolved.copy(natives = natives)).launch())
+            assertEquals(SpawnResult.Failed(LaunchError.NoNatives(listOf("unheard", "other"))), service(host, resolved.copy(natives = natives)).launch())
         }
+    }
+
+    /** Named are the ones that help this pack: those that answer for its game, without the one it is on already. */
+    @Test
+    fun `the refusal names the loaders that move this version of the game onto LWJGL 3, and none where none does`() = runTest {
+        suspend fun named(manifest: CachedManifestSnapshot): List<String> {
+            val failed = assertIs<SpawnResult.Failed>(service(FakeHost(), resolved.copy(natives = emptyList())).launch(manifest = manifest))
+            return assertIs<LaunchError.NoNatives>(failed.error).loaders
+        }
+        assertEquals(listOf("other"), named(manifest.copy(loaderName = "Unheard")))
+        assertEquals(emptyList(), named(manifest.copy(minecraftVersion = "1.8.9")))
+    }
+
+    @Test
+    fun `a game with nothing here to open its window with is refused by name before its Java is asked for`() = runTest {
+        val host = FakeHost().apply { refusePrepare = IOException("asked for a Java") }
+        assertEquals(SpawnResult.Failed(LaunchError.NoWindow), service(host, resolved.copy(hasWindow = false)).launch())
     }
 
     @Test

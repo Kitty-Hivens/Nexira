@@ -6,9 +6,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.settle
 import dev.hivens.scope.LocalScope
 import dev.hivens.scope.LocalSourceRegistry
@@ -58,9 +57,9 @@ class LevelsTest {
         single { LevelScope.app(registry, graph.app, Dispatchers.Unconfined) }
     }.get()
 
-    /** Composes [content] under the app level and draws a few frames, all on the event thread. */
-    private fun draw(content: @Composable () -> Unit, between: (ImageComposeScene) -> Unit = {}) = onEventThread {
-        val scene = ImageComposeScene(200, 200, density = Density(1f)) {
+    /** Composes [content] under the app level and draws a few frames. */
+    private fun draw(content: @Composable () -> Unit, between: (TestScene) -> Unit = {}) = run {
+        val scene = TestScene(200, 200, density = Density(1f)) {
             CompositionLocalProvider(LocalSourceRegistry provides registry, LocalScope provides app) { content() }
         }
         try {
@@ -71,7 +70,7 @@ class LevelsTest {
         }
     }
 
-    private fun ImageComposeScene.next() {
+    private fun TestScene.next() {
         Snapshot.sendApplyNotifications()
         settle(4)
     }

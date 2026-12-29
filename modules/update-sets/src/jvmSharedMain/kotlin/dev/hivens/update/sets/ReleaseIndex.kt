@@ -5,13 +5,12 @@ import kotlinx.serialization.json.Json
 
 /**
  * What one release of the launcher is made of on one platform: its layers, each an uncompressed archive published as
- * one asset, the files each unpacks to, and the patches that turn the layers of the release before into these.
+ * one asset, and the files each unpacks to.
  *
  * The launcher itself lives in the data directory and the shipped artifact only starts it, so an update is a new set
  * assembled beside the running one from what this index names. A layer whose [Layer.sha256] the running set already has
- * is not fetched at all, which is the usual case for the runtime and the libraries: what changes from release to release
- * is the launcher's own code, which is small. A layer that changed comes as a [LayerPatch] where one fits the layer held,
- * and whole otherwise.
+ * is not fetched at all, which is the usual case for the runtime and the libraries. Of one that changed only the files the
+ * running set lacks are fetched, out of the layer's archive ([LayerBlob.held]).
  *
  * Read only through [SignedIndex.open], which refuses an index whose signature does not check: what it names is run.
  */
@@ -25,8 +24,6 @@ data class ReleaseIndex(
     val platform: String,
     /** The layers, in the order they are unpacked. Each id once. */
     val layers: List<Layer>,
-    /** Patches from the layers of the release before this one. Absent where nothing earlier is patched from. */
-    val patches: List<LayerPatch> = emptyList(),
 ) {
     companion object {
         /** The shape this launcher writes and reads. */
@@ -42,9 +39,8 @@ data class ReleaseIndex(
  * into [files].
  *
  * The archive is the contents of [files] one after another, in the order of their paths, and nothing else (see
- * [LayerBlob]). So a set that holds the layer holds its archive too, made again from its files whenever it is needed,
- * which is what a patch to the next release is applied to, and no copy of it is kept on disk. Its [sha256] is what the
- * layer is: two releases whose layer has the same one have the same files, however each was published.
+ * [LayerBlob]), so no copy of it is kept on disk. Its [sha256] is what the layer is: two releases whose layer has the same
+ * one have the same files, however each was published.
  */
 @Serializable
 data class Layer(
@@ -94,20 +90,6 @@ data class LayerFile(
     val executable: Boolean = false,
 )
 
-/**
- * A patch that turns the layer [layer] whose archive is [fromSha256] into the archive of this release's layer of that id,
- * published as the asset [asset] of [size] bytes and SHA-256 [sha256]. Made with zstd's `--patch-from` the old archive.
- * The archive it produces is checked against the layer's own [Layer.sha256] before anything of it is used.
- */
-@Serializable
-data class LayerPatch(
-    val layer: String,
-    val fromSha256: String,
-    val asset: String,
-    val size: Long,
-    val sha256: String,
-)
-
 /** This index as the bytes a release publishes and signs, for the release build and for tests. */
 fun ReleaseIndex.encode(): ByteArray = ReleaseIndex.json.encodeToString(ReleaseIndex.serializer(), this).encodeToByteArray()
 
@@ -136,13 +118,6 @@ fun ReleaseIndex.fault(): String? {
             digestFault(file.sha256)?.let { return "'$path': $it" }
             if (file.size < 0) return "'$path' has a negative size"
         }
-    }
-    for (patch in patches) {
-        if (patch.layer !in ids) return "a patch is for the layer '${patch.layer}', which the release does not have"
-        assetFault(patch.asset)?.let { return it }
-        digestFault(patch.fromSha256)?.let { return "a patch of '${patch.layer}': $it" }
-        digestFault(patch.sha256)?.let { return "a patch of '${patch.layer}': $it" }
-        if (patch.size < 0) return "a patch of '${patch.layer}' has a negative size"
     }
     return null
 }

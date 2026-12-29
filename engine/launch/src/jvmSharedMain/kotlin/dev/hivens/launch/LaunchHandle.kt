@@ -22,4 +22,7 @@ interface LaunchHandle {
 
     /** The process's stdin, for the in-game command-input sink. */
     val stdin: OutputStream
+
+    /** What a launcher started later finds the game by, see [GameHost.find]. Null where the game does not outlive this one. */
+    val process: GameProcess? get() = null
 }

@@ -6,7 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -97,7 +97,7 @@ class UnknownWidgetChromeTest {
                 onRemove = {}, onEditProps = null, onCommitDrop = {},
             ) { UnsupportedWidgetPlaceholder(instance) }
         }
-        val scene = ImageComposeScene(width = 400, height = 300, density = Density(1f)) {
+        val scene = TestScene(width = 400, height = 300, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 val document by store.document.collectAsState()
                 CompositionLocalProvider(

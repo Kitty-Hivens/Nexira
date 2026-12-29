@@ -129,6 +129,15 @@ class ForgeLegacyResolverTest {
         assertEquals("14.23.5.2860", r.resolveForgeBuild("1.12.2", "1.12.2-14.23.5.2860"))
     }
 
+    /** The maven names a branch behind some numbers. The promotions, and a pack made elsewhere, name the number alone. */
+    @Test
+    fun `resolveForgeBuild finds a build by its number where the maven names a branch behind it`() = runTest {
+        val r = ForgeLegacyResolver(testSetup(metadataEngine(), json), forgeMavenBase = MAVEN_BASE)
+        assertEquals("10.13.4.1614-1.7.10", r.resolveForgeBuild("1.7.10", "10.13.4.1614"))
+        assertEquals("10.13.4.1614-1.7.10", r.resolveForgeBuild("1.7.10", "10.13.4.1614-1.7.10"))
+        assertEquals("10.13.4.1614-1.7.10", r.resolveForgeBuild("1.7.10", ""), "the newest by its number")
+    }
+
     @Test
     fun `resolveForgeBuild maps a non-published SC-custom build to latest official`() = runTest {
         val r = ForgeLegacyResolver(testSetup(metadataEngine(), json), forgeMavenBase = MAVEN_BASE)
@@ -147,6 +156,9 @@ class ForgeLegacyResolverTest {
                 """<metadata><versioning><versions>
                    <version>1.12.2-14.23.5.2860</version>
                    <version>1.12.2-14.23.5.2864</version>
+                   <version>1.7.10-10.13.4.1614-1.7.10</version>
+                   <version>1.7.10-10.13.2.1291</version>
+                   <version>1.7.10_pre4-10.12.2.1149-prerelease</version>
                    <version>1.16.5-36.2.39</version>
                    </versions></versioning></metadata>""",
                 HttpStatusCode.OK,

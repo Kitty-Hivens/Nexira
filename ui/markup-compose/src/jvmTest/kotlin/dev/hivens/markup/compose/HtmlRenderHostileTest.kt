@@ -3,7 +3,7 @@ package dev.hivens.markup.compose
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import dev.hivens.themes.Themes
@@ -45,7 +45,7 @@ class HtmlRenderHostileTest {
 
     private fun layOut(markdown: String): Long {
         val started = System.nanoTime()
-        val scene = ImageComposeScene(600, 400, density = Density(1f)) {
+        val scene = TestScene(600, 400, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 Box(Modifier.fillMaxSize().background(NxColor.page)) {
                     MarkdownHtml(markdown = markdown, onLink = {})

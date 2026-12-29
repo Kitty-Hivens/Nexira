@@ -32,8 +32,8 @@ class DocumentStoreTest {
     private val file = dir.resolve("document.json")
 
     private val launcher = CompositionName("launcher")
+    private val elsewhere = CompositionName("elsewhere")
     private val standard = Document(
-        modules = listOf("nexira.packs"),
         start = launcher,
         compositions = mapOf(launcher to Composition(start = ConfigId("home"))),
     )
@@ -63,18 +63,18 @@ class DocumentStoreTest {
         val store = store()
         assertEquals(standard, store.document.value)
         assertFalse(store.own.value)
-        assertFalse(store.update { it.copy(modules = emptyList()) }, "the standard document is not edited in place")
+        assertFalse(store.update { it.copy(start = elsewhere) }, "the standard document is not edited in place")
         assertFalse(Files.exists(file))
     }
 
     @Test
-    fun `taking it as one's own writes the standard one, modules and all, and edits go there`() {
+    fun `taking it as one's own writes the standard one, and edits go there`() {
         val store = store()
         assertTrue(store.takeOwn())
         assertTrue(store.own.value)
         assertEquals(DocumentRead.Whole(standard), DocumentCodec.read(file.readText()))
 
-        val moved = standard.copy(start = CompositionName("elsewhere"))
+        val moved = standard.copy(start = elsewhere)
         assertTrue(store.update { moved })
         assertEquals(moved, store.document.value)
         assertEquals(DocumentRead.Whole(moved), DocumentCodec.read(file.readText()))
@@ -88,7 +88,7 @@ class DocumentStoreTest {
         val store = DocumentStore(dir.resolve(DocumentStore.FILE), { standard }) { _, block -> queued += block }
         assertTrue(store.takeOwn())
         queued.removeFirst()()
-        assertTrue(store.update { it.copy(start = CompositionName("elsewhere")) })
+        assertTrue(store.update { it.copy(start = elsewhere) })
 
         RecoveryIo.resetLayout(dir)
         queued.forEach { it() }
@@ -97,12 +97,12 @@ class DocumentStoreTest {
 
     @Test
     fun `a document of one's own is not taken again over itself`() {
-        val mine = standard.copy(modules = emptyList())
+        val mine = standard.copy(start = elsewhere)
         file.writeText(DocumentCodec.write(mine))
         val writes = ArrayList<String>()
         val store = DocumentStore(file, { standard }) { what, _ -> writes += what }
         assertTrue(store.takeOwn())
-        assertEquals(mine, store.document.value, "the person's modules stay theirs")
+        assertEquals(mine, store.document.value, "what the person arranged stays theirs")
         assertEquals(emptyList(), writes, "and nothing is written over the file")
     }
 
@@ -114,7 +114,7 @@ class DocumentStoreTest {
         assertEquals(standard, store.document.value)
         assertFalse(store.writable)
         assertFalse(store.takeOwn())
-        assertFalse(store.update { it.copy(modules = emptyList()) })
+        assertFalse(store.update { it.copy(start = elsewhere) })
         assertEquals(newer, file.readText())
         assertEquals(mapOf(ReadOnlyStore.Layout to ReadOnlyReason.NewerBuild), NewerBuildData.affectedWithReason())
     }
@@ -146,11 +146,11 @@ class DocumentStoreTest {
         val held = ArrayList<() -> Unit>()
         val store = DocumentStore(file, { standard }) { _, block -> held += block }
         store.takeOwn()
-        repeat(30) { i -> store.update { it.copy(modules = listOf("frame-$i")) } }
+        repeat(30) { i -> store.update { it.copy(start = CompositionName("frame-$i")) } }
         assertEquals(1, held.size, "one write for the whole drag")
         held.forEach { it() }
-        assertEquals(DocumentRead.Whole(standard.copy(modules = listOf("frame-29"))), DocumentCodec.read(file.readText()))
-        store.update { it.copy(modules = listOf("after")) }
+        assertEquals(DocumentRead.Whole(standard.copy(start = CompositionName("frame-29"))), DocumentCodec.read(file.readText()))
+        store.update { it.copy(start = CompositionName("after")) }
         assertEquals(2, held.size, "an edit after the write began is written again")
     }
 
@@ -158,14 +158,14 @@ class DocumentStoreTest {
     fun `going back to the standard document draws it, removes the file and takes no edits`() {
         val store = store()
         store.takeOwn()
-        store.update { it.copy(modules = emptyList()) }
+        store.update { it.copy(start = elsewhere) }
         assertFalse(store.matchesStandard)
         assertTrue(store.dropOwn())
         assertEquals(standard, store.document.value)
         assertFalse(store.own.value)
         assertTrue(store.matchesStandard)
         assertFalse(Files.exists(file))
-        assertFalse(store.update { it.copy(modules = emptyList()) })
+        assertFalse(store.update { it.copy(start = elsewhere) })
         assertEquals(standard, store().document.value, "the next start draws the standard one")
     }
 
@@ -174,7 +174,7 @@ class DocumentStoreTest {
         val held = ArrayList<() -> Unit>()
         val store = DocumentStore(file, { standard }) { _, block -> held += block }
         store.takeOwn()
-        store.update { it.copy(modules = emptyList()) }
+        store.update { it.copy(start = elsewhere) }
         store.dropOwn()
         store.takeOwn()
         held.toList().forEach { it() }
@@ -203,7 +203,7 @@ class DocumentStoreTest {
     @Test
     fun `only an older document deleted is said to have been`() {
         assertFalse(store().takeOutdatedNotice(), "the standard one drawn for want of any")
-        file.writeText(DocumentCodec.write(standard.copy(modules = emptyList())))
+        file.writeText(DocumentCodec.write(standard.copy(start = elsewhere)))
         assertFalse(store().takeOutdatedNotice(), "one's own of this build's shape")
     }
 
@@ -218,7 +218,7 @@ class DocumentStoreTest {
             assertEquals(standard, store.document.value)
             assertFalse(store.writable)
             assertFalse(store.takeOwn())
-            assertFalse(store.update { it.copy(modules = emptyList()) })
+            assertFalse(store.update { it.copy(start = elsewhere) })
             assertFalse(store.dropOwn())
             assertFalse(store.takeOutdatedNotice(), "nothing was deleted, so nothing is said to have been")
             assertEquals(OLDER, file.readText())

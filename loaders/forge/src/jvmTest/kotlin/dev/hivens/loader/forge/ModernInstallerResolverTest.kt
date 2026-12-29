@@ -282,13 +282,18 @@ class ModernInstallerResolverTest {
     fun `the two Forge loaders split the launchwrapper era at Minecraft 1_12`() {
         assertEquals("forge", ForgeLegacyLoader.loader)
         assertEquals("forge", ForgeModernLoader.loader)
-        for (mc in listOf("1.12.2", "1.7.10")) {
+        for (mc in listOf("1.12.2", "1.12", "1.8.9", "1.7.10", "1.7.2", "1.6.1")) {
             assertTrue(ForgeLegacyLoader.serves(mc), mc)
             assertFalse(ForgeModernLoader.serves(mc), mc)
         }
         for (mc in listOf("1.13.2", "1.16.5", "1.20.1", "nonsense")) {
             assertFalse(ForgeLegacyLoader.serves(mc), mc)
             assertTrue(ForgeModernLoader.serves(mc), mc)
+        }
+        // Forge has no build for the first two, and none that can be started for the rest.
+        for (mc in listOf("1.11.1", "1.8.3", "1.5.2", "1.4.7", "1.2.5")) {
+            assertFalse(ForgeLegacyLoader.serves(mc), mc)
+            assertFalse(ForgeModernLoader.serves(mc), mc)
         }
     }
 

@@ -6,7 +6,6 @@ import androidx.compose.ui.input.key.Key
 import dev.hivens.themes.Themes
 import dev.hivens.ui.TypingScene
 import dev.hivens.ui.i18n.ShippedLanguageProvider
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.widget.api.LocalWidgetStateHost
 import dev.hivens.widget.api.WidgetStateHost
@@ -36,7 +35,7 @@ class NotesTypingTest {
         }
     }
 
-    private fun widget(store: Store, content: @Composable () -> Unit, body: TypingScene.() -> Unit) = onEventThread {
+    private fun widget(store: Store, content: @Composable () -> Unit, body: TypingScene.() -> Unit) = run {
         TypingScene(400, 400) {
             ShippedLanguageProvider("en") {
                 NxThemed(Themes.default, dark = true) {

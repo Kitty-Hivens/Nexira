@@ -64,6 +64,7 @@ public final class dev/hivens/pages/api/Opening$Companion {
 public final class dev/hivens/pages/api/PageKeys {
 	public static final field INSTANCE Ldev/hivens/pages/api/PageKeys;
 	public final fun getEntry ()Ldev/hivens/scope/SourceKey;
+	public final fun getSetName ()Ldev/hivens/scope/CommandKey;
 }
 
 public final class dev/hivens/pages/api/PageLevelKt {
@@ -147,7 +148,13 @@ public final class dev/hivens/pages/api/PagesKeys {
 	public final fun getScreens ()Ldev/hivens/scope/SourceKey;
 	public final fun getShow ()Ldev/hivens/scope/CommandKey;
 	public final fun getShown ()Ldev/hivens/scope/SourceKey;
+	public final fun getStanding ()Ldev/hivens/scope/SourceKey;
 	public final fun getStart ()Ldev/hivens/scope/SourceKey;
+}
+
+public final class dev/hivens/pages/api/PagesKt {
+	public static final fun getName (Ldev/hivens/pages/api/HistoryEntry;)Ljava/lang/String;
+	public static final fun namedPage (Ljava/lang/String;)Ljava/util/Map;
 }
 
 public final class dev/hivens/pages/api/ScreenContribution : dev/hivens/module/api/ModuleContribution {
@@ -219,6 +226,10 @@ public final class dev/hivens/pages/api/ScreenView {
 	public final fun getTitle ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/pages/api/ScreensKt {
+	public static final fun section-sga9hUE (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ldev/hivens/pages/api/Show;
 }
 
 public final class dev/hivens/pages/api/Show {

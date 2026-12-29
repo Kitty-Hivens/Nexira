@@ -1,11 +1,14 @@
 package dev.hivens.launcher
 
 import dev.hivens.files.readUtf8
+import dev.hivens.files.setAside
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.data.SettingsData
 import dev.hivens.core.data.foldLegacyExperimentalGate
 import dev.hivens.files.AtomicFiles
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import org.slf4j.LoggerFactory
 import java.io.IOException
 import java.nio.file.Files
@@ -31,6 +34,7 @@ class SettingsService(
 ) : ISettingsService {
 
     private val log = LoggerFactory.getLogger(SettingsService::class.java)
+    private val chosenOnly = Json(json) { encodeDefaults = false }
     private val lock = Any()
     @Volatile
     private var cachedSettings: SettingsData? = null
@@ -51,16 +55,28 @@ class SettingsService(
         synchronized(lock) {
             cachedSettings = settings
             try {
-                // Atomic: a torn write here is not a corrupt setting, it is every
-                // setting. `reload` cannot tell truncated JSON from absent JSON, so
-                // it falls back to defaults and the loss never reaches the UI.
-                val text = json.encodeToString(settings)
+                // Atomic: a torn write here is not a corrupt setting, it is every setting.
+                val text = json.encodeToString(JsonObject.serializer(), fieldsOf(settings))
                 AtomicFiles.writeString(settingsFile, text)
                 lastSeenText = text
             } catch (e: IOException) {
                 log.error("Failed to save settings", e)
             }
         }
+    }
+
+    /**
+     * Caller must hold [lock]. What of [settings] goes into the file: every field the file holds already, and of the rest
+     * only what is not the default.
+     *
+     * A field the file lacks was lost with an earlier file or never chosen. The modules mirror some of theirs there and put
+     * a missing one back as their settings are opened, which for a module switched off is at some later start. A default
+     * written before that is taken there for the choice of an older build, and replaces the module's own.
+     */
+    private fun fieldsOf(settings: SettingsData): JsonObject {
+        val chosen = chosenOnly.encodeToJsonElement(SettingsData.serializer(), settings).jsonObject.keys
+        val held = readTextOrNull()?.let { runCatching { json.parseToJsonElement(it).jsonObject.keys }.getOrNull() }.orEmpty()
+        return JsonObject(json.encodeToJsonElement(SettingsData.serializer(), settings).jsonObject.filterKeys { it in chosen || it in held })
     }
 
     override fun updateSettings(transform: (SettingsData) -> SettingsData): SettingsData =
@@ -94,9 +110,19 @@ class SettingsService(
             // flag, and the next save persists that.
             cachedSettings = foldLegacyExperimentalGate(json.decodeFromString<SettingsData>(text))
         } catch (e: Exception) {
-            log.error("Failed to load settings, using defaults", e)
-            cachedSettings = SettingsData()
+            // What this process holds already is the last that could be read.
+            val before = cachedSettings
+            cachedSettings = before ?: SettingsData()
+            setAside(e, goingOnWith = if (before == null) "the defaults" else "what was read before")
         }
+    }
+
+    /** Caller must hold [lock]. */
+    private fun setAside(cause: Exception, goingOnWith: String) {
+        lastSeenText = null
+        setAside(settingsFile)
+            .onSuccess { kept -> log.error("{} could not be read and is kept as {}. Going on with {}", settingsFile, kept.fileName, goingOnWith, cause) }
+            .onFailure { log.error("{} could not be read, nor set aside: {}", settingsFile, it.toString(), cause) }
     }
 
     companion object {

@@ -23,6 +23,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import dev.hivens.launcher.SettingsService
 import dev.hivens.ui.layout.DocumentStore
+import dev.hivens.ui.widgets.modules.CompiledModules
 
 class RecoveryIoTest {
 
@@ -111,12 +112,8 @@ class RecoveryIoTest {
     }
 
     @Test
-    fun `resetCustomization clears every appearance file, customization included`() {
-        // The accent in customization.json re-seeds the whole generated palette
-        // and the rail fields can leave navigation with no visible selection, so
-        // a reset that skips this file cannot undo the states it exists for. It
-        // did skip it: the list named three owners and there were four.
-        val files = listOf("themes.json", "background.json", "console.json", "customization.json")
+    fun `resetCustomization clears every appearance file`() {
+        val files = listOf("themes.json", "background.json", "console.json")
             .map { dataDir / it }
         files.forEach { Files.writeString(it, "{}") }
 
@@ -136,7 +133,6 @@ class RecoveryIoTest {
 
         RecoveryIo.resetCustomization(dataDir)
 
-        assertEquals(SettingsDomainFiles.DIRECTORY + "/" + ThemesSettingsDomain.id + ".json", RecoveryIo.THEME_CHOICE_FILE, "the file is the domain's")
         assertFalse(Files.exists(domains / "${ThemesSettingsDomain.id}.json"))
         assertTrue(Files.exists(domains / "i18n.json"), "the language is no appearance file")
         val back = bootValues(dataDir)
@@ -155,9 +151,43 @@ class RecoveryIoTest {
 
         RecoveryIo.resetCustomization(dataDir)
 
-        assertEquals(SettingsDomainFiles.DIRECTORY + "/" + LookSettingsDomain.id + ".json", RecoveryIo.LOOK_CHOICE_FILE, "the file is the domain's")
         assertFalse(Files.exists(domains / "${LookSettingsDomain.id}.json"))
         assertEquals(LookSettingsDomain.defaults(), SettingsDomainFiles(domains, settings()).peek(LookSettingsDomain))
+    }
+
+    @Test
+    fun `resetCustomization takes the settings of the effects, named as their module names them`() {
+        val declared = CompiledModules.flatMap { module -> Owned.of(module.contributions).declared.map { it.id } }
+        assertEquals(emptyList(), RecoveryIo.CUSTOMIZATION_DOMAINS - declared.toSet(), "a name no module declares resets nothing")
+
+        val domains = dataDir / SettingsDomainFiles.DIRECTORY
+        Files.createDirectories(domains)
+        val effects = domains / "decor.json"
+        Files.writeString(effects, "{}")
+
+        RecoveryIo.resetCustomization(dataDir)
+
+        assertFalse(Files.exists(effects), "an effect that takes the interface down survives its own reset")
+    }
+
+    @Test
+    fun `resetCustomization drops the effects an earlier build kept in the list of modules, and nothing else of it`() {
+        val list = dataDir / "widget-modules.json"
+        Files.writeString(list, """{"disabled":{"bad":"boom"},"settings":{"looks/crt":{"enabled":"true"}}}""")
+
+        RecoveryIo.resetCustomization(dataDir)
+
+        assertEquals(Json.parseToJsonElement("""{"disabled":{"bad":"boom"}}"""), Json.parseToJsonElement(Files.readString(list)))
+    }
+
+    @Test
+    fun `resetSettings drops the effects an earlier build kept in the list of modules too`() {
+        val list = dataDir / "widget-modules.json"
+        Files.writeString(list, """{"disabled":{},"settings":{"looks/crt":{"enabled":"true"}}}""")
+
+        RecoveryIo.resetSettings(dataDir)
+
+        assertEquals(Json.parseToJsonElement("""{"disabled":{}}"""), Json.parseToJsonElement(Files.readString(list)))
     }
 
     @Test
@@ -195,6 +225,7 @@ class RecoveryIoTest {
             assertEquals(ThemesSettingsDomain.firstRun(), files.peek(ThemesSettingsDomain), "the first run's mode and scheme, and no theme chosen")
             assertFalse(Files.exists(domains / "${LookSettingsDomain.id}.json"), "a domain with no first run of its own is left to its defaults")
             assertTrue(Files.exists(domains / "notes.txt"), "only the domains' own files go")
+            assertTrue(RecoveryIo.stateWasReset, "a domain's write still queued would put back the settings just reset")
         } finally {
             Locale.setDefault(previous)
         }

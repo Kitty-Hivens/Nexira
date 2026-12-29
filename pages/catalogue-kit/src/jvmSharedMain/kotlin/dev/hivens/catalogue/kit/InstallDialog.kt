@@ -23,14 +23,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import dev.hivens.catalogue.api.BuildContent
 import dev.hivens.catalogue.api.CandidateState
 import dev.hivens.catalogue.api.CandidateVerdict
 import dev.hivens.catalogue.api.CatalogueKeys
@@ -55,7 +55,8 @@ import dev.hivens.pack.page.api.PackPage
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.pages.api.PagesKeys
 import dev.hivens.pack.ui.kit.installFailureText
-import dev.hivens.pack.ui.kit.loaderLabel
+import dev.hivens.pack.ui.kit.rememberLoadersOf
+import dev.hivens.launch.api.loader.LoaderChoice
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
@@ -74,7 +75,6 @@ import androidx.compose.ui.draw.alpha
 import dev.hivens.ui.nx.Picture
 import dev.hivens.ui.nx.NxTooltip
 import dev.hivens.ui.press.clickable
-import dev.hivens.pack.ui.kit.rememberPackArt
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.Motion
@@ -87,6 +87,8 @@ import dev.hivens.scope.rememberScopedAction
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Where a catalogue project goes, asked when an install has no pack behind it.
@@ -107,14 +109,6 @@ fun InstallDialog(subject: InstallSubject, onDismiss: () -> Unit) {
     val model = rememberInstallDialogModel(subject)
     var tab by remember { mutableStateOf(InstallTab.Existing) }
 
-
-    // Read inside the dialog's own slot rather than captured by it, so an answer redraws the
-    // layer the slot is composed on. Captured, the answer arrived here and the layer went on
-    // drawing the model the dialog opened with, which is a list of packs that reads forever and
-    // a reader with no way out of it. The same shape stuck the reattach confirmation once
-    // before, where it was worked around the same way and the cause was never found.
-    val latest = rememberUpdatedState(model)
-
     NxDialog(
         onDismissRequest = onDismiss,
         defaultWidth     = false,
@@ -122,8 +116,7 @@ fun InstallDialog(subject: InstallSubject, onDismiss: () -> Unit) {
         enter            = Motion.emphasis.enter,
         paneTitle        = s.text("installDialogTitle"),
     ) {
-        val current = latest.value
-        val tabs = if (current.newPackLoaders.isNotEmpty()) InstallTab.entries else listOf(InstallTab.Existing)
+        val tabs = if (model.newPackChoices.loaders.isNotEmpty()) InstallTab.entries else listOf(InstallTab.Existing)
         NxSurface(
             kind = SurfaceKind.Dialog,
             shape = NxShapes.sheet,
@@ -163,8 +156,8 @@ fun InstallDialog(subject: InstallSubject, onDismiss: () -> Unit) {
                     label = "installTab",
                 ) { t ->
                     when (t) {
-                        InstallTab.Existing -> ExistingPacks(current)
-                        InstallTab.New -> NewPack(current)
+                        InstallTab.Existing -> ExistingPacks(model)
+                        InstallTab.New -> NewPack(model)
                     }
                 }
                 NxDivider(color = NxInk.line)
@@ -175,7 +168,7 @@ fun InstallDialog(subject: InstallSubject, onDismiss: () -> Unit) {
                     Symbol(NxIcon.Inventory2, contentDescription = null, tint = NxInk.quiet, size = 18.dp)
                     Spacer(Modifier.width(8.dp))
                     NxText(
-                        current.candidates?.let { list -> s.text("installDialogFitCount", list.count { it.verdict == CandidateVerdict.Fits }) }.orEmpty(),
+                        model.candidates?.let { list -> s.text("installDialogFitCount", list.count { it.verdict == CandidateVerdict.Fits }) }.orEmpty(),
                         style = NxType.bodyMedium,
                         color = NxInk.quiet,
                         modifier = Modifier.weight(1f),
@@ -202,7 +195,7 @@ private fun SubjectBlock(subject: InstallSubject) {
     val s = strings(CatalogueKitModule.ID)
     Row(
         Modifier.padding(horizontal = 24.dp).padding(top = 12.dp).fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(NxShapes.card)
             .background(NxColor.wash(NxInk.quiet, 0.08f))
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -225,8 +218,9 @@ private class InstallDialogModel(
     val failed: Boolean,
     /** The source the project was found in cannot install it yet. */
     val unsupported: Boolean,
-    val listing: List<ProjectBuild>,
-    val newPackLoaders: List<String?>,
+    /** Whether what is installed is a mod, which the game of a pack holds up. */
+    val mod: Boolean,
+    val newPackChoices: NewPackChoices,
     val rows: Map<String, CandidateState>,
     val newPack: NewPackState,
     val install: (InstallCandidate) -> Unit,
@@ -254,50 +248,59 @@ private fun rememberInstallDialogModel(subject: InstallSubject): InstallDialogMo
     DisposableEffect(subject) { onDispose { dismiss?.invoke() } }
 
     val listing = choice?.listing.orEmpty()
+    val loadersOf = rememberLoadersOf()
     return InstallDialogModel(
         candidates = choice?.candidates,
         failed = choice?.failed == true,
         unsupported = choice?.unsupported == true,
-        listing = listing,
-        newPackLoaders = newPackLoaders(listing),
+        mod = remember(listing) { listing.any { BuildContent.Mod in it.content } },
+        newPackChoices = remember(listing, loadersOf) { NewPackChoices(listing, loadersOf) },
         rows = choice?.rows.orEmpty(),
         newPack = choice?.newPack ?: NewPackState.Idle,
         install = { candidate -> into?.invoke(candidate.packId) },
-        retry = { retry?.invoke() },
+        // The choice itself may never have come in, and then there is no read to repeat.
+        retry = { if (choice == null) choose?.invoke(subject) else retry?.invoke() },
         createAndInstall = { name, mc, loader -> newPack?.invoke(NewPackRequest(name, mc, loader)) },
         openPack = { id -> show?.invoke(PackPage.show(id)) },
     )
 }
 
 /**
- * The loaders a pack made for this project could run, the ones the launcher can
- * make a pack with. Null stands for a pack with no loader, which is where a
- * resource pack goes. Empty where no pack the launcher can make would take the
- * project, which keeps the new-pack tab off: a shader needs a shader loader the
- * new pack would not have.
+ * What a pack made for a project can be, out of the [listing] of its builds and the loaders the modules bring for each
+ * Minecraft version, [loadersOf].
  */
-private fun newPackLoaders(listing: List<ProjectBuild>): List<String?> {
-    val published = listing.flatMapTo(LinkedHashSet()) { it.loaders }
-    return buildList {
-        if ("minecraft" in published) add(null)
-        CREATABLE_LOADERS.filter { it in published }.forEach { add(it) }
+internal class NewPackChoices(private val listing: List<ProjectBuild>, private val loadersOf: (mcVersion: String) -> List<LoaderChoice>) {
+    /**
+     * The loaders such a pack could run. Null stands for a pack with no loader, which is where a resource pack goes. One
+     * that wants its build named is left out, since the dialog has no field for it. Empty where no pack the launcher can
+     * make would take the project, which keeps the new-pack tab off: a shader needs a shader loader the new pack would
+     * not have.
+     */
+    val loaders: List<LoaderChoice?> = buildList {
+        val published = listing.flatMapTo(HashSet()) { it.loaders }
+        if (NO_LOADER in published) add(null)
+        val brought = listing.flatMapTo(LinkedHashSet()) { it.gameVersions }.flatMap(loadersOf)
+        addAll(brought.distinctBy { it.loader }.filter { it.loader in published && !it.needsVersion })
     }
-}
 
-/** Loaders a new pack can be made with here and that publish mods for themselves. */
-private val CREATABLE_LOADERS = listOf("fabric", "neoforge", "forge", "quilt")
+    /** What the dialog opens on: the loader the newest build is for, or none where only a pack without one takes the project. */
+    val first: String? = listing.firstNotNullOfOrNull { build -> loaders.firstOrNull { it != null && it.loader in build.loaders } }?.loader
 
-/** Game versions the project has builds for under [loader], newest first, releases unless [all]. */
-private fun versionsFor(listing: List<ProjectBuild>, loader: String?, all: Boolean): List<String> {
-    val wanted = loader ?: "minecraft"
-    val release = Regex("""^\d+\.\d+(\.\d+)?$""")
-    return listing.asSequence()
-        .filter { wanted in it.loaders }
+    /** Game versions the project has builds for under [loader] and the loader has too, newest first, releases unless [all]. */
+    fun versions(loader: String?, all: Boolean): List<String> = listing.asSequence()
+        .filter { (loader ?: NO_LOADER) in it.loaders }
         .flatMap { it.gameVersions.asSequence() }
         .distinct()
-        .filter { all || release.matches(it) }
+        .filter { all || RELEASE.matches(it) }
+        .filter { version -> loader == null || loadersOf(version).any { it.loader == loader } }
         .sortedWith { a, b -> compareVersions(b, a) }
         .toList()
+
+    private companion object {
+        /** What the catalogue calls a build that wants no loader. */
+        const val NO_LOADER = "minecraft"
+        val RELEASE = Regex("""^\d+\.\d+(\.\d+)?$""")
+    }
 }
 
 private fun compareVersions(a: String, b: String): Int {
@@ -335,9 +338,7 @@ private fun ExistingPacks(model: InstallDialogModel) {
         Spacer(Modifier.height(10.dp))
         val list = model.candidates
         when {
-            list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                NxSpinner(color = NxColor.lead(), strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
-            }
+            list == null -> StillReading(model.retry)
             model.unsupported -> Note(s.text("installSourceCannotInstall"))
             model.failed -> Note(s.text("installPickerFailed"), retry = model.retry)
             else -> {
@@ -352,6 +353,7 @@ private fun ExistingPacks(model: InstallDialogModel) {
                             CandidateRow(
                                 candidate = candidate,
                                 state = model.rows[candidate.packId],
+                                held = rememberGameHolds(candidate.packId, model.mod),
                                 onInstall = { model.install(candidate) },
                                 onOpen = { model.openPack(candidate.packId) },
                                 modifier = Modifier.animateItem(fadeInSpec = Motion.fade, placementSpec = Motion.reveal.of<IntOffset>(), fadeOutSpec = Motion.fade),
@@ -364,11 +366,43 @@ private fun ExistingPacks(model: InstallDialogModel) {
     }
 }
 
+/**
+ * The wait for the packs. The read goes on past [LONG_READ] and its answer still draws, but from then on the person has a
+ * way to start it over.
+ */
+@Composable
+private fun StillReading(retry: () -> Unit) {
+    var attempt by remember { mutableIntStateOf(0) }
+    var late by remember(attempt) { mutableStateOf(false) }
+    LaunchedEffect(attempt) {
+        delay(LONG_READ)
+        late = true
+    }
+    if (late) {
+        Note(
+            strings(CatalogueKitModule.ID).text("installPickerSlow"),
+            retry = {
+                attempt++
+                retry()
+            },
+        )
+    } else {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            NxSpinner(color = NxColor.lead(), strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
+        }
+    }
+}
+
+/** How long the packs are read before the dialog offers to read them again. */
+private val LONG_READ = 15.seconds
+
 @Composable
 private fun CandidateRow(
     candidate: InstallCandidate,
     /** What came of an install into it, null where none was started. */
     state: CandidateState?,
+    /** Whether the pack's game holds an install into it up. */
+    held: Boolean,
     onInstall: () -> Unit,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
@@ -409,11 +443,13 @@ private fun CandidateRow(
                 val note = (state as? CandidateState.Failed)?.problem?.label(s)
                     ?: missing?.let { s.text("modPageInstallMissing", it) }
                     ?: unfitReason(verdict, s)
+                    ?: s.text("installAfterGameHint").takeIf { held && fits && state == null }
                 NxText(
                     note ?: runtimeLabel(candidate.mcVersion, candidate.loader),
                     style = NxType.labelMedium,
                     color = when {
-                        state is CandidateState.Failed || missing != null -> NxColor.status(Status.Error)
+                        state is CandidateState.Failed -> NxColor.status(state.problem.tone)
+                        missing != null -> NxColor.status(Status.Error)
                         else -> NxInk.quiet
                     },
                     maxLines = 1,
@@ -426,8 +462,8 @@ private fun CandidateRow(
         val phase = when {
             present -> CardPhase.Installed
             state == CandidateState.Working -> CardPhase.Working
-            state is CandidateState.Failed -> CardPhase.Failed
-            fits -> CardPhase.Offered
+            state is CandidateState.Failed -> state.problem.phase.heldUp(held)
+            fits -> CardPhase.Offered.heldUp(held)
             else -> null
         }
         if (phase != null) {
@@ -460,19 +496,23 @@ private fun Note(text: String, retry: (() -> Unit)? = null) {
 
 // ── A new pack ──────────────────────────────────────────────────────────────
 
+/** The loader in the words of the module that brings it. */
+@Composable
+private fun LoaderChoice?.name(): String = this?.let { strings(it.brought).text(it.label) } ?: "Vanilla"
+
 @Composable
 private fun NewPack(model: InstallDialogModel) {
     val s = strings(CatalogueKitModule.ID)
-    val loaders = model.newPackLoaders
-    var loader by remember(loaders) { mutableStateOf(loaders.firstOrNull { it != null } ?: loaders.firstOrNull()) }
+    val choices = model.newPackChoices
+    var loader by remember(choices) { mutableStateOf(choices.first) }
     var showAll by remember { mutableStateOf(false) }
-    val versions = remember(model.listing, loader, showAll) { versionsFor(model.listing, loader, showAll) }
+    val versions = remember(choices, loader, showAll) { choices.versions(loader, showAll) }
     // The pick survives the list changing under it: showing snapshots used to throw
     // away a chosen 1.20.1 for the newest snapshot, with the list still open.
     var mc by remember(loader) { mutableStateOf(versions.firstOrNull().orEmpty()) }
     LaunchedEffect(versions) { if (mc !in versions) mc = versions.firstOrNull().orEmpty() }
     var name by remember { mutableStateOf("") }
-    val defaultName = listOf(loader?.let(::loaderLabel) ?: "Vanilla", mc).filter { it.isNotBlank() }.joinToString(" ")
+    val defaultName = listOf(choices.loaders.firstOrNull { it?.loader == loader }.name(), mc).filter { it.isNotBlank() }.joinToString(" ")
 
     Column(
         Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp),
@@ -484,7 +524,7 @@ private fun NewPack(model: InstallDialogModel) {
                 NxField(value = name, onValueChange = { name = it }, placeholder = defaultName, modifier = Modifier.fillMaxWidth())
                 Label(s.text("createPackLoader"))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    loaders.forEach { l -> NxChoiceChip(label = l?.let(::loaderLabel) ?: "Vanilla", selected = l == loader) { loader = l } }
+                    choices.loaders.forEach { l -> NxChoiceChip(label = l.name(), selected = l?.loader == loader) { loader = l?.loader } }
                 }
                 Label(s.text("createPackMc"))
                 NxSelect(
@@ -571,9 +611,8 @@ private fun Label(text: String) {
 @Composable
 fun PackMark(packId: String, name: String, size: Dp, dimmed: Boolean = false) {
     val pack = rememberScopedSource(PackKeys.Library).valueOrNull()?.firstOrNull { it.id == packId }
-    val iconUrl = pack?.let { rememberPackArt(it).iconUrl }
     val alpha = if (dimmed) 0.5f else 1f
-    Picture(iconUrl, name, Modifier.size(size).clip(NxShapes.mark).alpha(alpha))
+    Picture(pack?.iconUrl, name, Modifier.size(size).clip(NxShapes.mark).alpha(alpha))
 }
 
 /**

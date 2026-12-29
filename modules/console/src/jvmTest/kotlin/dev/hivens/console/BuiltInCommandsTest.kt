@@ -25,7 +25,7 @@ class BuiltInCommandsTest {
         PlatformPaths(dir),
     )
     // Every word a command shows is read from the table, so the test sees the keys and the
-    // words check (scripts/check-words.py) is what proves each of them is translated.
+    // localization check (scripts/check-localization.py) is what proves each of them is translated.
     private val commands = BuiltInCommands.of(console, Translator.KEYS.strings(ConsoleApi.ID)).also { all -> all.forEach { val _ = console.addCommand(it) } }
 
     @AfterTest

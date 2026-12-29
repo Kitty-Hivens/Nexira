@@ -1,5 +1,6 @@
 package dev.hivens.pack.page
 
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
@@ -11,6 +12,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -48,7 +50,7 @@ import dev.hivens.ui.nx.NxVerticalScrollbar
 import dev.hivens.ui.press.clickable
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.system.api.SystemKeys
 import dev.hivens.scope.rememberScopedCommand
 import java.nio.file.Files
 import java.nio.file.Path
@@ -137,6 +139,7 @@ fun FileBrowserPane(rootDir: Path, modifier: Modifier = Modifier) {
             LazyColumn(
                 state               = listState,
                 modifier            = Modifier.fillMaxSize().padding(8.dp),
+                contentPadding      = PaddingValues(bottom = FloatingRoom),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 items(
@@ -247,17 +250,12 @@ private fun FileTreeRow(
                 else Color.Transparent
 
     val s = strings(PackPageModule.ID)
-    val clickHandler: () -> Unit = when {
-        node.isEmpty -> ({})              // empty-folder placeholder is read-only
-        node.isDir   -> onToggleExpand
-        else         -> onSelect
-    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(NxShapes.card)
             .background(rowBg)
-            .clickable(onClick = clickHandler)
+            .then(if (node.isEmpty) Modifier else Modifier.clickable(onClick = if (node.isDir) onToggleExpand else onSelect))
             .padding(start = (12 * node.depth).dp, top = 4.dp, bottom = 4.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -6,12 +6,10 @@ import dev.hivens.ui.nx.Picture
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxType
-import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -25,8 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -45,7 +41,6 @@ import dev.hivens.catalogue.api.Disclosure
 import dev.hivens.catalogue.api.OpenProject
 import dev.hivens.catalogue.api.ProjectCreator
 import dev.hivens.catalogue.api.ProjectLinkKind
-import dev.hivens.catalogue.api.ProjectSource
 import dev.hivens.pack.ui.kit.formatBuildTimestamp
 import dev.hivens.content.kit.relativeAge
 import dev.hivens.pack.ui.kit.rememberLinkFollower
@@ -80,6 +75,12 @@ import dev.hivens.ui.theme.Status
  */
 
 /**
+ * The ceiling of a block. The rail scrolls, and a widget that names no ceiling is held to one window of it there, which
+ * cut the longer blocks where the window is low.
+ */
+private const val AS_TALL_AS_IT_IS = 40_000
+
+/**
  * A file the catalogue cannot answer for still gets the question asked. While the
  * page is still asking, the place holds an ellipsis instead.
  */
@@ -92,6 +93,7 @@ private const val PENDING = "…"
 @Widget(
     id = "mod.compatibility",
     displayName = "widget.mod.compatibility",
+    maxHeight = AS_TALL_AS_IT_IS,
     // Each block is a CARD, which is what the reference draws and what the first
     // pass here missed entirely: bare text stacked on the rail's own plane, with
     // nothing saying where one block ended and the next began. One step up off the
@@ -130,7 +132,7 @@ private fun ProjectCompatibilityWidgetBody(instance: WidgetInstance) {
             ) {
                 p.gameVersions.forEach { group ->
                     val tag = ProjectTag.GameVersions(group.versions)
-                    NxMetaChip(group.label, tone = NxMetaChipTone.Surface, onClick = tagSearch(p.projectType, p.packId, tag))
+                    NxMetaChip(s.gameVersionLabel(group), tone = NxMetaChipTone.Surface, onClick = tagSearch(p.projectType, p.packId, tag))
                 }
             }
         }
@@ -170,7 +172,7 @@ private fun ProjectCompatibilityWidgetBody(instance: WidgetInstance) {
         // on the client and optional on the server is both client-side and
         // server-capable, and a single word has to throw one of those away.
         val envs = environments(p.clientSide, p.serverSide)
-        if (envs.isNotEmpty() || p.source == ProjectSource.Local) {
+        if (envs.isNotEmpty() || p.source == null) {
             RailGroup {
             RailLabel(s.text("modRailEnvironment"))
             if (envs.isEmpty()) {
@@ -220,6 +222,7 @@ private fun environmentIcon(environment: Environment): IconKey = when (environme
 @Widget(
     id = "mod.tags",
     displayName = "widget.mod.tags",
+    maxHeight = AS_TALL_AS_IT_IS,
     // Each block is a CARD, which is what the reference draws and what the first
     // pass here missed entirely: bare text stacked on the rail's own plane, with
     // nothing saying where one block ended and the next began. One step up off the
@@ -250,7 +253,7 @@ private fun ProjectTagsWidgetBody(instance: WidgetInstance) {
         ) {
             p.categories.forEach { name ->
                 val tag = ProjectTag.Category(name)
-                NxMetaChip(s.categoryLabel(name), tone = NxMetaChipTone.Surface, onClick = tagSearch(p.projectType, p.packId, tag))
+                NxMetaChip(tagLabel(name), tone = NxMetaChipTone.Surface, onClick = tagSearch(p.projectType, p.packId, tag))
             }
         }
     }
@@ -259,6 +262,7 @@ private fun ProjectTagsWidgetBody(instance: WidgetInstance) {
 @Widget(
     id = "mod.links",
     displayName = "widget.mod.links",
+    maxHeight = AS_TALL_AS_IT_IS,
     // Each block is a CARD, which is what the reference draws and what the first
     // pass here missed entirely: bare text stacked on the rail's own plane, with
     // nothing saying where one block ended and the next began. One step up off the
@@ -343,6 +347,7 @@ private fun linkIcon(kind: ProjectLinkKind): IconKey = when (kind) {
 @Widget(
     id = "mod.creators",
     displayName = "widget.mod.creators",
+    maxHeight = AS_TALL_AS_IT_IS,
     // Each block is a CARD, which is what the reference draws and what the first
     // pass here missed entirely: bare text stacked on the rail's own plane, with
     // nothing saying where one block ended and the next began. One step up off the
@@ -417,6 +422,7 @@ private fun CreatorAvatar(creator: ProjectCreator) {
 @Widget(
     id = "mod.details",
     displayName = "widget.mod.details",
+    maxHeight = AS_TALL_AS_IT_IS,
     // Each block is a CARD, which is what the reference draws and what the first
     // pass here missed entirely: bare text stacked on the rail's own plane, with
     // nothing saying where one block ended and the next began. One step up off the

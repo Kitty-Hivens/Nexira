@@ -7,9 +7,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.system.api.SystemKeys
 import dev.hivens.scope.rememberScopedCommand
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -46,7 +46,7 @@ internal sealed interface PackResolution {
 @Stable
 internal class PackDetailState(
     private val instanceId: String,
-    private val repo: IPackRepository,
+    private val repo: PackRepository,
     private val dataDir: Path,
     private val abort: () -> Unit,
     private val openInFileManager: (Path) -> Unit,
@@ -59,14 +59,14 @@ internal class PackDetailState(
     val pack: PackInstance? get() = (resolution as? PackResolution.Ready)?.pack
 
     /** `instances/<dir>` for the resolved pack, or null before it resolves. */
-    val instanceDir: Path? get() = pack?.let { dataDir.resolve("instances").resolve(it.instanceDirName) }
+    val instanceDir: Path? get() = pack?.let { it.folderIn(dataDir) }
 
     /**
      * Follows the record for as long as the screen is up.
      *
      * Every write re-emits the whole registry -- a rename or a toggle from the
      * settings window, a build applied on the app scope, the auto-updater at
-     * startup, the playtime the launch writes back when the game exits -- so the
+     * startup, the playtime the launch writes back while the game runs -- so the
      * screen is one of the readers of the record rather than the holder of a copy
      * taken when it opened. The first answer is taken at construction rather than
      * from this collector, so the screen opens on the pack instead of on a spinner;

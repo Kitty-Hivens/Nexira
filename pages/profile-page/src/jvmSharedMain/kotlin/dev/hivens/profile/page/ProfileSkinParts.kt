@@ -28,16 +28,17 @@ import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.press.IconButton
 import dev.hivens.ui.press.OutlinedButton
 import java.util.UUID
-import dev.hivens.widget.api.FileRequest
+import dev.hivens.filepicker.api.FileRequest
 import dev.hivens.scope.LocalScope
-import dev.hivens.widget.api.PickedCopies
-import dev.hivens.widget.api.WindowKeys
-import dev.hivens.widget.api.pickFiles
+import dev.hivens.filepicker.api.PickedCopies
+import dev.hivens.filepicker.api.FilePickerKeys
+import dev.hivens.filepicker.api.pickFiles
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.wardrobe.api.AskPlayer
 import dev.hivens.wardrobe.api.PlayerRef
 import dev.hivens.wardrobe.api.WardrobeKeys
-import dev.hivens.raster.decodeRaster
+import dev.hivens.raster.api.Rasters
+import dev.hivens.raster.api.alphaAt
 import dev.hivens.ui.skin3d.SkinModel
 import dev.hivens.ui.skin3d.guessModel
 import kotlinx.coroutines.Dispatchers
@@ -85,7 +86,7 @@ fun rememberSkinUploader(
     val upload = rememberScopedCommand(AccountKeys.UploadSkin)
     val level = LocalScope.current
     var status by remember { mutableStateOf<UploadStatus>(UploadStatus.None) }
-    val files = rememberScopedCommand(WindowKeys.PickFiles)
+    val files = rememberScopedCommand(FilePickerKeys.Pick)
 
     val ask = rememberScopedCommand(WardrobeKeys.AskPlayer)
     val refresh: () -> Unit = { ask?.invoke(AskPlayer(PlayerRef(playerName, providerKey, uuid), again = true)) }
@@ -137,7 +138,8 @@ fun rememberSkinUploader(
 
 /** Whether the skin at [path] is drawn for the narrow arms. One that cannot be read is the upload's to refuse. */
 private fun isSlim(path: Path): Boolean =
-    runCatching { decodeRaster(path.readBytes()) }.getOrNull()?.let { guessModel(it.width, it.height, it::alphaAt) } == SkinModel.Slim
+    runCatching { Rasters.found?.decode(path.readBytes()) }.getOrNull()
+        ?.let { raster -> guessModel(raster.width, raster.height) { x, y -> raster.alphaAt(x, y) } } == SkinModel.Slim
 
 /**
  * A change-skin + refresh control block with the upload status above it, for the

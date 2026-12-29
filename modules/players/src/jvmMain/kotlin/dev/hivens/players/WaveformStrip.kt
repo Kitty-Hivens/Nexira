@@ -297,6 +297,7 @@ internal fun Modifier.seekByAngle(
                 // press has landed on the ring, every angle it reaches afterwards is
                 // meant, and the last one is the seek.
                 if (!onBand(down.position)) continue
+                down.takenFromFinger()
                 var last = fractionAt(down.position)
                 do {
                     val event = awaitPointerEvent()
@@ -334,6 +335,7 @@ internal fun Modifier.seekAlong(
         awaitPointerEventScope {
             while (true) {
                 val down = awaitFirstDown(requireUnconsumed = true)
+                down.takenFromFinger()
                 var last = fractionAt(down.position)
                 do {
                     val event = awaitPointerEvent()

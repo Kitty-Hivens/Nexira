@@ -4,12 +4,8 @@ import dev.hivens.module.api.ModuleContribution
 import dev.hivens.widget.model.WidgetKind
 
 /**
- * A place a module brings: the section a navigation leads to, drawn by the module's own widget [kind] once it is open.
- * [label] is a key into the module's words. [group] gathers it with places of other modules, [hint] says how it may be
- * pictured, and [order] places it within its group, see [PlaceView].
- *
- * The widget [kind] is drawn over the composition while the place is open and closes it with [PlacesKeys.Open] and
- * null, on Escape, a press beside it or a button of its own, as it sees fit.
+ * A place a module adds. Fields as in [PlaceView]. While open, the widget [kind] is drawn over the composition and
+ * closes the place itself with [PlacesKeys.Open] and null.
  */
 class PlaceContribution(
     override val id: String,

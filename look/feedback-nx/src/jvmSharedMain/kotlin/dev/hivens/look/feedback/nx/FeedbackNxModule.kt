@@ -19,7 +19,7 @@ import dev.hivens.module.ApiVersion
  * ([NxFeedbackProvider]) and keeps nothing of the person's: nx's feedback has no setting.
  */
 object FeedbackNxModule : CompiledModule {
-    /** What a document names this module by. */
+    /** What a requirement names this module by. */
     const val ID: String = "nexira.look.feedback.nx"
 
     /** The family it answers the feedback axis as, which a pack names it by. */

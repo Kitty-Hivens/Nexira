@@ -49,6 +49,20 @@ class AppInformationModuleTest {
         assertEquals(entry.fileName.toString().removeSuffix(".desktop"), AppInformation.found.desktopEntry)
     }
 
+    /** The site draws the same feather, ten times the size and with its y up. Their numbers are held to each other, whatever the spacing. */
+    @Test
+    fun `the mark is the one the site has`() {
+        val svg = Files.readString(Path.of(requireNotNull(System.getProperty("nexira.mark")) { "the build did not pass nexira.mark" }))
+        val site = numbers(requireNotNull(Regex("<path d=\"([^\"]+)\"").find(svg)).groupValues[1])
+        val own = numbers(assertNotNull(AppInformation.found.mark))
+        assertEquals(site.size, own.size)
+        // The first point alone is absolute, and it is where the turn about the square's height shows.
+        val turned = site.mapIndexed { i, at -> if (i % 2 == 0) at / 10 else if (i == 1) 1024 - at / 10 else -at / 10 }
+        turned.zip(own).forEachIndexed { i, (expected, is_) -> assertEquals(expected, is_, 0.051, "number $i") }
+    }
+
+    private fun numbers(path: String): List<Double> = Regex("-?\\d+(?:\\.\\d+)?").findAll(path).map { it.value.toDouble() }.toList()
+
     /** The version is the build's own, never a literal: an unstamped build says so rather than claiming a release. */
     @Test
     fun `the version is the one the build stamped`() {

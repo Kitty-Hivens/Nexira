@@ -29,5 +29,5 @@ tasks.withType<Test>().configureEach {
 // project can read what it answers to and what it needs. See nexira.module.
 module {
     id = "nexira.draw.api"
-    provides("nexira.draw.api" to "1.1")
+    provides("nexira.draw.api" to "1.2")
 }

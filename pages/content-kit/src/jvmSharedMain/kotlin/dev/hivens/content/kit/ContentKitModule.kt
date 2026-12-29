@@ -4,6 +4,7 @@ import dev.hivens.ui.nx.NxUi
 import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.i18n.api.I18nApi
+import dev.hivens.launch.api.LaunchApi
 import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
 import dev.hivens.look.motion.api.MotionApi
@@ -15,8 +16,7 @@ import dev.hivens.module.api.ModuleStrings
 import dev.hivens.module.ApiVersion
 
 /**
- * The parts the pages of content share, as the application carries them: compiled in, and brought in by a document
- * that names [ID] or by a module that requires it. It brings no widget, no screen and no key: a loader's own mark, how
+ * The parts the pages of content share, as the application carries them: compiled in. It brings no widget, no screen and no key: a loader's own mark, how
  * long ago something happened, a gallery of shots with its lightbox, and a picture loaded ahead of being drawn. It
  * carries the words they say.
  */
@@ -30,8 +30,8 @@ object ContentKitModule : CompiledModule {
     // Offered by its id, so a page that draws with it requires it and brings it in.
     override val version: ApiVersion = ApiVersion(1, 0)
 
-    // Each read where it is brought in: the catalogue's shots the gallery is built from, the window's video a shot that
-    // is a video opens in, the words by the language module and the look the kit draws in.
+    // Each read where it is brought in: the catalogue's shots the gallery is built from, the player a shot that is a
+    // video plays in, the words by the language module and the look the kit draws in.
     override val requires: Map<String, ApiVersion> = mapOf(
         NxUi.ID to NxUi.VERSION,
         UiLayersApi.ID to UiLayersApi.VERSION,
@@ -40,6 +40,8 @@ object ContentKitModule : CompiledModule {
     override val uses: Map<String, ApiVersion> = mapOf(
         CatalogueApi.ID to CatalogueApi.VERSION,
         MediaApi.ID to MediaApi.VERSION,
+        // The mark of a loader, brought with it.
+        LaunchApi.ID to LaunchApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,
         MotionApi.ID to MotionApi.VERSION,

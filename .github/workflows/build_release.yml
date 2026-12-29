@@ -7,9 +7,8 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version (e.g. 1.3.0)'
+        description: 'Version (e.g. 2.6.0)'
         required: true
-        default: '1.3.0'
 
 # Two simultaneous tag pushes (e.g. accidentally pushing v2.2.9 twice or
 # pushing tag + retry) would otherwise race the GitHub release publish

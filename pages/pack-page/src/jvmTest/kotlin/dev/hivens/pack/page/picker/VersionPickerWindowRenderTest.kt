@@ -3,11 +3,11 @@ package dev.hivens.pack.page.picker
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
-import dev.hivens.core.update.VersionChannel
+import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.themes.Themes
 import dev.hivens.ui.theme.NxThemed
 import org.jetbrains.skia.EncodedImageFormat
@@ -78,7 +78,7 @@ class VersionPickerWindowRenderTest {
     private fun renderAndMeasureCard(width: Int, height: Int, name: String): Int {
         val out = Path.of("build/render", name)
         Files.createDirectories(out.parent)
-        val scene = ImageComposeScene(width, height, density = Density(1f)) {
+        val scene = TestScene(width, height, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 Box(Modifier.fillMaxSize().background(Color(0xFFE91E63))) {
                     VersionPickerWindow(
@@ -86,7 +86,7 @@ class VersionPickerWindowRenderTest {
                         packName = "Industrial",
                         packIcon = null,
                         versions = versions,
-                        intentFor = { PickerIntent.Install },
+                        intentFor = { PickerIntent.Upgrade },
                         onConfirm = {},
                         onDismiss = {},
                     )

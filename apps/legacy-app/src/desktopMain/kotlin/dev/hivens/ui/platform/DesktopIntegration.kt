@@ -8,9 +8,8 @@ import java.nio.file.StandardCopyOption
 
 /**
  * Installs a freedesktop `.desktop` entry so the running AppImage shows up in
- * the application menu (and registers the `nexira:` scheme handler). Linux +
- * AppImage only -- [isSupported] is false otherwise, and the manager hides the
- * action. Best-effort: the entry's `Exec` points at the live `$APPIMAGE`, the
+ * the application menu. Linux and AppImage only: [isSupported] is false
+ * otherwise, and the manager hides the action. Best-effort: the entry's `Exec` points at the live `$APPIMAGE`, the
  * embedded icon is copied into the user icon theme so the entry can name it,
  * and `update-desktop-database` is nudged but never required.
  */
@@ -19,6 +18,13 @@ class DesktopIntegration {
 
     /** Only meaningful when running as an AppImage on Linux. */
     fun isSupported(): Boolean = runningAsLinuxAppImage()
+
+    /** Whether the menu already has an entry that starts the running AppImage. */
+    fun isInstalled(): Boolean {
+        val appImage = System.getenv("APPIMAGE")?.takeIf { it.isNotBlank() } ?: return false
+        val home = System.getProperty("user.home") ?: return false
+        return runCatching { isEntryOf(entryPath(home), appImage) }.getOrDefault(false)
+    }
 
     /**
      * Writes `~/.local/share/applications/dev.hivens.nexira.desktop` for the
@@ -80,6 +86,10 @@ class DesktopIntegration {
         val target = execTargetOf(Files.readString(entry)) ?: return false
         return target != appImage && !Files.exists(Paths.get(target))
     }
+
+    /** Whether [entry] exists and execs [appImage]. */
+    internal fun isEntryOf(entry: Path, appImage: String): Boolean =
+        Files.isRegularFile(entry) && execTargetOf(Files.readString(entry)) == appImage
 
     /** The program an entry's `Exec=` runs, with the quotes [desktopEntryContent] writes taken off. */
     internal fun execTargetOf(content: String): String? {
@@ -148,10 +158,9 @@ class DesktopIntegration {
         Name=Nexira
         GenericName=Game Launcher
         Icon=$icon
-        Exec="$appImagePath" %U
+        Exec="$appImagePath"
         StartupWMClass=Nexira
         Categories=Game;
-        MimeType=x-scheme-handler/nexira;
     """.trimIndent() + "\n"
 
     private companion object {

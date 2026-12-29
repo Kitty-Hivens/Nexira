@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
@@ -228,7 +228,7 @@ class SlotAbsenceTest {
         private val data = SourceRegistry().apply { if (shown != null) register(CONDITION, flowSource(shown)) }
         private val app = LevelScope.app(data, NoServices, Dispatchers.Unconfined, CommandRegistry())
         private val graph = documentOf(content)
-        private val scene = ImageComposeScene(width = SIDE, height = SIDE, density = Density(1f)) {
+        private val scene = TestScene(width = SIDE, height = SIDE, density = Density(1f)) {
             CompositionLocalProvider(
                 LocalDocument provides graph,
                 LocalWidgetRegistry provides registry,

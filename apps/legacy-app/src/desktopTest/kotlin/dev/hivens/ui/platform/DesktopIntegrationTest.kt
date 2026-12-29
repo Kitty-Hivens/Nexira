@@ -32,10 +32,10 @@ class DesktopIntegrationTest {
     @Test
     fun `entry execs the appimage and names the theme icon`() {
         val content = integration.desktopEntryContent("/home/u/Apps/Nexira.AppImage", "nexira")
-        assertTrue("Exec=\"/home/u/Apps/Nexira.AppImage\" %U" in content)
+        assertTrue("Exec=\"/home/u/Apps/Nexira.AppImage\"\n" in content)
         assertTrue("Icon=nexira" in content)
         assertTrue("StartupWMClass=Nexira" in content)
-        assertTrue("MimeType=x-scheme-handler/nexira;" in content)
+        assertFalse("MimeType" in content, "a kind of link or file the launcher does not open is not promised to the desktop")
     }
 
     @Test
@@ -64,6 +64,15 @@ class DesktopIntegrationTest {
         assertEquals("/home/u/My Apps/Nexira-x86_64.AppImage", integration.execTargetOf(content))
         assertEquals("/opt/nexira", integration.execTargetOf("[Desktop Entry]\nExec=/opt/nexira %U\n"))
         assertNull(integration.execTargetOf("[Desktop Entry]\nName=Nexira\n"))
+    }
+
+    @Test
+    fun `an entry is in the menu only where it starts this AppImage`() {
+        val entry = tmp.resolve("nexira.desktop")
+        assertFalse(integration.isEntryOf(entry, "/opt/Nexira.AppImage"), "no entry at all")
+        Files.writeString(entry, integration.desktopEntryContent("/opt/Nexira.AppImage", "nexira"))
+        assertTrue(integration.isEntryOf(entry, "/opt/Nexira.AppImage"))
+        assertFalse(integration.isEntryOf(entry, "/opt/Nexira-nightly.AppImage"), "another copy's entry")
     }
 
     @Test

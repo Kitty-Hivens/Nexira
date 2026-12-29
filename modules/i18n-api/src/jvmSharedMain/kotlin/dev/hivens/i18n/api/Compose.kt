@@ -8,21 +8,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
- * The words a composition is drawn in. The host provides it at the root of every composition,
- * and provides a new one when the language or the words change, which redraws what read it.
- * Without a host every key is shown as itself.
+ * The translator a composition reads. Provided at the root of every composition and replaced when the language or a
+ * translation changes. Without one every key is shown as itself.
  */
 val LocalTranslator: ProvidableCompositionLocal<Translator> = staticCompositionLocalOf { Translator.KEYS }
 
-/** The words of [namespace] in the language this part of the composition is drawn in. */
+/** The messages of [namespace] in the language of this part of the composition. */
 @Composable
 @ReadOnlyComposable
 fun strings(namespace: String): Strings = LocalTranslator.current.strings(namespace)
 
-/**
- * Draws [content] in the language [tag], the rest of the composition staying in its own. A tag
- * no language installed answers to leaves [content] in the surrounding language.
- */
+/** Draws [content] in the language [tag]. A tag no installed language answers to leaves it in the surrounding one. */
 @Composable
 fun LanguageProvider(tag: String, content: @Composable () -> Unit) {
     val outer = LocalTranslator.current

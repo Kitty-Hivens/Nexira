@@ -1,5 +1,6 @@
 package dev.hivens.browse.page
 
+import androidx.compose.animation.core.MutableTransitionState
 import dev.hivens.catalogue.api.CatalogueTags
 import dev.hivens.catalogue.kit.RESOLUTIONS_HEADER
 import dev.hivens.catalogue.api.Disclosure
@@ -13,8 +14,9 @@ import dev.hivens.catalogue.api.groupGameVersions
 import dev.hivens.i18n.api.Strings
 import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
-import dev.hivens.pack.ui.kit.loaderLabel
+import dev.hivens.pack.ui.kit.LoaderNames
 import dev.hivens.catalogue.kit.categoryLabel
+import dev.hivens.catalogue.kit.gameVersionLabel
 
 internal const val MODPACK = ProjectTypes.MODPACK
 
@@ -83,7 +85,7 @@ internal class FilterChoice(
  * The choices [group] offers for [type], from the catalogue's lists. Empty where the
  * group does not apply to the type or the lists are not read yet, which is what
  * keeps a block off the rail. A category is named in [categories], the catalogue
- * kit's words.
+ * kit's words, and a loader in [loaders].
  */
 internal fun choicesFor(
     group: FilterGroup,
@@ -91,19 +93,21 @@ internal fun choicesFor(
     tags: CatalogueTags?,
     s: Strings,
     categories: Strings,
+    loaders: LoaderNames,
     allVersions: Boolean = false,
 ): List<FilterChoice> = when (group) {
     FilterGroup.GameVersion -> tags?.gameVersions.orEmpty()
         .filter { allVersions || it.versionType == GameVersionTag.RELEASE }
         .map { FilterChoice(SearchFilter(FilterField.GameVersion, it.version), it.version) }
     FilterGroup.Loader -> {
-        val defaults = DEFAULT_LOADERS[type].orEmpty()
+        // Of the loaders of mods, the first a person is offered anywhere.
+        val defaults = if (type == ProjectTypes.MOD) loaders.ids.take(LOADERS_AT_FIRST) else DEFAULT_LOADERS[type].orEmpty()
         tags?.loaders.orEmpty()
             .filter { loader -> loaderFits(type, loader.supportedProjectTypes) }
             .map { loader ->
                 FilterChoice(
                     SearchFilter(FilterField.Loader, loader.name),
-                    loaderLabel(loader.name),
+                    loaders[loader.name],
                     ChoiceMark.Loader(loader.name),
                     secondary = defaults.isNotEmpty() && loader.name !in defaults,
                 )
@@ -156,9 +160,11 @@ private fun loaderFits(type: String, supported: List<String>): Boolean = when (t
     else -> type in supported
 }
 
-/** The loaders shown before "show more", the catalogue's own defaults. */
+/** How many loaders of mods are shown before "show more". */
+private const val LOADERS_AT_FIRST = 3
+
+/** What a shader runs on that is shown before "show more", the catalogue's own defaults. No module brings one of these. */
 private val DEFAULT_LOADERS = mapOf(
-    "mod" to listOf("fabric", "forge", "neoforge"),
     "shader" to listOf("iris", "optifine", "vanilla"),
 )
 
@@ -197,9 +203,9 @@ private fun disclosureLabel(kind: String, s: Strings): String = when (kind) {
 }
 
 /** The name a chosen filter is shown by in a chip, when the group's choices are not at hand. A category is named in [categories]. */
-internal fun filterLabel(filter: SearchFilter, s: Strings, categories: Strings): String = when (filter.field) {
+internal fun filterLabel(filter: SearchFilter, s: Strings, categories: Strings, loaders: LoaderNames): String = when (filter.field) {
     FilterField.GameVersion -> filter.value
-    FilterField.Loader -> loaderLabel(filter.value)
+    FilterField.Loader -> loaders[filter.value]
     FilterField.Category, FilterField.Resolution -> categories.categoryLabel(filter.value)
     FilterField.Environment -> if (filter.value == ENV_CLIENT) s.text("browseFilterClient") else s.text("browseFilterServer")
     FilterField.OpenSource -> s.text("browseFilterOpenSource")
@@ -220,12 +226,43 @@ internal class ChosenChip(val label: String, val filters: List<SearchFilter>, va
  * snapshot beside releases, keeps a chip of its own, so every choice stays
  * removable. Without the catalogue's list nothing is folded.
  */
-internal fun chosenChips(chosen: Collection<SearchFilter>, versions: List<GameVersionTag>, s: Strings, categories: Strings): List<ChosenChip> {
+internal fun chosenChips(chosen: Collection<SearchFilter>, versions: List<GameVersionTag>, s: Strings, categories: Strings, loaders: LoaderNames): List<ChosenChip> {
     val sorted = chosen.sortedWith(compareBy({ it.field.ordinal }, { it.value }))
     val (picked, rest) = sorted.partition { it.field == FilterField.GameVersion && !it.excluded }
     val groups = groupGameVersions(picked.map { it.value }, versions)
-    val folded = groups.map { g -> ChosenChip(g.label, g.versions.map { SearchFilter(FilterField.GameVersion, it) }) }
+    val folded = groups.map { g -> ChosenChip(categories.gameVersionLabel(g), g.versions.map { SearchFilter(FilterField.GameVersion, it) }) }
     val covered = groups.flatMapTo(HashSet()) { it.versions }
     val loose = picked.filter { it.value !in covered }.map { ChosenChip(it.value, listOf(it)) }
-    return folded + loose + rest.map { ChosenChip(filterLabel(it, s, categories), listOf(it), it.excluded) }
+    return folded + loose + rest.map { ChosenChip(filterLabel(it, s, categories, loaders), listOf(it), it.excluded) }
+}
+
+/** A chip in the row, and whether it is there, coming or leaving. */
+internal class ShownChip(val chip: ChosenChip, val seen: MutableTransitionState<Boolean>) {
+    val id: Any = chip.filters.first().field to chip.label
+
+    val hasLeft: Boolean get() = seen.isIdle && !seen.currentState
+}
+
+/** The chips of a row on screen. One taken off keeps its place until it has left. */
+internal class ChipRow {
+    private var shown: List<ShownChip>? = null
+
+    /** What to draw for [chips]. Those of the first call stand there, since the row opens with them. */
+    fun showing(chips: List<ChosenChip>): List<ShownChip> {
+        val before = shown.orEmpty()
+        val now = chips.mapTo(ArrayList()) { chip ->
+            val new = ShownChip(chip, MutableTransitionState(shown == null))
+            val seen = before.firstOrNull { it.id == new.id }?.seen ?: new.seen
+            seen.targetState = true
+            ShownChip(chip, seen)
+        }
+        before.forEachIndexed { i, old ->
+            if (old.hasLeft || now.any { it.id == old.id }) return@forEachIndexed
+            old.seen.targetState = false
+            val neighbour = before.take(i).lastOrNull { b -> now.any { it.id == b.id } }
+            now.add(now.indexOfFirst { it.id == neighbour?.id } + 1, old)
+        }
+        shown = now
+        return now
+    }
 }

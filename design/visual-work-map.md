@@ -116,7 +116,7 @@ style spec it lived in. What follows still holds without it.
 - **Three editor panels animate outside the motion roles.**
   `WidgetPalettePanel.kt:127-128`, `WidgetPropPanel.kt:125-126`,
   `SurfacePropertiesPanel.kt:113-114` use raw `spring()`, which no motion role
-  and no reduce-motion setting reaches. The pill and the vignette route through
+  reaches. The pill and the vignette route through
   `Motion` correctly, so the editor's motion is half tokenised and the visible
   half is the wrong one.
 - **A panel with no edge of its own.** The editor panels hand-roll

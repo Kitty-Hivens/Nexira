@@ -7,19 +7,16 @@ import dev.hivens.ui.documentOf
 import dev.hivens.widget.api.LocalDocument
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
 import dev.hivens.accounts.AccountsModule
 import dev.hivens.accounts.api.AccountKeys
-import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.packs.PacksModule
 import dev.hivens.packs.api.PackKeys
-import dev.hivens.packs.api.PacksApi
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.ui.HostKeys
-import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.ui.host.LauncherHostAccess
 import dev.hivens.ui.moduleKeys
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.settle
 import dev.hivens.ui.uiCommandRegistry
 import dev.hivens.ui.uiDataRegistry
@@ -31,7 +28,6 @@ import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetRegistry
 import dev.hivens.widget.api.SlotRenderer
 import dev.hivens.scope.LevelScope
-import dev.hivens.scope.flowSource
 import dev.hivens.scope.rememberCommand
 import dev.hivens.home.page.HomePageModule
 import dev.hivens.services.ScopeLevel
@@ -39,7 +35,6 @@ import dev.hivens.widget.model.SlotContent
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -49,8 +44,8 @@ import dev.hivens.pages.api.PagesKeys
 import org.junit.jupiter.api.Tag
 
 /**
- * The document decides which modules bring their keys. One that does not name the
- * packs module leaves the pack keys absent, and the home page's widget that needs them
+ * The build decides which modules bring their keys. One without the packs module
+ * leaves the pack keys absent, and the home page's widget that needs them
  * hands its place to the placeholder rather than drawing on nothing or throwing.
  */
 @Tag("integration")
@@ -61,17 +56,11 @@ class ModuleKeysTest {
 
     private val graph = documentOf(SlotContent(widgets = listOf(WidgetInstance(kind = packList, instanceId = "one"))))
 
-    private class Host(named: Set<String>) {
-        val data = uiDataRegistry(
-            activity         = MutableStateFlow(emptyList()),
-            notifications    = MutableStateFlow(emptyList()),
-            doNotDisturb     = MutableStateFlow(false),
-            sslBypass        = flowSource(MutableStateFlow(false)),
-            background       = MutableStateFlow(BackgroundSettings()),
-        )
-        val commands = uiCommandRegistry({}, {}, {})
+    private class Host(vararg compiled: CompiledModule) {
+        val data = uiDataRegistry()
+        val commands = uiCommandRegistry()
         val keys = HostKeys(data, commands, ContributedServices()).also {
-            moduleKeys(it, named, compiled = listOf(PacksModule, AccountsModule), jars = emptyList())
+            moduleKeys(it, compiled.toList(), jars = emptyList())
         }
         val app: LevelScope = testGraph { graph ->
             single {
@@ -88,8 +77,8 @@ class ModuleKeysTest {
     private fun placed(host: Host): List<String>? {
         var placed: List<String>? = null
         var stop: ((String) -> Unit)? = null
-        onEventThread {
-            val scene = ImageComposeScene(200, 200, density = Density(1f)) {
+        run {
+            val scene = TestScene(200, 200, density = Density(1f)) {
                 CompositionLocalProvider(
                     LocalSourceRegistry provides host.data,
                     LocalCommandRegistry provides host.commands,
@@ -119,24 +108,24 @@ class ModuleKeysTest {
     }
 
     @Test
-    fun `without the packs module named, the pack list stands misplaced for want of the pack keys`() {
-        val host = Host(named = emptySet())
-        listOf(PackKeys.LIBRARY_ID, PackKeys.LAUNCH_PACK_ID).forEach { assertNull(host.app.declarationOf(it), "$it came in unnamed") }
+    fun `without the packs module, the pack list stands misplaced for want of the pack keys`() {
+        val host = Host()
+        listOf(PackKeys.LIBRARY_ID, PackKeys.LAUNCH_PACK_ID).forEach { assertNull(host.app.declarationOf(it), "$it is answered by nobody's module") }
         val missing = assertNotNull(placed(host), "the pack list drew without its keys")
         assertTrue(PackKeys.LIBRARY_ID in missing && PackKeys.LAUNCH_PACK_ID in missing, "missing: $missing")
     }
 
     @Test
-    fun `with the packs module named and not the accounts module, the pack list needs no session`() {
-        val host = Host(named = setOf(PacksApi.ID))
-        assertNull(host.app.declarationOf(AccountKeys.SESSION_ID), "the session came in unnamed")
+    fun `with the packs module and not the accounts module, the pack list needs no session`() {
+        val host = Host(PacksModule)
+        assertNull(host.app.declarationOf(AccountKeys.SESSION_ID), "the session is answered without its module")
         val missing = assertNotNull(placed(host))
         assertEquals(listOf(PagesKeys.Show.id), missing, "the packs show without anybody signed in, and only the history is wanting")
     }
 
     @Test
-    fun `with the packs and accounts modules named, only the history the page provides is wanting`() {
-        val missing = assertNotNull(placed(Host(named = setOf(PacksApi.ID, AccountsApi.ID))))
+    fun `with the packs and accounts modules, only the history the page provides is wanting`() {
+        val missing = assertNotNull(placed(Host(PacksModule, AccountsModule)))
         assertEquals(listOf(PagesKeys.Show.id), missing, "the pack and session keys answer, and nothing put the history over the composition")
     }
 }

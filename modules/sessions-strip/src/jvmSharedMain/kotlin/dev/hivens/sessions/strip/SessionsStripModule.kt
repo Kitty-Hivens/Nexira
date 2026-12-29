@@ -14,7 +14,7 @@ import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
- * The running games' strip as the application carries it: compiled in, and brought in by a document that names [ID].
+ * The running games' strip as the application carries it: compiled in.
  * It brings the widget `appshell.topbar.sessions`.
  */
 object SessionsStripModule : CompiledModule {

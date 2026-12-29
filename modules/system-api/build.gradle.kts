@@ -31,9 +31,17 @@ kotlin {
     }
 
     sourceSets {
-        getByName("commonMain") {
+        val jvmSharedMain = create("jvmSharedMain") {
+            dependsOn(getByName("commonMain"))
+        }
+        getByName("jvmMain").dependsOn(jvmSharedMain)
+        getByName("androidMain").dependsOn(jvmSharedMain)
+
+        getByName("jvmSharedMain") {
             dependencies {
                 api(project(":kernel:scope"))
+                // The window a widget is drawn in, as its own contract has it.
+                api(project(":host:window-api"))
             }
         }
 

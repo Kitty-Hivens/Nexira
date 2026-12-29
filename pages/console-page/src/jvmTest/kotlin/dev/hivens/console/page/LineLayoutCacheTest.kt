@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 import dev.hivens.console.api.LogEntry
 import dev.hivens.console.api.LogType
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +25,7 @@ class LineLayoutCacheTest {
     // in the suite it passed only when a scene test happened to run first.
     @BeforeTest
     fun registerText() {
-        ImageComposeScene(1, 1) {}.close()
+        TestScene(1, 1) {}.close()
     }
 
     // The overload that takes a locale list only exists from the next Compose, and this one still works.

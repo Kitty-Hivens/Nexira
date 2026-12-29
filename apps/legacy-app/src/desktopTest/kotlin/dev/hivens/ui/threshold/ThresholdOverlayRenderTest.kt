@@ -1,14 +1,15 @@
 package dev.hivens.ui.threshold
 
 import androidx.compose.foundation.background
+import dev.hivens.ui.press.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
-import dev.hivens.launcher.CrashReporter
 import dev.hivens.launcher.bootstrap.LauncherBootstrap
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.look.motion.api.Motion
@@ -31,7 +32,6 @@ import java.io.ByteArrayInputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import javax.imageio.ImageIO
-import javax.swing.SwingUtilities
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,22 +55,12 @@ class ThresholdOverlayRenderTest {
     private fun readyOutcome(tmp: Path): BootOutcome.Ready {
         val paths = PlatformPaths(tmp)
         // The screen reads only whether the boot is ready, so an empty graph stands in for the launcher's.
-        return BootOutcome.Ready(LauncherBootstrap.Result(paths, CrashReporter(paths), testGraph()))
+        return BootOutcome.Ready(LauncherBootstrap.Result(paths, testGraph()))
     }
 
     /** A frame and the page colour of the look it was drawn in. */
     private class Shot(val image: BufferedImage, val page: Color)
 
-    /**
-     * Built and driven on the AWT event thread, and it must stay there: Compose's snapshot apply-notifications are
-     * pumped on that thread on desktop, the exit gate is a `snapshotFlow` whose collector resumes from that pump, and
-     * driving `render` from another thread puts two threads in one scene, which deadlocks under contention.
-     */
-    private fun <T> onEventThread(block: () -> T): T {
-        val out = arrayOfNulls<Result<T>>(1)
-        SwingUtilities.invokeAndWait { out[0] = runCatching(block) }
-        return checkNotNull(out[0]).getOrThrow()
-    }
 
     /** Renders the screen walking the clock in frames, and captures it at each of [at], named [name]. */
     private fun walk(
@@ -79,12 +69,12 @@ class ThresholdOverlayRenderTest {
         outcome: (Path) -> BootOutcome?,
         update: UpdateView? = null,
         at: List<Long>,
-    ): List<Shot> = onEventThread {
+    ): List<Shot> = run {
         val tmp = Files.createTempDirectory("threshold-render")
         val decided = outcome(tmp)
         var page = Color.Unspecified
-        val scene = ImageComposeScene(width, height, density = Density(1f)) {
-            CompositionLocalProvider(Motion.local provides nxMotionAnswers(reduceMotion = false)) {
+        val scene = TestScene(width, height, density = Density(1f)) {
+            CompositionLocalProvider(Motion.local provides nxMotionAnswers()) {
                 NxThemed(Themes.default, dark = dark) {
                     page = NxColor.page
                     Box(Modifier.fillMaxSize().background(backdrop)) {
@@ -140,6 +130,25 @@ class ThresholdOverlayRenderTest {
         assertTrue(close(entry.image.colorAt(10, 10), entry.page), "the screen is the page of the look the boot opens in")
         assertTrue(entry.paintedIn(0 until height) > 0, "the screen shows the mark and the line from the first frames")
         assertEquals(0, end.paintedIn(0 until height, backdrop), "nothing of the screen is left once it is done")
+    }
+
+    @Test
+    fun `a press on the boot screen does not reach the interface under it`() {
+        val tmp = Files.createTempDirectory("threshold-press")
+        for (covered in listOf(false, true)) {
+            var pressed = 0
+            TestScene(width, height, density = Density(1f)) {
+                NxThemed(Themes.default, dark = true) {
+                    Box(Modifier.fillMaxSize().clickable { pressed++ }) {}
+                    if (covered) ThresholdOverlay(MutableStateFlow(BootStage.Modules), outcome = null, NexiraStrings.shipped("en"), tmp, tmp, onQuit = {}, onDone = {}, screen = LauncherBootScreen)
+                }
+            }.use { scene ->
+                repeat(4) { scene.render(it * 16_000_000L).close() }
+                scene.click(Offset(200f, 600f))
+                assertEquals(if (covered) 0 else 1, pressed)
+            }
+        }
+        tmp.toFile().deleteRecursively()
     }
 
     @Test

@@ -9,8 +9,8 @@ plugins {
 }
 
 // The launcher's own boot screen: its mark and name, one thin line in the lead colour that fills as the
-// boot goes, the step under way, and an update the start waits for. Brought in by a document that names it
-// and answered before the boot, so a document that leaves it out boots behind the bare page. It knows the
+// boot goes, the step under way, and an update the start waits for. Answered
+// before the boot, so a build without it boots behind the bare page. It knows the
 // boot API, the kit and the look, and nothing of the launcher. Compiled into the application, as a boot
 // screen has to be.
 kotlin {

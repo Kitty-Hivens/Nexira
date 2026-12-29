@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import dev.hivens.themes.Themes
@@ -67,7 +67,7 @@ class HtmlLayoutRenderTest {
     private fun render(name: String, html: String, width: Int = 1000, height: Int = 700): Frame {
         val out = Path.of("build/render", name)
         Files.createDirectories(out.parent)
-        val scene = ImageComposeScene(width, height, density = Density(1f)) {
+        val scene = TestScene(width, height, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 Box(Modifier.fillMaxSize().background(NxColor.page).verticalScroll(rememberScrollState())) {
                     HtmlBody(html, Modifier.fillMaxWidth(), onLink = {})
@@ -150,6 +150,22 @@ class HtmlLayoutRenderTest {
      * alt text, so nothing red was drawn at all.
      */
     @Test
+    fun `a picture on its own in a centred block stands in the middle`() {
+        val box = render("img-in-centred-div.png", """<div align="center"><img src="$red" width="40"><h1>Name</h1></div>""").red
+        assertTrue(box != null, "the picture is not drawn")
+        val middle = (box.left + box.right) / 2
+        assertTrue(middle in 490..510, "its middle is at $middle of a page 1000 wide")
+    }
+
+    @Test
+    fun `a picture the author sends to the right stands at the right edge`() {
+        val box = render("img-to-the-right.png", """<img src="$red" width="50%" align="right"><p>Text</p>""").red
+        assertTrue(box != null, "the picture is not drawn")
+        assertTrue(box.right >= 990, "it ends at ${box.right} of a page 1000 wide")
+        assertTrue(box.width in 480..520, "and keeps the half of the page it asked for, ${box.width}")
+    }
+
+    @Test
     fun `a picture in a table cell is drawn, inside its sixty percent column`() {
         val red = render(
             "html-layout-table.png",
@@ -217,6 +233,20 @@ class HtmlLayoutRenderTest {
         val text = textRows(frame.bmp, icon.right + 1)
         assertTrue(text != null, "no text was drawn beside the icon")
         assertTrue(text.first <= icon.bottom && text.last >= icon.top, "the text ${text} should share rows with the icon ${icon.top}..${icon.bottom}")
+    }
+
+    /** A badge that is a link and declares no text, where nothing here draws its picture. The red one under it ends the wait. */
+    @Test
+    fun `a linked picture that is not drawn leaves the site it leads to`() {
+        val frame = render(
+            "html-layout-link.png",
+            """<p><a href="https://www.example.invalid/chat"><img src="file:///badge.svg"></a></p><p><img width="50%" src="$red"></p>""",
+        )
+        val under = frame.red
+        assertTrue(under != null, "the picture under it was not drawn")
+        val page = frame.bmp.getColor(frame.bmp.width - 1, frame.bmp.height - 1)
+        val inked = (0 until under.top).any { y -> (0 until frame.bmp.width).any { x -> frame.bmp.getColor(x, y) != page } }
+        assertTrue(inked, "nothing stands in the place of the link")
     }
 
     private companion object {

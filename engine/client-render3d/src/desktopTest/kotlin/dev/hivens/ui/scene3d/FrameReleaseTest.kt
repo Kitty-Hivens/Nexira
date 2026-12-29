@@ -2,7 +2,7 @@ package dev.hivens.ui.scene3d
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.unit.Density
@@ -35,7 +35,7 @@ class FrameReleaseTest {
     @Test
     fun `a view that keeps turning keeps drawing while the frames behind it are released`() {
         val state = Scene3DState()
-        val scene = ImageComposeScene(400, 600, density = Density(1f)) {
+        val scene = TestScene(400, 600, density = Density(1f)) {
             Scene3DView(state, Modifier.fillMaxSize(), cameraFor = { w, h -> OrthoCamera(state.cameraYaw, 0f, 10f, w / 2f, h / 2f) })
         }
         try {

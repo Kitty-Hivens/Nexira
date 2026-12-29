@@ -29,6 +29,7 @@ kotlin {
     sourceSets {
         getByName("jvmTest") {
             dependencies {
+                implementation(project.dependencies.testFixtures(project(":host:toolkit-compose")))
                 // The faces are read by Skia, which takes the runtime of the machine running the tests.
                 implementation(compose.desktop.currentOs)
             }

@@ -18,7 +18,7 @@ import dev.hivens.module.ApiVersion
  * ([NxSurfaceProvider]) and keeps nothing of the person's: nx's planes have no setting.
  */
 object SurfaceNxModule : CompiledModule {
-    /** What a document names this module by. */
+    /** What a requirement names this module by. */
     const val ID: String = "nexira.look.surface.nx"
 
     /** The family it answers the surface axis as, which a pack names it by. */

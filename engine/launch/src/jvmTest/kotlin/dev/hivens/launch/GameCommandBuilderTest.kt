@@ -1,7 +1,11 @@
 package dev.hivens.launch
 
-import dev.hivens.auth.SessionData
+import dev.hivens.app.information.api.AppInformation
+import dev.hivens.accounts.provider.api.GameTerms
+import dev.hivens.accounts.provider.api.SessionData
+import dev.hivens.launch.api.loader.LoaderStart
 import dev.hivens.launch.api.loader.MavenCoord
+import dev.hivens.launch.api.loader.ScreenSwitch
 import dev.hivens.launch.runtime.loader.ResolvedLibrary
 import dev.hivens.launch.runtime.loader.ResolvedRuntime
 import java.io.File
@@ -11,9 +15,7 @@ import kotlin.test.*
 
 class GameCommandBuilderTest {
 
-    // The addresses a bound join is pointed at. The values are the test's own: what matters here is which argument
-    // carries which of them, not what the server is called.
-    private val builder = GameCommandBuilder(AuthlibRedirect(launcherUrl = "https://example.invalid/launcher/", sessionHost = "example.invalid"))
+    private val builder = GameCommandBuilder()
 
     // ─── Fixtures ─────────────────────────────────────────────────────────────
 
@@ -62,13 +64,15 @@ class GameCommandBuilderTest {
         mainClass = "net.minecraft.launchwrapper.Launch",
         assetIndexId = "1.12",
         gameArgs = listOf("--tweakClass", "net.minecraftforge.fml.common.launcher.FMLTweaker"),
+        start = LoaderStart(bootsThrough = { it.artifact == "launchwrapper" || it.group == "org.ow2.asm" }, codeProperties = setOf("fml.coreMods.load")),
     )
 
     private fun packCommand(
         runtime: ResolvedRuntime = forgeRuntime(),
         javaMajor: Int = 8,
-        redirectAuthHost: Boolean = true,
-        authlibAgentJarPath: Path? = null,
+        terms: GameTerms = GameTerms(),
+        termAgents: List<Pair<Path, String>> = emptyList(),
+        played: SessionData = session(),
     ) = builder.buildPackCommand(
         javaExec = "/usr/bin/java",
         memoryMB = 4096,
@@ -79,10 +83,10 @@ class GameCommandBuilderTest {
         versionLabel = "Forge 1.12.2",
         javaMajor = javaMajor,
         runtime = runtime,
-        session = session(),
+        session = played,
         jvmArgsOverride = null,
-        redirectAuthHost = redirectAuthHost,
-        authlibAgentJarPath = authlibAgentJarPath,
+        terms = terms,
+        termAgents = termAgents,
     )
 
 
@@ -95,7 +99,7 @@ class GameCommandBuilderTest {
         nativesDirName      = "bin/natives-1.12.2",
         versionLabel        = "Forge 1.12.2",
         javaMajor           = 8,
-        runtime             = forgeRuntime(),
+        runtime             = forgeRuntime().copy(start = LoaderStart(loadingScreen = ScreenSwitch.JvmArgument("-Dunheard.window=false"))),
         session             = session(),
         jvmArgsOverride     = null,
         earlyLoadingScreen  = earlyLoadingScreen,
@@ -133,54 +137,39 @@ class GameCommandBuilderTest {
     }
 
     @Test
-    fun `a launch with the loading screen off carries the property older Forge reads`() {
-        assertTrue(earlyScreenCommand(false).contains("-Dfml.earlyprogresswindow=false"))
+    fun `a launch with the loading screen off carries the argument the loader names`() {
+        assertTrue(earlyScreenCommand(false).contains("-Dunheard.window=false"))
     }
 
     @Test
     fun `a launch that leaves the loading screen alone or wants it adds nothing`() {
-        assertFalse(earlyScreenCommand(null).any { it.startsWith("-Dfml.earlyprogresswindow") })
-        assertFalse(earlyScreenCommand(true).any { it.startsWith("-Dfml.earlyprogresswindow") })
+        assertFalse(earlyScreenCommand(null).any { it.startsWith("-Dunheard.window") })
+        assertFalse(earlyScreenCommand(true).any { it.startsWith("-Dunheard.window") })
     }
 
     @Test
-    fun `buildPackCommand redirects the auth hosts for a mirror-derived pack`() {
-        val cmd = packCommand(redirectAuthHost = true)
-        assertTrue(cmd.any { it.startsWith("-Dminecraft.api.auth.host=") })
-        assertTrue(cmd.any { it.startsWith("-Dminecraft.api.account.host=") })
-        assertTrue(cmd.any { it.startsWith("-Dminecraft.api.session.host=https://") && !it.contains("/launcher") })
-        assertTrue(cmd.any { it.startsWith("-Dminecraft.api.services.host=https://") && !it.contains("/launcher") })
+    fun `the user type is the session's own, and legacy where it is offline`() {
+        fun typeOf(session: SessionData) = packCommand(played = session).let { it[it.indexOf("--userType") + 1] }
+
+        assertEquals("mojang", typeOf(session()))
+        assertEquals("msa", typeOf(session().copy(gameUserType = "msa")))
+        assertEquals("legacy", typeOf(session().copy(gameUserType = "msa", offline = true)))
     }
 
+    /** What a session needs of its game is its provider's to name, and the command carries it as it is. */
     @Test
-    fun `buildPackCommand leaves the default auth hosts for a non-mirror pack`() {
-        // Modrinth / local / own packs keep the default Mojang hosts so their own
-        // auth provider is not redirected to the mirror.
-        val cmd = packCommand(redirectAuthHost = false)
-        assertFalse(cmd.any { it.startsWith("-Dminecraft.api.auth.host=") })
-        assertFalse(cmd.any { it.startsWith("-Dminecraft.api.account.host=") })
-        assertFalse(cmd.any { it.startsWith("-Dminecraft.api.session.host=") })
-        assertFalse(cmd.any { it.startsWith("-Dminecraft.api.services.host=") })
-    }
+    fun `the terms of a session's provider are on the command, and nothing of the kind without them`() {
+        val terms = GameTerms(jvmArgs = listOf("-Dsessions.at=https://example.invalid"), launcherName = "theirs")
+        val cmd = packCommand(terms = terms, termAgents = listOf(Path.of("/tmp/runtime/their-agent.jar") to "host=example.invalid"))
 
-    @Test
-    fun `buildPackCommand attaches the authlib agent pointed at the SC host when given a jar`() {
-        val agent = Path.of("/tmp/runtime/authlib-agent-deadbeef.jar")
-        val cmd = packCommand(authlibAgentJarPath = agent)
-        // The agent flag carries the jar path plus the session host as an option suffix. Held to the host the
-        // builder was given rather than to a spelling of the server's name, which is the wiring this is about.
-        val flag = cmd.firstOrNull { it.startsWith("-javaagent:") && it.contains("authlib-agent") }
-        assertNotNull(flag, "authlib agent must be on the command; got: $cmd")
-        assertTrue(flag.replace('\\', '/').contains("/tmp/runtime/authlib-agent-deadbeef.jar"),
-            "agent jar path must be in the flag; got: $flag")
-        assertTrue(flag.endsWith("=host=example.invalid"),
-            "host option must point at the session host the builder was given; got: $flag")
-    }
+        assertTrue("-Dsessions.at=https://example.invalid" in cmd)
+        assertTrue("-Dminecraft.launcher.brand=theirs" in cmd)
+        val agent = cmd.single { it.startsWith("-javaagent:") }.replace('\\', '/')
+        assertTrue(agent.endsWith("/tmp/runtime/their-agent.jar=host=example.invalid"), agent)
 
-    @Test
-    fun `buildPackCommand omits the authlib agent when no jar is given`() {
-        val cmd = packCommand(authlibAgentJarPath = null)
-        assertFalse(cmd.any { it.startsWith("-javaagent:") && it.contains("authlib-agent") })
+        val plain = packCommand()
+        assertTrue("-Dminecraft.launcher.brand=${AppInformation.found.name}" in plain)
+        assertFalse(plain.any { it.startsWith("-javaagent:") || it.startsWith("-Dminecraft.api.") })
     }
 
     @Test
@@ -193,6 +182,74 @@ class GameCommandBuilderTest {
         // Normalize separators -- the resolved path uses '\' on Windows.
         assertTrue(cmd[cmd.indexOf("--assetsDir") + 1].replace('\\', '/').contains("shared/assets"), "assets from the shared root")
         assertEquals("net.minecraftforge.fml.common.launcher.FMLTweaker", cmd[cmd.indexOf("--tweakClass") + 1])
+    }
+
+    @Test
+    fun `a version that reads its assets by name is pointed at the folder that has them so`() {
+        val cmd = packCommand(runtime = forgeRuntime().copy(namedAssets = Path.of("/shared/assets/virtual/legacy")))
+        assertTrue(cmd[cmd.indexOf("--assetsDir") + 1].replace('\\', '/').endsWith("shared/assets/virtual/legacy"))
+    }
+
+    /** What the game itself is called with: all that stands behind the main class. */
+    private fun gameArgs(runtime: ResolvedRuntime, session: SessionData = session(), gameDir: String = "/tmp/instances/Industrial") = builder.buildPackLaunch(
+        memoryMB = 4096,
+        gameDir = Path.of(gameDir),
+        sharedAssetsDir = Path.of("/tmp/shared/assets"),
+        sharedLibrariesDir = Path.of("/tmp/shared/libraries"),
+        nativesDirName = "bin/natives",
+        versionLabel = "Minecraft old",
+        javaMajor = 8,
+        runtime = runtime,
+        session = session,
+        jvmArgsOverride = null,
+    ).gameArgs
+
+    private fun full(path: String) = Path.of(path).toAbsolutePath().toString()
+
+    @Test
+    fun `every version from 1_7_2 on is called with the same names in the same order`() {
+        assertEquals(
+            listOf(
+                "--username", "TestPlayer", "--version", "Minecraft old",
+                "--gameDir", full("/tmp/instances/Industrial"), "--assetsDir", full("/tmp/shared/assets"), "--assetIndex", "1.12",
+                "--uuid", "abcdef1234567890abcdef1234567890", "--accessToken", "token_abc123",
+                "--userProperties", "{}", "--userType", "mojang",
+                "--tweakClass", "net.minecraftforge.fml.common.launcher.FMLTweaker",
+            ),
+            gameArgs(forgeRuntime()),
+        )
+    }
+
+    @Test
+    fun `a version before 1_6 gets the name and the session first and with no key, and a folder with a space whole`() {
+        val old = vanillaRuntime().copy(
+            gameTemplate = $$"${auth_player_name} ${auth_session} --gameDir ${game_directory} --assetsDir ${game_assets}".split(' '),
+            gameArgs = listOf("--tweakClass", "the.Tweaker"),
+        )
+        assertEquals(
+            listOf(
+                "TestPlayer", "token:token_abc123:abcdef1234567890abcdef1234567890",
+                "--gameDir", full("/tmp/my old pack"), "--assetsDir", full("/tmp/shared/assets"), "--tweakClass", "the.Tweaker",
+            ),
+            gameArgs(old, gameDir = "/tmp/my old pack"),
+        )
+        assertEquals("-", gameArgs(old, session(accessToken = ""))[1], "no session is a word of its own, or the folder would stand in its place")
+    }
+
+    /** It takes no `--accessToken`, and with nothing under `--session` no server lets it in. */
+    @Test
+    fun `1_6 gets its session under the name it has there, and its assets by name`() {
+        val runtime = vanillaRuntime().copy(
+            gameTemplate = $$"--username ${auth_player_name} --session ${auth_session} --version ${version_name} --gameDir ${game_directory} --assetsDir ${game_assets}".split(' '),
+            namedAssets = Path.of("/tmp/shared/assets/virtual/legacy"),
+        )
+        assertEquals(
+            listOf(
+                "--username", "TestPlayer", "--session", "token:token_abc123:abcdef1234567890abcdef1234567890", "--version", "Minecraft old",
+                "--gameDir", full("/tmp/instances/Industrial"), "--assetsDir", full("/tmp/shared/assets/virtual/legacy"),
+            ),
+            gameArgs(runtime),
+        )
     }
 
     /**
@@ -246,7 +303,17 @@ class GameCommandBuilderTest {
         assetIndexId = "1.12",
         gameArgs = listOf("--tweakClass", "net.minecraftforge.fml.common.launcher.FMLTweaker"),
         javaMajor = 25,
+        start = LoaderStart(bootsThrough = { it.artifact == "foundation" || it.group == "org.ow2.asm" }),
     )
+
+    /** The jars a loader boots through are its own to name, so one nobody here has heard of has its client in the right place. */
+    @Test
+    fun `the client jar stands right behind the last jar the loader boots through, and first where it names none`() {
+        fun classPath(runtime: ResolvedRuntime) = packCommand(runtime).let { cmd -> cmd[cmd.indexOf("-cp") + 1].split(sep).map { it.substringAfterLast(File.separatorChar) } }
+        val unheard = forgeRuntime().copy(start = LoaderStart(bootsThrough = { it.artifact == "forge" }))
+        assertEquals(2, classPath(unheard).indexOf("minecraft-1.12.2.jar"))
+        assertEquals(0, classPath(unheard.copy(start = LoaderStart())).indexOf("minecraft-1.12.2.jar"))
+    }
 
     /**
      * The Cleanroom core and foundation both ship a root `log4j2.xml`, and
@@ -279,6 +346,7 @@ class GameCommandBuilderTest {
         ),
         clientJar = Path.of("/libs/net/minecraft/minecraft/1.21.1/minecraft-1.21.1.jar"),
         mainClass = "cpw.mods.bootstraplauncher.BootstrapLauncher",
+        jvmArgs = listOf("-p", $$"${library_directory}/cpw/mods/bootstraplauncher/1.1.2/bootstraplauncher-1.1.2.jar"),
         clientResourcesJar = clientResources,
     )
 
@@ -366,7 +434,7 @@ class GameCommandBuilderTest {
 
     // --- what a bound launch is allowed to carry -------------------------------
 
-    private fun packCmd(jvmArgs: String?, bound: Boolean) = builder.buildPackCommand(
+    private fun packCmd(jvmArgs: String?, bound: Boolean, logArgs: List<String> = emptyList()) = builder.buildPackCommand(
         javaExec = "/usr/bin/java",
         memoryMB = 4096,
         gameDir = Path.of("/tmp/instances/NeoPack"),
@@ -379,7 +447,18 @@ class GameCommandBuilderTest {
         session = session(),
         jvmArgsOverride = jvmArgs,
         restrictJvmArgs = bound,
+        logArgs = logArgs,
     )
+
+    @Test
+    fun `the log configuration stands after a typed one on a bound launch, and gives way to it on a pack of one's own`() {
+        val ours = "-Dlog4j.configurationFile=/data/runtime/game-log.xml"
+        val typed = "-Dlog4j.configurationFile=/home/me/mine.xml"
+        assertEquals(listOf(typed, ours), packCmd(typed, bound = true, listOf(ours)).filter { it.startsWith("-Dlog4j") })
+        assertEquals(listOf(typed), packCmd(typed, bound = false, listOf(ours)).filter { it.startsWith("-Dlog4j") })
+        assertEquals(listOf(ours), packCmd(null, bound = false, listOf(ours)).filter { it.startsWith("-Dlog4j") })
+        assertTrue(packCmd(null, bound = false, listOf(ours)).let { it.indexOf(ours) < it.indexOf("-cp") }, "the game never reads what stands after its main class")
+    }
 
     @Test
     fun `a typed heap replaces the builder's, minimum included`() {

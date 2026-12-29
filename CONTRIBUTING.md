@@ -23,8 +23,8 @@ nobody else has to.
 
 `CHANGELOG_EN.md` is what the release means for the person using the launcher,
 written in their terms: what changed on screen, what stopped going wrong, what
-the launcher now refuses to do. `CHANGELOG_RU.md` and `CHANGELOG_DE.md` are
-its translations. An entry can matter in one file and be invisible in the
+the launcher now refuses to do. `CHANGELOG_RU.md`, `CHANGELOG_DE.md` and
+`CHANGELOG_JA.md` are its translations. An entry can matter in one file and be invisible in the
 other, in either direction. Keep the version headers and dates identical so an
 entry can be matched across.
 
@@ -45,6 +45,19 @@ feat(update): add isCritical flag detection from release title
 chore(deps): pin JNA to 5.18.1 on Windows
 ```
 
+## ── AI tools ──
+
+Use them if they help you. What you send is your work all the same: read it, run
+it, and be ready to answer for every line of it.
+
+- You are the author of your commits. No tool is named as an author or a
+  co-author, so no `Co-Authored-By` for a model. Some tools add it by
+  themselves, so look at `git log` before you push.
+- No "Generated with" line and no link to a session, in a commit or in the
+  description of a PR. Say what changed and why.
+- The files of the tools (`CLAUDE.md`, `AGENTS.md`, `.cursor/` and the like) stay
+  out of the repository. `.gitignore` lists them.
+
 ## ── Code quality ──
 
 Every PR runs Android Lint over every module (`lint.yml`), on the Android and the
@@ -60,9 +73,9 @@ The checks the project turns off are in `lint.xml`, each with its reason.
 
 Each module keeps its tests beside its sources, in `src/test/` for a plain JVM
 module and `src/jvmTest/` (or `src/desktopTest/` for app) for a
-multiplatform one: `engine/client-launcher/src/jvmTest/` holds `GameCommandBuilderTest`,
-`modules/update/src/jvmTest/` the launcher's own update. The full list the pull requests
-run is in `.github/workflows/tests.yml`.
+multiplatform one: `engine/launch/src/jvmTest/` holds `GameCommandBuilderTest`,
+`modules/update/src/jvmTest/` the launcher's own update. A pull request runs
+`./gradlew moduleTests`, which takes every module by itself.
 
 Shared test fixtures are in the `client-core-testing` module.
 
@@ -83,17 +96,26 @@ The launcher is modules, not a handful of folders: what a module is and where
 every part sits are on the
 [Architecture](https://kitty-hivens.github.io/Nexira/dev/architecture/) page.
 A module names what it does not run without and what it makes use of, the
-loader resolves that, and the compile graph is Gradle's. What a part may depend
-on is enforced by the boundary rule in the root `build.gradle.kts`, which fails
-the build rather than keeping a score.
+loader resolves that, and the compile graph is Gradle's. The root
+`build.gradle.kts` fails the build where the app or the slowed launcher depends
+on more than their lists name, where a provider of the host layer depends on
+another, and where anything but an assembly depends on an application. It checks
+nothing else: that a module depends on an API and not on who answers it, and
+that an API does no work, is for whoever writes and reads the change to see.
 
 ## ── Changing an API ──
 
-An `*-api` carries data, keys and pure functions. It never carries a service or
-anything else with implementors: a seam a provider answers lives beside the
-thing it serves, the way `SkinUploader` lives beside `AuthProvider`. A
-provider's own vocabulary does not cross into shared ground either, so what one
-source calls a clan stays with that source and only the capability crosses.
+An `*-api` carries what others compile against: data, keys, pure functions, and
+the interfaces another module answers, `Opener` or `AuthProvider` say. It never
+carries an answer to one, nor a service that does work: those are a module's,
+found by whoever reads the API and named by the assembly alone. A provider's own
+vocabulary does not cross into shared ground either, so what one source calls a
+clan stays with that source and only the capability crosses. A sentence for a
+person does not either: an API says the fact, and who draws says it in words.
+
+Ask of every name in it whether a third provider would need it.
+[Writing an API](docs/src/content/docs/dev/apis.md) has the whole of it, with the
+smallest API here as the example.
 
 A minor step only adds. A major step removes or changes something, and a module
 built against another major is refused.
@@ -117,9 +139,10 @@ Kotlin · Compose Multiplatform · Ktor · Skiko · libtray · Logback
 
 ## ── Platform notes ──
 
-- **Windows**: native tray icon goes through `libtray` (in-house pure-Panama replacement for dorkbox/SystemTray, github.com/Kitty-Hivens/libtray). The previous JNA-pin requirement (`5.18.1` in app, `6.1.6` globally via `resolutionStrategy`) was a dorkbox 4.4 hardcoded version check; both pins have been dropped along with the dorkbox dependency.
+- **Windows**: native tray icon goes through `libtray` (in-house pure-Panama replacement for dorkbox/SystemTray, github.com/Kitty-Hivens/libtray).
 - **Linux**: AppImage is assembled manually in CI (`build_release.yml`), not via Compose packaging.
-- **macOS**: DMG via `:apps:legacy-app:packageReleaseDmg`.
+- **macOS**: DMG via `:apps:legacy-app:customDmg`.
+- **Android**: APK via `:apps:android-app:assembleRelease`, signed in CI.
 
 ---
 

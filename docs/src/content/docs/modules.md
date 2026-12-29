@@ -15,12 +15,12 @@ A jar you drop into the modules folder declares itself in its **jar manifest**, 
 tasks.jar {
     manifest {
         attributes(
-            "Nexira-Widget-Api" to "9",
+            "Nexira-Widget-Api" to "10",
             "Nexira-Module-Id" to "clock",
             "Nexira-Module-Name" to "Clock",
             "Nexira-Module-Version" to "1.0",
             "Nexira-Module-Requires" to "nexira.i18n=2.0",
-            "Nexira-Module-Uses" to "nexira.notices=2.0",
+            "Nexira-Module-Uses" to "nexira.notices=3.0",
         )
     }
 }
@@ -65,7 +65,7 @@ Every name is asked for at a version, written `major.minor`.
 
 So `Nexira-Module-Requires: nexira.i18n=2.0` runs against 2.0 and 2.3, and is refused by 1.9 and by 3.0.
 
-The widget kernel's own number is separate and is one exact figure, `Nexira-Widget-Api`, today **9**. It says whether a compiled widget can link against the Compose runtime at all, which is not a question with a minor step in it: a module built against another number is refused outright rather than found out on a frame.
+The widget kernel's own number is separate and is one exact figure, `Nexira-Widget-Api`, today **10**. It says whether a compiled widget can link against the Compose runtime at all, which is not a question with a minor step in it: a module built against another number is refused outright rather than found out on a frame.
 
 ## What a module can bring
 
@@ -75,16 +75,17 @@ That is why the list of what a module can be is not fixed anywhere: **a module's
 
 What ships today, as examples of the same mechanism:
 
-| Kind                  | Taken by          | What it is                                                 |
-|-----------------------|-------------------|------------------------------------------------------------|
-| a widget              | the widget kernel | something drawn in a slot of the interface document        |
-| a page                | the pages module  | a destination with its own screen id                       |
-| a source of packs     | the catalogue     | what it lists, a pack's page, its builds, and its installs |
-| a mod loader          | the launch        | a family of loaders, with what reads its upstream          |
-| an axis of the look   | the look manager  | colour, motion, shape and the rest                         |
-| a provider of an axis | the look manager  | one answer to one axis                                     |
-| a background          | the backgrounds   | a wallpaper source a module brings                         |
-| a language            | the language      | words for a tag, which a user can override               |
+| Kind                     | Taken by          | What it is                                                 |
+|--------------------------|-------------------|------------------------------------------------------------|
+| a widget                 | the widget kernel | something drawn in a slot of the interface document        |
+| a page                   | the pages module  | a destination with its own screen id                       |
+| a source of packs        | the catalogue     | what it lists, a pack's page, its builds, and its installs |
+| a mod loader             | the launch        | a family of loaders, with what reads its upstream          |
+| an axis of the look      | the look manager  | colour, motion, shape and the rest                         |
+| a provider of an axis    | the look manager  | one answer to one axis                                     |
+| a background             | the backgrounds   | a wallpaper source a module brings                         |
+| a language               | the language      | words for a tag, which a user can override                 |
+| a style of a pack's page | the pack page     | how the page of an installed pack is drawn                 |
 
 ## What a module is handed
 

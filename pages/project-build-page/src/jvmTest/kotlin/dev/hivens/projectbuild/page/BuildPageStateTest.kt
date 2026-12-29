@@ -12,6 +12,7 @@ import kotlin.test.assertEquals
 class BuildPageStateTest {
 
     private val project = ProjectDetails(
+        source = "Listed",
         id = "AANobbMI",
         slug = "sodium",
         title = "Sodium",
@@ -38,7 +39,7 @@ class BuildPageStateTest {
 
     /** The page as a load leaves it, the project read. */
     private fun state() = ProjectPageView(
-        target = ProjectTarget.Catalogue(project.id, intoInstanceId = "inst"),
+        target = ProjectTarget.Catalogue(project.ref, intoInstanceId = "inst"),
         visit = "test",
         loading = false,
         project = project,

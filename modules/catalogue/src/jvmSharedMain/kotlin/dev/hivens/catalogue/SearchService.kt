@@ -62,16 +62,16 @@ interface ProjectCatalogue {
     /**
      * Installs the newest build of [projectId], found by a search for [type], that runs on
      * [pack] into it, or null when none does. Throws [SourceCannotInstall] where the source
-     * that found it cannot install it yet.
+     * that found it gives no builds.
      */
     suspend fun installNewest(type: String, projectId: String, pack: ContentDestination.Pack): ModInstaller.Outcome?
 
-    /** The projects the pack in [dir] already carries. */
-    suspend fun presentProjects(dir: Path): Set<String>
+    /** The projects of the source that searches [type] the pack in [dir] already carries. */
+    suspend fun presentProjects(type: String, dir: Path): Set<String>
 }
 
-/** The project source [source] found a project the launcher cannot install from it yet. */
-class SourceCannotInstall(val source: String?) : Exception("the source '$source' cannot install a project yet")
+/** The project source [source] found a project and has no builds to install it from. */
+class SourceCannotInstall(val source: String?) : Exception("the source '$source' has no builds to install from")
 
 /**
  * What one window's search found, as [SearchResults], and the installs started from it.
@@ -120,6 +120,8 @@ class SearchService(
      * source as it is now, and stops reading the one its module let go.
      */
     private val sourceGeneration: StateFlow<Int> = MutableStateFlow(0),
+    /** Told what is listed, for the page a card opens. */
+    private val listed: Listed = Listed(),
 ) {
     private val scope = CoroutineScope(scope.coroutineContext + serial)
     private val work = CoroutineScope(work.coroutineContext + serial)
@@ -157,6 +159,9 @@ class SearchService(
     private var packRun: PackRun? = null
     @Volatile
     private var projectRun: Pair<Shape, ProjectSearch>? = null
+
+    /** The list [listed] was last told of. */
+    private var noted: List<Any>? = null
 
     /** Counts the fresh first pages that replaced a pack list, across every listing, see [SearchResults.toTop]. */
     private var toTop = 0
@@ -255,7 +260,7 @@ class SearchService(
                 withContext(io) { projects.search(type, q, s.filters + hidden, offset, limit, s.sort) }
             },
             installInto = { id -> target?.let { t -> withContext(io) { projects.installNewest(type, id, t) } } },
-            presentProjects = { val dir = target?.dir; if (dir == null) emptySet() else withContext(io) { projects.presentProjects(dir) } },
+            presentProjects = { val dir = target?.dir; if (dir == null) emptySet() else withContext(io) { projects.presentProjects(type, dir) } },
             hideInstalled = s.hiding,
             session = projectSnapshots,
             keyOf = { q -> ProjectSnapshots.Key(type, q, s.sort, s.filters, target?.instanceId, s.hiding) },
@@ -267,9 +272,16 @@ class SearchService(
 
     private fun publishProjects(s: Shape, search: ProjectSearch) {
         val results = search.results
+        val source = s.type?.let(projects::sourceOf)
+        // The same list is published again as its installs move, and is told of once.
+        if (results != null && results !== noted) {
+            noted = results
+            // Packs listed through a project search are the picked source's.
+            (if (s.kind == null) s.origin else source)?.let { listed.projects(it, results) }
+        }
         _results.value = SearchResults(
             question = question(s, search.shownQuery ?: search.asked ?: submitted.value),
-            projectSource = s.type?.let(projects::sourceOf),
+            projectSource = source,
             status = when {
                 results == null -> SearchStatus.Loading
                 search.searchFailed -> SearchStatus.Failed()
@@ -306,6 +318,10 @@ class SearchService(
 
         fun publish() {
             if (packRun !== this) return
+            packs?.takeIf { it !== noted }?.let {
+                noted = it
+                listed.packs(it)
+            }
             _results.value = SearchResults(
                 question = question,
                 status = status,

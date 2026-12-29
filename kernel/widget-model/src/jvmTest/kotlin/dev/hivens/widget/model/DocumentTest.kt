@@ -32,7 +32,6 @@ class DocumentTest {
     private fun config(vararg widgets: WidgetInstance) = Config(layouts = listOf(ConfigLayout(main, SlotContent(widgets.toList()))))
 
     private val document = Document(
-        modules = listOf("packs"),
         start = launcher,
         compositions = mapOf(
             launcher to Composition(
@@ -412,12 +411,20 @@ class DocumentTest {
         val text = DocumentCodec.write(document)
         val current = "\"schema\": $DOCUMENT_SCHEMA"
         assertEquals(DocumentRead.Newer(DOCUMENT_SCHEMA + 1), DocumentCodec.read(text.replace(current, "\"schema\": ${DOCUMENT_SCHEMA + 1}")))
-        assertEquals(DocumentRead.Outdated(DOCUMENT_SCHEMA - 1), DocumentCodec.read(text.replace(current, "\"schema\": ${DOCUMENT_SCHEMA - 1}")))
+        assertEquals(DocumentRead.Outdated(OLDEST_DOCUMENT_SCHEMA - 1), DocumentCodec.read(text.replace(current, "\"schema\": ${OLDEST_DOCUMENT_SCHEMA - 1}")))
         assertEquals(DocumentRead.Outdated(1), DocumentCodec.read("{ \"schema\": 1 }"), "an older shape is not read any further than its schema")
         assertEquals(document, assertIs<DocumentRead.Whole>(DocumentCodec.read(text.replaceFirst("{", "{ \"later\": true,"))).document)
         for (broken in listOf("", "[]", "{", "{}", "{ \"schema\": \"one\" }", "{ \"schema\": $DOCUMENT_SCHEMA }")) {
             assertIs<DocumentRead.Broken>(DocumentCodec.read(broken), broken)
         }
+    }
+
+    @Test
+    fun `a document that still lists modules is read without the list, and written as one of this build's schema`() {
+        val listed = DocumentCodec.write(document).replaceFirst("\"schema\": $DOCUMENT_SCHEMA,", "\"schema\": 2, \"modules\": [\"nexira.packs\"],")
+        val read = assertIs<DocumentRead.Whole>(DocumentCodec.read(listed)).document
+        assertEquals(document, read)
+        assertEquals(DocumentCodec.write(document), DocumentCodec.write(read))
     }
 
     @Test

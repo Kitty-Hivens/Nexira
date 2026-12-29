@@ -9,18 +9,18 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.press.clickable
 import dev.hivens.services.HostApi
-import dev.hivens.widget.api.InputEvent
-import dev.hivens.widget.api.WindowInputs
+import dev.hivens.ui.settle
+import dev.hivens.window.input.api.InputEvent
+import dev.hivens.window.input.api.WindowInputs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -35,11 +35,11 @@ import org.junit.jupiter.api.Tag
 class UnclaimedPressesTest {
 
     /** Presses at [at] with [buttons] over a window holding a 40dp button at its top left, at density 2, and answers what the input heard. */
-    private fun press(at: Offset, buttons: PointerButtons, modal: Boolean = false, take: Boolean = true): List<InputEvent> = onEventThread {
+    private fun press(at: Offset, buttons: PointerButtons, modal: Boolean = false, take: Boolean = true): List<InputEvent> = run {
         val input = WindowInputs()
         val heard = ArrayList<InputEvent>()
         val _ = input.take { event -> heard += event; take }
-        val scene = ImageComposeScene(400, 400, density = Density(2f)) { Window(input, modal) }
+        val scene = TestScene(400, 400, density = Density(2f)) { Window(input, modal) }
         try {
             scene.render(0).close()
             scene.sendPointerEvent(PointerEventType.Press, at, buttons = buttons)
@@ -49,6 +49,44 @@ class UnclaimedPressesTest {
             scene.close()
         }
         heard
+    }
+
+    /** A finger that lands at [at], goes to [to] and lifts after [heldMs], over a taker that wants the secondary button alone. */
+    private fun hold(at: Offset, to: Offset = at, heldMs: Long = LONG_ENOUGH_MS): List<InputEvent> = run {
+        val input = WindowInputs()
+        val heard = ArrayList<InputEvent>()
+        val _ = input.take { event -> heard += event; (event as InputEvent.Button).name == "secondary" }
+        val scene = TestScene(400, 400, density = Density(2f)) { Window(input, modal = false) }
+        try {
+            scene.settle(1)
+            scene.touch(PointerEventType.Press, at)
+            scene.settle(1)
+            if (to != at) scene.touch(PointerEventType.Move, to)
+            scene.settle((heldMs / STEP_MS).toInt(), sleepMs = STEP_MS)
+            scene.touch(PointerEventType.Release, to)
+            scene.settle(2)
+        } finally {
+            scene.close()
+        }
+        heard
+    }
+
+    @Test
+    fun `a finger held on nothing is a right click there, and one that taps or moves on is not`() {
+        val there = Offset(150f, 100f)
+        val landed = InputEvent.Button("primary", at = there)
+        assertEquals(listOf<InputEvent>(landed, InputEvent.Button("secondary", at = there)), hold(Offset(300f, 200f)))
+        assertEquals(listOf<InputEvent>(landed), hold(Offset(300f, 200f), heldMs = 100))
+        assertEquals(listOf<InputEvent>(landed), hold(Offset(300f, 200f), to = Offset(300f, 320f)))
+    }
+
+    @Test
+    fun `a finger held on a button is the button's`() = assertEquals(emptyList(), hold(Offset(20f, 20f)))
+
+    private companion object {
+        /** A long press is half a second. */
+        const val LONG_ENOUGH_MS = 900L
+        const val STEP_MS = 30L
     }
 
     @Composable

@@ -5,10 +5,10 @@ import dev.hivens.module.ApiVersion
 
 /**
  * The API of the background settings: what another module compiles against to open it ([BackgroundPage]). Answered by
- * the module that brings the page, which a document brings in by [ID].
+ * the module that brings the page, [ID].
  */
 object BackgroundPageApi {
-    /** What a manifest names this API by, and what a document names the module by to bring it in. */
+    /** What a manifest names this API by, and what a requirement names the module by. */
     const val ID: String = "nexira.background.page"
 
     /**

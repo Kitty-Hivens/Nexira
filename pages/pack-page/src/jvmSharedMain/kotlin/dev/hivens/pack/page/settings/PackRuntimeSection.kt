@@ -13,12 +13,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.hivens.launch.IJavaManager
 import dev.hivens.launch.api.LaunchDefaults
 import dev.hivens.launch.api.LaunchKeys
 import dev.hivens.launch.filledFrom
@@ -27,12 +27,9 @@ import dev.hivens.scope.valueOrNull
 import dev.hivens.packs.api.InstanceRuntime
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.jvm.AutomaticHeap
-import dev.hivens.jvm.JvmArgsPresets
-import dev.hivens.jvm.JvmConfig
 import dev.hivens.machine.SystemMemory
 import dev.hivens.launch.EarlyLoadingScreen
 import dev.hivens.launch.JvmHeapArgs
-import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.pack.page.settings.JvmArgsBuilderDialog
 import dev.hivens.pack.page.settings.RamSelector
 import dev.hivens.i18n.api.strings
@@ -51,7 +48,7 @@ import java.nio.file.Path
 
 /**
  * Launch preferences: heap (via the shared [RamSelector]), the Java executable
- * override + JVM-args builder, the optional game-window geometry, and the
+ * override + the JVM arguments, typed or composed in the builder, the optional game-window geometry, and the
  * loader's own loading screen where the pack's loader has one. Every knob
  * writes onto [InstanceRuntime]; the launch path already honours javaPath and
  * jvmArgs, and window geometry is wired behind [InstanceRuntime.windowSizeOverride].
@@ -72,9 +69,10 @@ internal fun PackRuntimeSection(
     save: (PackEdit) -> Unit,
 ) {
     val s = strings(PackPageModule.ID)
-    val profilerStore = packPageEngine().profiles
-    val settingsService = packPageEngine().settings
-    val javaManager = packPageEngine().java
+    val engine = packPageEngine()
+    val profilerStore = engine.profiles
+    val settingsService = engine.settings
+    val runtimes = engine.runtimes
     val runtime = pack.runtime
     val defaults = rememberScopedSource(LaunchKeys.Defaults).valueOrNull() ?: LaunchDefaults()
     val launched = runtime.filledFrom(defaults)
@@ -82,6 +80,9 @@ internal fun PackRuntimeSection(
     // One knob, not the runtime as this frame shows it: the write lands on the
     // record as it is by then.
     fun commit(change: (InstanceRuntime) -> InstanceRuntime) = save { it.copy(runtime = change(it.runtime)) }
+
+    // Emptied where the launcher has arguments for every pack, the pack keeps none on purpose rather than taking those.
+    fun commitArgs(args: String) = commit { rt -> rt.copy(jvmArgs = args.ifBlank { "".takeIf { !defaults.jvmArgs.isNullOrBlank() } }) }
 
     // The window is one answer, so the first change to it takes over the rest as it is shown. With no default to
     // stand apart from, the fields speak for themselves and the record is written as it always was.
@@ -98,13 +99,20 @@ internal fun PackRuntimeSection(
         )
     }
 
-    // Auto-heap resolution mirrors the old settings tab: the adaptive profile when
-    // enabled and present, else the physical-memory heuristic.
+    // What the next launch takes, worked out as it does it: from the sessions where the
+    // adaptive heap is on and there were any, else from the machine's memory.
     var resolvedAutoMb by remember { mutableIntStateOf(AutomaticHeap.compute(SystemMemory.heapBudgetMb())) }
     LaunchedEffect(instanceDir) {
         val adaptiveOn = settingsService.getSettings().adaptiveMemoryEnabled
-        val derivedMb = if (adaptiveOn) withContext(Dispatchers.IO) { profilerStore.readProfile(instanceDir)?.derivedHeapMb } else null
-        resolvedAutoMb = derivedMb ?: AutomaticHeap.compute(SystemMemory.heapBudgetMb())
+        val baseMb = AutomaticHeap.compute(SystemMemory.heapBudgetMb())
+        val derivedMb = if (adaptiveOn) withContext(Dispatchers.IO) { profilerStore.nextProfile(instanceDir, baseMb).derivedHeapMb } else null
+        resolvedAutoMb = derivedMb ?: baseMb
+    }
+
+    // The launch's own answer: the loader decides it, then the pack's author, then the version of the game.
+    val manifest = pack.cachedManifest
+    val major by produceState<Int?>(null, runtimes, manifest) {
+        value = engine.runsOn(pack)?.let { runtimes?.javaMajor(it.minecraftVersion, it.loaderName, it.loaderVersion, it.declaredJava) }
     }
 
     var showJvmBuilder by remember(pack.id) { mutableStateOf(false) }
@@ -142,10 +150,9 @@ internal fun PackRuntimeSection(
     }
 
     NxSettingGroup(s.text("packSettingsEnvironment")) {
-        val major = requiredJavaMajor(pack, javaManager)
         NxSettingRow(
             title  = s.text("packSettingsJava"),
-            detail = if (customJava) s.text("packSettingsJavaCustom") else major?.let { s.text("packSettingsJavaManaged", it) } ?: s.text("packSettingsJavaCustom"),
+            detail = if (customJava || manifest == null || runtimes == null) s.text("packSettingsJavaCustom") else major?.let { s.text("packSettingsJavaManaged", it) },
         ) {
             if (customJava || ownJava) {
                 NxButton(
@@ -174,10 +181,7 @@ internal fun PackRuntimeSection(
             }
         }
 
-        NxSettingRow(
-            title  = s.text("packSettingsJvmArgs"),
-            detail = launched.jvmArgs?.takeIf { it.isNotBlank() } ?: s.text("packSettingsJvmArgsDefault"),
-        ) {
+        NxSettingRow(s.text("packSettingsJvmArgs")) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (runtime.jvmArgs != null && !defaults.jvmArgs.isNullOrBlank()) {
                     NxButton(
@@ -194,6 +198,15 @@ internal fun PackRuntimeSection(
                     compact = true,
                 )
             }
+        }
+        NxSettingBlock {
+            NxField(
+                value = launched.jvmArgs.orEmpty(),
+                onValueChange = { commitArgs(it) },
+                placeholder = s.text("packSettingsJvmArgsDefault"),
+                singleLine = false,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 
@@ -247,14 +260,14 @@ internal fun PackRuntimeSection(
             NxSwitch(launched.fullScreen, { on -> commitWindow { rt -> rt.copy(fullScreen = on) } })
         }
 
-        val manifest = pack.cachedManifest
-        if (EarlyLoadingScreen.appliesTo(manifest?.loaderName, manifest?.minecraftVersion)) {
+        val screen = engine.runtimes?.loadingScreen(manifest?.loaderName, manifest?.minecraftVersion.orEmpty())
+        if (screen != null) {
             val choice = runtime.earlyLoadingScreen
             // Read again whenever the choice changes: a launch in between may have rewritten it.
             var packValue by remember(instanceDir) { mutableStateOf<Boolean?>(null) }
             var read by remember(instanceDir) { mutableStateOf(false) }
-            LaunchedEffect(instanceDir, choice) {
-                packValue = withContext(Dispatchers.IO) { runCatching { EarlyLoadingScreen.readConfig(instanceDir) }.getOrNull() }
+            LaunchedEffect(instanceDir, choice, screen) {
+                packValue = withContext(Dispatchers.IO) { runCatching { EarlyLoadingScreen.readConfig(instanceDir, screen) }.getOrNull() }
                 read = true
             }
             val launcherDecides = choice == null && EarlyLoadingScreen.waylandSession
@@ -287,36 +300,15 @@ internal fun PackRuntimeSection(
 
     if (showJvmBuilder) {
         JvmArgsBuilderDialog(
-            // Seed from the instance's stored args (round-tripped back into the
-            // structured model, unknown flags kept in the Custom tab) so reopening
-            // the editor no longer discards them; falls back to the default preset
-            // only when the instance has none yet.
-            initial = launched.jvmArgs?.takeIf { it.isNotBlank() }?.let { JvmConfig.fromArgs(it) }
-                ?: JvmArgsPresets.default.config,
+            stored = launched.jvmArgs.orEmpty(),
             // The runtime the args will be handed to, so the builder does not
             // compose a flag this pack's JDK no longer recognises.
-            javaMajor = requiredJavaMajor(pack, javaManager),
+            javaMajor = major,
             onDismiss = { showJvmBuilder = false },
             onApply = { newArgs ->
-                commit { rt -> rt.copy(jvmArgs = newArgs.ifBlank { "".takeIf { !defaults.jvmArgs.isNullOrBlank() } }) }
+                commitArgs(newArgs)
                 showJvmBuilder = false
             },
         )
     }
-}
-
-/**
- * The Java the next launch would pick for this instance.
- *
- * The mirror declares the runtime in its manifest and is taken at its word. No
- * other source does: what is stored for them is the launcher's own reading of
- * the Minecraft version, taken once at install and never revisited -- so an
- * instance installed while that reading was wrong went on reporting the wrong
- * runtime long after it was corrected. Reading it again here costs nothing and
- * cannot go stale.
- */
-private fun requiredJavaMajor(pack: PackInstance, javaManager: IJavaManager): Int? {
-    val manifest = pack.cachedManifest ?: return null
-    if (pack.packRef.origin == EngineSources.Mirror) return manifest.javaMajor
-    return javaManager.detectJavaVersion(manifest.minecraftVersion)
 }

@@ -22,6 +22,8 @@ dependencies {
     runtimeOnly(libs.slf4j.simple)
 
     testImplementation(kotlin("test"))
+    // A set is made in a coroutine.
+    testImplementation(libs.kotlinx.coroutines.core)
 }
 
 kotlin {

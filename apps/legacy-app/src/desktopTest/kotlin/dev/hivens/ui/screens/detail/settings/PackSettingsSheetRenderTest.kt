@@ -1,5 +1,12 @@
 package dev.hivens.ui.screens.detail.settings
 
+import dev.hivens.packs.api.BuildReader
+import dev.hivens.packs.api.PackBuild
+import dev.hivens.packs.api.PackWorks
+import dev.hivens.packs.api.SourcePackWork
+import androidx.compose.runtime.remember
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.LocalCommandRegistry
 import dev.hivens.ui.testGraph
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.ui.host.HostGraph
@@ -7,23 +14,16 @@ import dev.hivens.ui.screens.packScreensFrom
 import dev.hivens.pack.page.settings.PackSettingsSheet
 import androidx.compose.foundation.background
 import androidx.compose.runtime.CompositionLocalProvider
-import dev.hivens.launch.InstanceWorkRegistry
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
-import dev.hivens.core.api.dto.smrt.SmrtBuildDiff
-import dev.hivens.core.api.dto.smrt.SmrtPackManifest
-import dev.hivens.core.api.dto.smrt.SmrtPackSummary
-import dev.hivens.core.api.interfaces.IMirrorPackClient
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackReference
-import dev.hivens.core.update.PackUpdater
-import dev.hivens.launcher.PackOperationService
-import dev.hivens.launcher.instance.InstanceSizeService
+import dev.hivens.packs.api.PackUpdater
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.themes.Themes
 import dev.hivens.ui.components.loadedSources
@@ -33,7 +33,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.EncodedImageFormat
@@ -48,7 +47,7 @@ import org.junit.jupiter.api.Tag
 
 /**
  * Off-screen render smoke of the pack-settings sheet at FHD and 2K.
- * ImageComposeScene rasterises the composition with no display -- fully isolated
+ * TestScene rasterises the composition with no display -- fully isolated
  * from any live session -- so it both guards the sheet from a compose-time crash
  * and dumps a PNG under build/ for a manual look. Only the default (General)
  * section composes here; the header's mirror reads run against an always-failing
@@ -61,7 +60,7 @@ class PackSettingsSheetRenderTest {
 
     @AfterTest fun tearDown() { services?.close() }
 
-    private class FakeRepo : IPackRepository {
+    private class FakeRepo : PackRepository {
         private val flow = MutableStateFlow<List<PackInstance>>(emptyList())
         override fun observe(): StateFlow<List<PackInstance>> = flow
         override suspend fun list(): List<PackInstance> = emptyList()
@@ -70,16 +69,14 @@ class PackSettingsSheetRenderTest {
         override suspend fun delete(id: String) {}
     }
 
-    private object OfflineMirror : IMirrorPackClient {
-        override suspend fun fetchManifest(packId: String): SmrtPackManifest = throw IOException("offline")
-        override suspend fun fetchManifestVersion(packId: String, version: String): SmrtPackManifest = throw IOException("offline")
-        override suspend fun fetchSummary(packId: String): SmrtPackSummary = throw IOException("offline")
-        override suspend fun fetchDiff(packId: String, from: String, to: String): SmrtBuildDiff = throw IOException("offline")
+    /** A source that says what its builds contain, and cannot be reached. */
+    private object OfflineSource : SourcePackWork {
+        override val contents: BuildReader = BuildReader { _, _ -> throw IOException("offline") }
     }
 
     /**
-     * The rail asks the updater whether this instance has other builds to manage;
-     * nothing past that question composes here, so the rest of the contract is
+     * The rail asks the updater whether this instance has other builds to manage, and
+     * the header which of them it is on. Nothing past that composes here, so the rest of the contract is
      * left unreachable rather than faked into something the test would imply.
      */
     private object VersionedSource : PackUpdater {
@@ -91,7 +88,7 @@ class PackSettingsSheetRenderTest {
             targetVersion: String?,
             progress: ((Int, Int, String) -> Unit)?,
         ) = unreachable()
-        override suspend fun availableBuilds(instance: PackInstance) = unreachable()
+        override suspend fun availableBuilds(instance: PackInstance) = listOf(PackBuild("6", "beta"), PackBuild("5", "release"))
         override fun availableBuildsStream(instance: PackInstance) = unreachable()
         override fun listSnapshots(instance: PackInstance) = unreachable()
         override suspend fun rollback(instance: PackInstance, snapshotId: String) = unreachable()
@@ -110,23 +107,21 @@ class PackSettingsSheetRenderTest {
     private fun render(width: Int, height: Int, name: String) {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val app = testGraph { graph ->
-            single<IPackRepository> { FakeRepo() }
-            single<IMirrorPackClient> { OfflineMirror }
-            single { InstanceSizeService(dataDir = Path.of("/tmp/render"), scope = scope) }
+            single<PackRepository> { FakeRepo() }
+            single<PackWorks> { PackWorks { OfflineSource } }
             // The sheet persists an edit on the app scope, so the graph has
             // to hold one -- a write must outlive the sheet that made it.
             single<CoroutineScope> { scope }
-            single { PackOperationService(scope = scope, sizes = get(), work = InstanceWorkRegistry()) }
             single<PackUpdater> { VersionedSource }
 
         }
         services = app
         val out = Path.of("build/render", name)
         Files.createDirectories(out.parent)
-        val scene = ImageComposeScene(width, height, density = Density(1f)) {
+        val scene = TestScene(width, height, density = Density(1f)) {
             HostGraph(app) {
                 // The sheet names the pack's source among the ones brought in, as a host lists them.
-                CompositionLocalProvider(LocalSourceRegistry provides packScreensFrom(app, loadedSources())) {
+                CompositionLocalProvider(LocalSourceRegistry provides packScreensFrom(app, loadedSources()), LocalCommandRegistry provides remember { CommandRegistry() }) {
                     NxThemed(Themes.default, dark = true) {
                         // A vivid backdrop so any bleed-through of the sheet shows up as a
                         // pink tint, which proves the sheet is opaque and the page beside it is not.

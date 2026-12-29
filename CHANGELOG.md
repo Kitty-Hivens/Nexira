@@ -23,6 +23,914 @@ Author each bullet as one physical line, no manual line wrapping. A `.md`
 renders the same either way, and these notes feed the GitHub release body
 verbatim, where a hand-wrapped line would render as a <br> staircase.
 
+## [2.6.0] - 2026-12-29
+
+### The game starts with the JVM options Mojang picked for it
+
+- A pack with no JVM arguments, neither its own nor the launcher's default, starts with those of `arguments.default-user-jvm` in the version file, which Mojang ships from 26.1 on: `UseCompactObjectHeaders`, `UseStringDeduplication`, `AlwaysPreTouch`, and ZGC, or a tuned G1 on Windows before 10 1803. The block was not read, so such a pack ran on whatever the JVM picks by itself. The console names the options.
+- The heap stays the launcher's. The options are left out on a Java the person chose, on another major than they were picked for, and on a phone.
+- `HostInfo.osVersion` has the build of Windows, read with `RtlGetVersion`. The JVM says `10.0` for every Windows since 2015, 11 included, and the two sets of the file differ by the build: both at once are two collectors, and the JVM does not start. Reports name the build as well.
+
+### Who signs a person in is brought by a module
+
+- `AccountProviderContribution` in `account-provider-api` (`nexira.accounts.provider` 1.0, one file) is how a module brings a service with accounts: its id, its place among the others, and what signs in, tells the look and dresses. The accounts module takes every one, compiled in or a jar, while the launcher runs as well. The engine made the two providers itself and handed the registry down, so a third needed changes across the engine, the APIs and the screens, and a build without the two did not compile.
+- SmartyCraft and Microsoft are modules (`nexira.smartycraft`, `nexira.microsoft`) that each assembly names on its runtime class path. Each reads its own file, `server-config.json` and `msa-config.json`, and `client-launcher` knows neither. `AppearancesByProvider` and `SkinUploaders` are gone.
+- A provider is handed the stored sessions of its own accounts and nothing else of the store.
+- `AuthProvider.licensed` says that an account is a licence of the game, and `GameSessions.open` with no provider asks for one. The packs API named Microsoft for it.
+- `SessionAnswer.Ready` carries the terms of the provider that signed in, and `SessionAnswer.NoAccount` names the provider. The launch looked the terms up in the registry itself. A game played offline is started with none.
+- An account whose provider the build does not have stays stored and fronts nothing.
+- `accounts-api` signs in by the way and not by the service: `SignInPassword` and `SignInDeviceCode` take the provider's key, in place of `SignInSmartyCraft` and `SignInMicrosoft`. The constants of the two are gone.
+- `accounts-nx`, the profile page and Mottie draw a form for each provider of the build by its kind. The profile page had a section for each of the two, and a third could not be reached.
+- `wardrobe-api` 3.0: `PlayerRef` always names a provider and is kept by its uuid, or by its name where it has none, whichever service it is. SmartyCraft was the default and was keyed by name. Its cached skins are fetched once more.
+- `smartycraft-api` 1.1 has `PROVIDER`, the key of its accounts.
+- A mirror pack may name any provider in `auth`. A kind the launcher did not know was read as a pack that names nobody.
+- `account-sessions-api` (`nexira.accounts.sessions` 1.0) is who a game is played as: `GameSessions` and `LaunchSessions`. The packs read it and no longer compile against the accounts module. The answer for nobody signed in carries what the provider calls itself and whether its accounts are a licence, and the launch says it without knowing whose name it is.
+- `client-auth` is gone. The store of the accounts, the credentials and the registry of the providers are the accounts module's, which claims `credentials.json` itself and is handed the vault. The providers are `accounts-smartycraft` and `accounts-microsoft`.
+- The Java agent a SmartyCraft server is joined through comes with its provider's module, on the desktop and on Android. It was among the resources of the old launcher, so an application that took the provider without that launcher started its games without the agent.
+- `artifacts/authlib-agent` knows no service. The addresses of the join, the check and the profile, where skins come from, and whether unsigned skins and a join answered with a body are taken are its options, and without any it changes nothing. SmartyCraft's stood in its code, so another service that stands in for Mojang's sessions needed an agent of its own. `artifacts/authlib-redirect` makes one of typed values with the jar inside, for any provider that depends on it.
+- Where an agent the provider needs in the game could not be unpacked, the console says in the person's language that the server will not let them in. It was an English sentence.
+- A sign-in's refusal is an `AuthStatus` that names no service, and may carry the page the person puts it right on. An account with no Xbox profile is told of that way.
+- `ModuleKeys.service` takes an `Offer`: who reads the service besides the module that declared it. What the accounts module keeps a token, a password or a provider in is its own, and the two services a launch reads stand under `nexira.host.auth`. A jar that named `nexira.accounts` was handed all of them.
+- The accounts module posts what went wrong with a sign-in or a sign-out itself, in its own words. `AccountsHost`, which each application answered, is gone.
+- Where no keyring of the system is in use, each sign-in form says before the sign-in that what is kept goes to a file of the launcher's. `AccountKeys.KeptInFile` answers it.
+- `AccountProviderContribution.rank` is the order the providers are offered in and nothing else. Whose account fronts the launcher where the person named nobody goes by `licensed` first.
+- An account whose provider the build does not have can be removed, and its row says why it cannot be played as. Removing an account that is not the one playing leaves whoever is signed in alone.
+- The sign-in form names the provider it signs in to. It was headed "Nexira".
+- The sign-out on the rail keeps its place while nobody is signed in, so the entries beside it do not move.
+- The SmartyCraft section of the settings is gone, with both its switches. **The network agent goes into every game that joins a SmartyCraft server, so it is on again for whoever had switched it off**: without it the server refuses the join. Keeping one session is what the launcher does by itself now, see below. `useNetworkAgent` and `experimentalReuseSession` leave `settings.json` with its next save, and 2.5.2 over the same folder reads both at their defaults.
+- `settings-page-api` 2.1: `SettingsSectionContribution`, a section another module brings to the launcher's settings, declared as `ModuleSetting`s and kept by the module. `nx-ui` 2.3: `NxModuleSetting` draws one, for the settings page and for the effects of `decor` alike.
+- `artifacts/declared-modules` makes the modules of a build from the class path. Mottie had a copy of the old launcher's.
+- Mottie removes an account whose provider it does not have, and says why it cannot be played as.
+- Mottie reads the former `settings.json` as the old launcher does, so a choice made before its module kept it holds there too. `LegacySettingsThroughService` moved to `client-launcher` for both.
+- [Writing an API](docs/src/content/docs/dev/apis.md) says what an API, a provider and any other module are, and what goes into the first.
+
+### A session is asked about before it is replaced
+
+- A launch and the start of the launcher go on with the session a SmartyCraft account has where it still stands, and sign in only where it does not. Each sign-in ended the session before it and asked a two-factor account for a code, so every launch cost one.
+- `AuthProvider.check` answers whether a stored session stands, is over or cannot be told, which is the default and leaves everything as it was. SmartyCraft's is asked of the bridge, `/v1/session/check`, which makes no new session and changes nothing.
+- While a game is running or starting nobody is asked and no session is replaced. A launcher opened beside a game it had left running signed its account in and ended the session of that game. `CurrentLaunch` in `launch-api` tells a module's service where the launch stands, and `LeftGame` does for an application that starts no game, as Mottie.
+- An account whose password is not kept is played as for as long as its session stands.
+- The balance and the clan come with a sign-in, so those of the last one are kept over a restart, in `modules/nexira.smartycraft/standings.json`. They are as old as that sign-in.
+
+### Minecraft 26.3 has a window on a phone
+
+- The natives for LWJGL 3.4.3 on Android are pinned to the release `lwjgl-3.4.3-r2`, which has SDL 3.4.14 with a video driver over the host core, Shaderc and SPIRV-Cross. From 26.3 on the game opens its window, its input and its GL context through SDL and puts every shader through the other two, and a phone had none of them, so it was refused before the start. Gamepads are not wired to SDL yet, and a link pressed in the game does not open.
+- `AndroidNativesCatalog.assetUrl` takes a release and not a version, since the natives of one LWJGL version may be released again, and `scripts/pin-android-natives.py` writes where the pins are.
+
+### An update starts on Windows
+
+- The class path of a set is one jar, `lib/classpath.jar`, whose manifest names the others in their order (`ReleaseSetTask`, `ClassPathJar`). The installed launcher puts every line of the set's `classpath` on a command line by its full path, some 330 of them since 2.5.0, which came to more than the 32767 characters Windows takes for a user name of three letters or more. The set did not start, was given up, and the installed version ran again. The change is in the set, so launchers already installed start it.
+- A set starts on Windows without recording a class archive (`setJvmArgs`). While it records, the JVM compares the jar of every class with each of the 330 on the class path, and on Windows that opens both files. The first start of a set took 200 seconds on a virtual machine and takes under 50 now, where the installed launcher gives a set up after 90. This is in the set as well, so 2.5.2 starts it.
+- A launcher that hands over to a set waits 180 seconds for its first frame and not 90 (`SetHandOff`).
+- A set whose start is slow and still moving answers the installed launcher before its wait ends (`SetHandOff.answerWhileMoving`). 2.5.2 waits 90 seconds and never tries a set again it gave up, so one cold start of Windows, with the antivirus reading every jar, put a computer back to 2.5.2 for good. From the 75th second of the process on the set says it is up where the JVM loaded a class within the last 20 seconds. A start that stands still is given up as before.
+- The task bar of Windows shows the launcher's icon after an update too. A set runs in `java.exe`, and the window appeared a moment before it was given its icon (`SdlWindows.open`).
+- The title bar has the launcher's feather at its left edge, in the lead colour, where a crescent moon stood in for a mark. `AppInformation.mark` is its path, and the about page and the page of licences draw it from there (`rememberMarkPainter`). An application with no mark keeps the moon.
+- The tray and the site's tab have the launcher's feather, light with a dark line, so it is seen on a dark bar and on a light one (`tray-icon.png`). It was a dark creeper, hardly seen on the bar of Windows.
+
+### The profile, the size of the interface and the settings
+
+- The profile page offers the accounts of a provider that has more than one, and the one pressed is the one that plays. "Show as" is gone from it, and `accounts.face` and `accounts.face.set` from the accounts API: the launcher shows the account last chosen to play.
+- The interface has a size of its own, from 80 to 150 percent, under Appearance (`LookChoice.scale`, `look-manager-api` 2.1). Dialogs, menus and the boot window follow it. A phone has the setting in its system and gets no row.
+- The entry in the application menu has a section of its own under the system settings, and it says whether it is there (`HostActions.menuEntryInstalled`). It stood under Updates and offered itself again at every opening.
+- The longest descriptions in the settings are a line or two and name what is chosen by them.
+- The picture of a file in a pack comes from the source of its project (`ProjectIcons` of `catalogue-api`). Modrinth was asked for all of them by name.
+
+### Packs, launches and what a pack keeps
+
+- The first update from an older launcher keeps the resource packs selected in the game. The line in `options.txt` was taken for the old build's own and went with it.
+- A game the launcher was closed beside is found by the next one, by its process in `running-game.json`, with its stop and its hours. It was forgotten, and a second one could be started into the same folder.
+- Time played under an hour is shown, and the minutes over one. A pack played for forty minutes read as never played.
+- The automatic heap starts at 6 GB at the most and grows to 8, and the settings of a pack show what its next launch takes. The number shown was not the one used.
+- The JVM arguments of a pack can be typed. What is typed outlives a preset and wins over it, the builder adds nothing nobody chose and shows what it changes, the stock collector is one flag, and Aikar's flags are marked as tuned for servers.
+- The list of a pack's builds has the build a check has just found. The settings named one the list did not have.
+- The folder of a new pack keeps the letters of its name, Russian and Japanese among them, and two local packs are never referred to by one id.
+- Minecraft 1.6 to 1.7.2 has its sounds and languages: the older layout of the assets is laid out for it.
+- A resource or shader pack from the catalogue is listed and searched by the name of its project. It stood under its file name.
+- A pack installed from Modrinth has the name of its project. It took the one in its archive, which for many is that of the build: "Simply Optimized Reloaded" stood in the library as "26.3-NeoForge".
+- A pack, or a retired SmartyCraft client, that holds a read-only file is deleted whole on Windows.
+- An update of a mirror pack no longer guesses that a file it knows nothing of is on.
+- A pack that names a sign-in and brings no mods gets its session. Its empty list of mods read as a pack nothing is known of, so the game started signed out and no repair could help. Whatever a loader would read from `mods/` of such a pack is not of the pack, as with any other.
+- **A game is played offline only by an account that was signed in to before, with the provider the pack needs** (`GameSessions.known`). In offline mode a server's pack started for whoever was signed in anywhere, and a pack whose sign-in the build does not have started offline under the name the launcher showed. The second is refused now and names what is missing (`LaunchError.NoSuchProvider`).
+- "Play offline" stands on the notice of a launch whose account wants its sign-in again. It asked for a provider that signs in by a name, which no build has. Playing under a name alone is gone from `LaunchSessions` and from the launch button.
+- The notice that a pack could not be checked, or that a session was not renewed, is taken back by the next launch of that pack. It stood beside a game that had neither fault.
+- A mod is no longer told to lack a library it brings itself. Of a jar nested in it `ArchiveReader` took the id from the first manifest alone, and one built for several loaders has another id in each, so TouchController on Fabric read as missing `touchcontroller-common`.
+- Updating the content of a pack names every file with its versions before it starts.
+- A pack on a release is offered releases, one on a beta betas and releases, and one on an alpha anything, by the rule its mods are updated by. The newest build was taken whatever its channel, so an alpha landed over a release. A less stable build is looked at only where the pack has none more stable, one picked by hand may be any, and the build marked as the latest is the one an update goes to.
+- A pack that publishes one number for several loaders is offered the build for the loader it runs (`followedBy`). The one published last was offered, so a Fabric pack could be moved to the Forge build of the same number.
+- A pack from before the launcher recorded its files takes away the mods of the build it was on. Of several builds with one number, one for each loader, it could take another one's list, and the mods of Forge stayed beside those of Fabric. Where the build cannot be told the update is refused and nothing is touched.
+- The build of the installed version for another loader or Minecraft can be switched to. It was refused as installed already.
+- A build with the number of the installed one is called neither newer nor older, and which way another build lies is told from the installed one. It could be told from its namesake.
+- Builds are ordered by the moment they were published, for packs and for mods. By the text of the date, one from half a second later was the older.
+- A build published for several loaders or versions of Minecraft is read as made for the ones the pack has where it lists them. The first of the list was taken, so an ordinary update asked for care as a change of the loader and was not installed by itself. A Modrinth pack without a loader read as one that brings a loader.
+- An update to another loader is refused where nothing says which mods the pack had installed. Every one of them stayed beside the new ones.
+- Before a pack goes over to another loader the versions page names the mods the player added, which stay in it and may not work there.
+- A tag of the launcher with a very long number no longer ends the check for updates, and `2.5.1+x` is newer than 2.5.0. What follows the plus was read into the version.
+
+### What a press, a page and a window do
+
+- A press on the rail is answered at once and its page is made after. Rows of a list do not carry their closed menus, the Content tab is not composed anew at each step of a scroll, and the editor opens without making every tile of its palette.
+- A page that is left keeps its size until it is gone (`PagesHostWidget`). What stands beside the pages is arranged for the next one with the press, and the page on its way out was laid out anew for the room left: from the home to the catalogue about twice as long as making the catalogue.
+- What moves is drawn as often as the screen shows it (`SdlPlatform`). Each frame came up to a millisecond late and put off the next, 58 a second on a screen of 60 Hz.
+- The content of a pack comes to rest on a row after a scroll, the next one the way it went (`settleOnRows`). Settling took itself for a scroll by hand, broke off and began again, so the top row stayed cut and the launcher drew seven frames a second for as long as the list stood there.
+- The 3D figure of a skin is not copied where the graphics card draws it. With a skin in high definition the window stood still while the wardrobe or the profile opened, and the copy stayed in memory.
+- The game versions of the search filter are made as they come into view. With "All versions" on some nine hundred rows were made in the moment of the press.
+- A search in the packs of a source that finds nothing says so. It said that the source lists no pack at all.
+- Link references in a description work between line ends of Windows, and behind a definition whose address is a page long. The page of LambDynamicLights showed every one of its links as text.
+- Covers of the catalogue leave memory once it is left.
+- A dialog draws an answer that comes in the frame it opens in. The layer kept the first one, so an install could stand at "reading" for good (`LayerHost` composes a layer as the frame is measured).
+- The warning about a switch to another build and the chips of the search filter move in and out. They appeared at once.
+- A click that moves by a pixel closes an open picture.
+- The activity pill names the largest work and not the one that began last.
+- The right panel of a phone goes all the way in or out after a drag.
+- A notice on a phone stands clear of the system's bars. The first line of it lay under the clock.
+- The files and the log of a pack have the room of its banner. The header folded only under a list that scrolls, so on a large screen these two kept less than half of the page. A sign at the end of the sections folds and opens it in any of them, and each keeps what was asked of it.
+- A pack that holds nothing yet says so. It answered as a search that found nothing.
+- Detaching a pack says what becomes of the sign-in. Every pack was told that it loses the one to its server, though only a pack bound to a server has one to lose, and that such a copy then needs a licence was not told at all.
+- The wardrobe does not offer to put on the skin or the cape that is worn already. Its button says so and takes no press.
+- The id of a pack stands under its name in the settings of the pack, where on a phone it pushed the name out of the row.
+- A video wallpaper made smaller for the screen keeps its sound (`fittedVideo`). The copy was mute, with the switch of its sound still offered. Copies from before are made again.
+- The times in the console are shown when they are switched on. The switch did the opposite, and so could a filter of the levels or a search: the lines are built behind the drawing, and `LogCanvas` had dropped its layouts before they came (`LineModels.key`).
+- The console shows no times of its own to begin with, since the game prints them. A choice made before stays, and a saved log has them always.
+- "Reduce motion" is gone from the settings. It had changed nothing one could see.
+- The category of modded resource packs has its icon. Modrinth sends its markup with a stray backslash inside, which is taken out.
+- A skin that is too large is refused with the size it may have.
+- The settings of pack updates, of the console and of the diagnostics say what they do now.
+- The line of an empty folder in Files takes no press.
+- The eras of old game versions are named in the language of the interface.
+- On a slim cover of the home the name of a pack stands under its icon. Beside it a word as long as "SkyBlock" broke in two.
+
+### The start, the update and the system around the launcher
+
+- Home stands once in a rail that was arranged in 2.5.2, and the screen effects of 2.5.2 stay on after the update.
+- The start does not ask again whether the graphics card can be drawn on until its driver changes. A yes is kept in the cache folder with the driver it was given on, and a no is asked again.
+- A launcher left open over two of its own updates keeps the files it runs from (`SetStore.prune` is told the running version). The second update deleted them.
+- Where GitHub's name resolves and nothing of it can be reached, the update asks again ever later. It asked with no pause, for as long as the launcher ran.
+- A download is not taken up from a journal whose file is gone. One without a digest, a Java or a loader's installer, failed for good or was put together with holes.
+- A newer version with no build for this computer is told of on the about page (`UpdatePhase.NotBuiltHere`, `update-api` 4.0). The launcher read as up to date.
+- The wardrobe does not decode and hash every stored skin again at each start.
+- The interface's sounds and those of the notices are heard on a phone: `audio-android` answers `audio-api` over `AudioTrack`, and the ringer on silent keeps them silent.
+- On Linux the process is listed as the application and not as java.
+- LWJGL reaches memory through `jdk.internal.misc`, which the launcher's JVM opens to it, where its jar stands by itself: in a set the update brought and in a run from the sources. It took `sun.misc.Unsafe`, which the JDK warned of at every start and is taking out. The one merged jar of the AppImage and of the installers still takes it, since its manifest has no `Multi-Release: true`.
+- `NEXIRA_LOG_LEVEL` opens the debug lines of the launcher's own code. `logback.xml` named the logger `hivens`, and the packages are `dev.hivens`.
+- A linked badge that cannot be drawn on a phone shows the site it leads to.
+- Mottie starts the windowing system on its first thread.
+- 453 keys nothing read are gone from the launcher's own table of strings.
+- `nx` has one way of moving, and `customization.json` is no longer handed to the modules.
+
+### A project belongs to its source
+
+- `ProjectRef(source, id)` names a project wherever one is named: `ProjectTarget.Catalogue`, `InstallSubject`, `WarmProject`, `VersionDependency`. An id alone was looked up at Modrinth, whichever source had listed it.
+- `ProjectSearchContribution` is `ProjectSourceContribution` and `ProjectSearcher` is `ProjectListing`. It answers a search, a project's page (`projectStream`, the facts first and the people and declarations behind them) and its builds, `ProjectBuilds`: the list, one build, whose a file is by its sha1 and what is newer.
+- `ProjectBuild` carries its project, what it is in a pack (`BuildContent`) and its dependencies, `BuildFile` its address and sha1. `ContentInstaller`, `InstallTargets`, `InstalledIndex`, `InstanceContentUpdater` and `ModInstaller` work on that and are handed the source with each call, so a project of any source with builds is installed and updated. The loader tables that tell a resource pack from a mod are Modrinth's and moved to `source-modrinth`.
+- `ProjectDetails` holds the whole of a page, its address, licence, dates, links and people among it. `MirrorProject`, `ProjectSource` and `ProjectPageView.mirror` are gone: the mirror's registry of mods is a project source that is not searched (`MirrorProjectSource`), and its releases open on a page of their own like any other build.
+- A file is shown by a source that knows it even while another one is not answering. The page used to fail as soon as Modrinth did.
+- A project source is refused by the rules a pack source is: an id the launcher keeps, one a module compiled in declares, or one another module brought first.
+- A dependency on a build's page opens its project directly. It went through a Modrinth address made for the purpose.
+- `ModrinthClient.searchProjects` and `newestMatchingVersion` are gone, called by nobody and replaced by `chooseBuild`.
+
+### A bound join on Minecraft 1.21.11 and later
+
+- `SmartyCraftGameTerms` sets `minecraft.api.profiles.host` beside the session and services hosts. authlib has read three since 7.0.61 and ignores them all where one is missing, so a bound game of 1.21.11 to 26.2 took its join and its token to Mojang and the server refused it.
+- It sets `minecraft.api.discovery.host` as well. authlib 10 (26.3) reads no host at all but one document that names every endpoint, which the bridge answers at `/minecraft/client` from v0.1.11. Without it the join of 26.3 fails.
+- `AuthlibRedirectAgent` mends the join and the skins in `MinecraftServicesSessionService`, the name the session service has had since authlib 10.
+- The agent allows skins from the host they are on. It allowed them from the host that answers the session, which are two since the session goes through the bridge, so every SmartyCraft skin the game loaded by itself was refused. The one exact host authlib 7.0.63 to 9 compares with is moved too.
+- A pack is bound to SmartyCraft by the provider its manifest names, and by that alone. A block without a `server_id` did not decode, the pack was read as one that wants a licence, and the redirect was held to a named server as well.
+- No server is named in signing in: `AuthProvider.login`, `completeTwoFactor`, `GameSessions.open`, `SignInNeed` and `SessionData` carry none, and `defaultServerId` is gone. A session of SmartyCraft opens every server of theirs, and the field its protocol wants is filled in by the bridge.
+
+### The name a game is told
+
+- `minecraft.launcher.brand` and `${launcher_name}` are the launcher's own name, or the one the provider of the session names. Every game was told `smartycraft` (`AppInformation.upstream`), a pack played on a licence among them, and it stands in crash reports. A pack that joins SmartyCraft is told it as before.
+
+### What a game is started with is its provider's
+
+- `AuthProvider.gameTerms` answers with the JVM options, the agents and the launcher's name a session of the provider needs, `GameTerms`, and the launch applies them. The redirect of authlib, its agent, the brand and the warning about them stood in `GameCommandBuilder`, `LauncherService` and `AgentExtractor` under SmartyCraft's name, so no second service could be brought in without a change to the launch. They are `client-auth-smartycraft`'s.
+- `redirectAuthHost`, `useNetworkAgent` and `AuthlibRedirect` are gone from the launch, and `SignInNeed.SMARTYCRAFT` from the packs API. `AppInformation.upstream` had no other reader and is gone, `app-information-api` 3.0.
+
+### A library a mod of the pack unpacks
+
+- A library a mod of the pack carries in `META-INF/libraries/`, where Forge 1.12.2 takes one from as well as from the root, is kept, matched by its bytes as before. Structurize carries mXparser there: each launch of RPG removed it from `mods/1.12.2/`, the loader wrote it again, and the game was ended as tampered.
+- How a loader unpacks such libraries is stated by the loader (`LoaderMods.unpacks`), Forge's up to 1.12.2, Cleanroom's and lwjgl3ify's alike, and `ModRoster` is handed it (`CarriedLibraries`). It lets in only the copies the pack's own jars hold.
+
+### Faults of the interface that were open
+
+- With nobody signed in, Play names the service a pack is played with and opens the sign-in with that one, and so does the notice of a press on a server or a world (`AccountKeys.ShowSignIn`, `toPlayWith`, `PackView.playedBy`). They said to sign in, and the card opened on the first service or on the one picked last, so a player could sign in with Microsoft for a SmartyCraft pack.
+- A hold on a row of the Content tab selects that row, in either half of it (`rowReached`). In the upper half it took the row above, or both, and under the last row it took the last one.
+- A mod for a pack whose game runs is offered as "After the game", and the project's page and the install dialog say so before the press (`rememberGameHolds`). The refusal came only after it. Resource packs and shaders are offered as before.
+- The install button of a pack's page in the catalogue keeps its width while it installs. `NxButton` takes what its label turns into (`turnsInto`).
+- A pack with no picture has the same two colours in the catalogue, on the home, in the library and on its own page (`CoverGround`, `coverSeed`). They go by its source and its id there, so they stay as it is installed. Its page and the catalogue drew a field of pixel blocks.
+- A newer build seen on the pack's own page is not announced, and a notice sent before is taken off the board (`BuildsOnScreen`). Only the page with the builds counted.
+- "Find projects" opens the catalogue on the kind the Content tab shows, where the pack takes it. `CatalogueKeys.Aim` takes a `BrowseAim`.
+- The last row of a list can be scrolled out from under the activity pill (`FloatingRoom` of `nx-ui`): a pack's content, files, builds and worlds, the library, the catalogue, a project's builds and changelog, the wardrobe and the settings. So can the end of a description, a gallery, a build's page, the profile and the about page.
+- A pack's own resource packs and shaders are listed with the name, text and icon its build gives them, not by their file names.
+- In a question about something that cannot be undone, the action is a filled button and the way out plain text. Both were plain text in two hues, in Mottie's question before a look is deleted as well. `ConfirmDialog` takes no colour.
+- A video in a pack's gallery is in its cell again after another page or tab, as it was left, and one press plays it. It went back to its button, and the first press brought it back paused. The player placed on a page does the same.
+- A video opened over the window by its link plays from where it was left, though it was paused there (`MediaKeys.ShowVideo`). A video pressed twice while it opens plays.
+- The tabs of a pack in the catalogue keep how far they were scrolled.
+- The page of the wallpaper says why a wallpaper is not shown: the file cannot be read, nothing reads it, or it failed. `background-api` 3.1 has `BackgroundKeys.Trouble` and `WallpaperScene.failed`.
+- Pressing Play does not hold the interface while the sound server answers, for music and for videos. `SkinemaPlayback` opens its player on another thread, does to it what was asked meanwhile, and closes one that comes too late.
+- A Java 8 that has Shenandoah keeps `-XX:+UseShenandoahGC`. The Java is started once with it and `-version` where the arguments name it. It was taken out for every Java before 11.
+- The activity pill names the work begun after a failure (`worthNaming`). It named the failure for as long as that was listed, so a second import after one that failed went on as a "+1".
+- German calls a pack `Pack` on every page and has its umlauts in the notices about files of a pack. It was a Paket, an Instanz and a Modpack by turns, and the catalogue was Browse on the home. Russian calls a layout «раскладка» in the whole editor.
+- The page of a project or a pack opened from a card has the card's name, line and icon on its first frame (`ListedAs`). It stood under its id with initials for a picture until its source answered.
+- A press on the title bar closes an open menu. The system moves the window by the bar and tells the content nothing, so while a menu is open the bar gives the press to the content. Under a dialog the window is still moved by it.
+- The install on a card keeps one width through what it says. Its left edge jumped twice within a second.
+- A newer build of a pack is not announced while the page with its builds is open, and one announced before is taken off the board there (`PackKeys.LookAtBuilds`).
+- The needs a jar states for Forge are not asked of a NeoForge pack from 1.20.5 on, which reads no `mods.toml`. Whose manifests a loader reads and which ids it answers itself is stated by the loader (`LoaderContribution.mods`) and handed to `dependencyIssues`. `pack-scan` had both in tables of loader names, so the needs of a mod under any other loader were not checked at all.
+
+### A loader is named by itself
+
+- The book of packs writes NeoForge, LiteLoader and Legacy Fabric as they write themselves.
+- Which loader opens a window while mods load, on which versions, and which key of which file turns it off is the loader's answer (`ScreenSwitch`), in the settings of a pack, on a launch and on a phone. The launch knew `fml.toml` and the property of older Forge, and the phone the splash of Forge by two names of a main class. A file changed for a launch is recorded in `.nexira-loading-screen`, and a record of an earlier launcher is still put back.
+- The launch asks the loader which jars it boots through and which of its properties load code (`LoaderResolver.start`), where the command line looked for launchwrapper, foundation and `fml.coreMods.load` by name. The property for a client jar of any signature is passed by the loaders whose FML reads it, those for Minecraft up to 1.12.2, and no longer to every game.
+- A game refused for want of natives for the processor names the loaders that move that version of it onto LWJGL 3 (`LoaderContribution.movesToLwjgl3`, `LaunchError.NoNatives.loaders`), by their own names, and says so where there are none. The notice and the console offered Cleanroom and lwjgl3ify for every version, the ones neither runs among them.
+- A pack in a `.mrpack` or a CurseForge archive runs on whichever loader goes by the name it gives (`LoaderContribution.alsoCalled`). One for a loader that is not in the build is refused by that name, where it was installed as vanilla with every mod ignored.
+- A loader is shown by the name its module gives (`LaunchKeys.Loaders`), and one that is not in the build by its id. Four tables of names stood in the pages, the notices and Mottie, the book and the launch capitalised the id, and a loader brought by a jar was written wrong by all of them.
+
+### The mirror counts downloads of its builds
+
+- An install and an update of a mirror pack read the build's manifest with `smrt-download-reason: install` or `update` on the request (`SmrtPackClient.manifestToDownload`), by which the mirror counts how often a build is taken. It is the read they made anyway, once for each, with nothing on it of the launcher or the person. Every other read, a preview, a repair, a reattach and a look inside a build among them, goes without it.
+- That one read passes by the manifest cache and falls back on it where the mirror does not answer. An update to the latest build takes the one the check before it read (`latestToDownload`): what the check graded is that build, and one published since is another. Where the latest had to be asked for anew the update is not counted.
+
+### A press beside the right panel
+
+- Where the right panel lies over the content, a press beside it closes it and goes no further. It opened what was under the finger and left the panel standing over the page. A press on an empty place of the panel itself no longer reaches the content behind it either.
+
+### The log of a pack on a phone
+
+- The header of a pack's page folds into its strip while the log is shown in a narrow window. The log takes its scrolling itself, so nothing folded the header, and four to six lines were left of it.
+- The controls of the log wrap onto a second line. They scrolled sideways, and its settings stood past the edge with nothing to tell of it.
+
+### A video under a finger, and what the cache of videos keeps
+
+- The pictures over the timeline of a video come at once. The first waited for the graphics card to be opened for it, a second and more (`SkinemaStills`), and a pointer that did not rest saw none. A video on a page has them too, where it is large enough.
+- The pause of a video stands in the middle between its two neighbours, and its plate keeps clear of the timeline.
+- "Repeat" and the statistics in the menu of a video leave it open, so their marks are seen to turn.
+- A press on a video makes no sound of the interface.
+- A video in a description plays where it stands, an embedded frame and a still of YouTube's linked to its page alike. A press took it over the whole window, with nothing to see until it was there. `markup-compose` draws the video widget for it.
+- A finger pauses a video on a page: the sign in its middle is there with the controls while it plays. Nothing among them paused it.
+- `FullScreen.entered` is whether the player brought the window to the full screen. Where the window was there before, Escape took the launcher out of it and the closing sign was missing. Now both close the video and the window stays.
+- A video that is turned back to plays, unless the person paused it. One that had ended on its page is shown on the full screen, where it led on to the next at once.
+- The time of a video keeps clear of the name and the volume, and stands over the timeline where the row has no room for it.
+- `video-cache` holds to its 600 MB with what stopped and failed fetches left, which nothing counted or deleted. The file watched or written longest ago goes first, and a video that is shown stays (`VideoFetchKeys.Hold` and `Release`).
+- A video whose file is gone is fetched again when it is asked for, the moment it came included (`VideoFetches.fetch`). Its fetch was still ending then and took the question for one it answers already, so nothing came.
+- The qualities of a page are asked again once ffmpeg is there (`VideoFetcher.dependsOn`). They were kept as they were without it.
+- `extract-audio` and `write-thumbnail` in a person's own yt-dlp configuration put nothing in the place of a video. Cookies and a proxy named there still work.
+- A finger resting on a measure of a player, the closing strip of the right panel or a skin figure does not open the layout's menu.
+- Switching the hardware decoding of a linked wallpaper does not pause the music (`WallpaperLink`).
+
+### Who a game is played as, and for how long the session is good
+
+- A launch renews a session of a `RefreshableAuthProvider` whose token would not last four hours more (`SessionRenewals`, one renewal at a time with the one of the start). The game was given the stored one, and after a day the services of Minecraft answered 401. The new refresh token is written before the rest of the renewal can fail. Refused, the pack starts offline and says so. With no network it starts on the token there is, under the account's own uuid.
+- `SessionStore.signedIn` holds the provider the sign-in came from, and the launch, the skin uploads and the startup go by it. An account signed in without being kept was shown and not played where the store held another of the same provider, and was refused where another provider had a player of the same name.
+- A launch that waits at the sign-in is cancelled from the pack's own control. `TwoFactorPromptHost` left the host for `accounts-nx`, under the same widget kind.
+- A refused sign-in is told in the language of the interface: `SignInError` has a code for each reason a person can act on, and `SecondFactorQuestion.error` is one, which makes `nexira.accounts` 6.0. How each sign-in ended is in `launcher.log`.
+- The notice of a session that was not renewed says that the game starts offline, where it named the old session. The one that asks for a sign-in opens the accounts.
+- An answer of the bridge or of Microsoft that cannot be read is no longer quoted in the log, where part of a token could stand, and `Redactor` covers the names those answers use.
+- `AuthProvider.gameUserType` names the account to the game, `msa` for Microsoft, which went as `mojang`.
+
+### What a launch takes from a pack's record
+
+- A pack of the mirror installed before `CachedManifestSnapshot.javaDeclared` runs on the Java its author named. `SourcePackWork.namesJava` settles a record that does not hold it, and `IJavaManager.forLaunch` is the one order of who names a Java, for the launch and for the settings of a pack.
+- `JavaFlags` holds which Java has which option of the builder. The launch leaves out what the Java that runs would refuse and names it in the console: `-XX:+ZGenerational` saved for a pack on 17 kept it from starting. The builder's automatic archive of classes wrote an option of no Java and is gone.
+- The first session of a pack does not shrink its automatic heap: `HeapDeriver` is handed the baseline where nothing was derived yet.
+- A version of Minecraft that opens its window through SDL is refused by name on a host whose natives have no SDL.
+- Stop pressed on a phone as the game connects reaches it.
+- `SettingsService` writes a field that the file holds already, and of the rest only what is not the default. After a lost `settings.json` the first save wrote every default, and a module opened later took those over its own.
+
+### What the player keeps in a pack
+
+- `ResourcePackChoice.merge` decides over `options.txt` for archives and for the mirror alike: the selection is the player's until a build selects others. An update never deletes the file, and a repair and the catch-up of a mirror pack leave it alone. A version of an archive that shipped none any more took the player's keys and video settings with it.
+- `BuildEntry.switchable` is an optional mod and nothing else, whatever a source marks. `placed` is gone from `switches`, `carried` and `Switched`.
+- `PackBuild.servedAsLatest` carries the source's own pointer, so the latest build of a pack's settings is the one a check offers.
+- The Content tab lists a pack while an update or a repair holds its lock (`OffPacks.putBackIfFree`). A switch that could not be written goes back and says so.
+- Resource and shader packs are installed while the pack's game runs, and a refused install is no failure with a retry. A restore point asks before it rewrites the pack. The arrow over the catalogue goes back to the pack instead of opening it again.
+
+### An update, a repair and a restore leave the player's files
+
+- `PlayersOwn` of `pack-content` names what a build may bring and never takes back: a world that stands and `servers.dat`. An update of a Modrinth pack wrote its own `servers.dat` over the player's and removed a world the new version no longer shipped, with everything built in it.
+- A repair of a mirror pack put the build's worlds, server list and configs over the player's. It leaves the first two alone, and a file outside `mods/` that differs is kept beside the build's as `<name>.old`.
+- A launch that finds the mods out of line asks for `PackRepairer.repairForLaunch`: the mods and what is missing. It ran the whole repair, so configs were reset by pressing Play.
+- A file the player had before a build began to ship its like is a conflict for `UpdateReconciler`, and the build's goes beside it as `.new`. It was overwritten.
+- A snapshot links archives alone and copies the rest, and so does a restore. The game and its mods write `options.txt` and configs in place, so through a link the snapshot changed with them and a restore gave back what was played since.
+- A restore point leaves worlds as they are, and gives back a file of the player's that a later build took the place of. It put the world of the day of the update back, and removed the file.
+- `SnapshotRollback` goes through `ApplyGuard`: what stands before a restore is a restore point itself, and a restore cut short is undone at the next start.
+- A rollback of an interrupted update that fails is tried at three starts. One failure left the pack between two builds for good.
+- The pass of automatic updates reads `followLatest` again before it applies. A pack rolled back while the pass was on its way got the undone build again.
+- A file a build renamed by its letters alone is not deleted after it was placed, on Windows and macOS, where both names are one file.
+- An `.mrpack` is fetched over https alone, as the format has it. An address of any other kind had the launcher ask a host on the person's own network.
+
+### The player, the interface's sounds and what a feed tells
+
+- The volume and the repeat of a channel nobody holds are those of the player that opens files. With nothing loaded the slider moved nothing and stood at full.
+- A step off a track that cannot be played plays the next one. It was loaded and stayed silent.
+- A video among the music is heard without its picture being decoded (`SkinemaEngine`). Nothing shows it there, and a file in 4K took two processor cores and more for as long as it played.
+- The end of a queue gives the channel back to a linked wallpaper, as a stop does. The wallpaper stayed mute.
+- A play the system refuses without a word, as a phone does during a call, is shown as paused three seconds later. It stood as playing.
+- A wallpaper set to play once is shown so in the player. It was shown as one that repeats.
+- `SoundMixer` asks for a line again ten seconds after none could be had, and a loop goes on in the new one. One start of the sound server anew took the interface's sounds away until the launcher was started again.
+- `Media3Playback` publishes what it saw only over what it saw it on. A file loaded at that moment could be hidden by the state of the one before for good.
+- Back is Escape in the game on a phone (`GameActivity.takeBack`). Android 16 sends no key for it to an application that targets it, so the system closed the screen, and the game went with it.
+- On a phone `PlaybackLink` binds `PlaybackService` once something plays. Only a probe of the debug build did, so in a release music had no notification and stopped soon after the launcher left the screen. On a phone the service was seen not to come up all the same, so music still stops there.
+- A failure of a news feed names its host alone. The whole address went into the log, and the address of a private feed is the key to it.
+- The news of the packs fail where not one source answers. It was an empty page, held for an hour.
+
+### A start with no network, and the Java of a pack
+
+- With no network the launcher is signed in as the stored account and goes on trying, and a launch looks at the session by itself. It was signed out, and Play asked for a sign-in that needs the same network. `SessionChecks.turn` keeps the start's sign-in and a launch's from being made side by side, where the second retires what the first got.
+- An account with no password kept goes on where its service could not be asked. It was signed out until the next start.
+- Where the account in front is refused at the start, or has nothing to sign in with, `SessionStore` goes on with the account of the next provider. The launcher was signed out and every pack asked for a sign-in, a pack of another provider among them, though its account was kept. The refused account stays stored and stays the chosen one.
+- A sign-in with Microsoft goes on where the network goes away while the code is typed. A phone takes it from an application that is not on the screen, which the launcher is not while its person is in the browser, so the sign-in failed after the code was accepted.
+- A licence is played as itself while Microsoft's services are down, as it is with no network. Statistics and advancements went to the uuid of the name.
+- The Java the author of a mirror pack names is taken only if the game runs on it and there is a build of it. The mirror gives a new pack Java 8 until its author picks another, and such a pack on 1.17 or later did not start.
+- A path of Java in quotes, as Windows copies it, is read without them. It failed the launch.
+- A mod switched while its pack is updated is switched under the name the new build gives it. It was off in the list and loaded all the same.
+- A resource pack that replaced one the running game holds, on Windows, is installed. It was called failed with both files there.
+- `[CRITICAL]` holds the person at the offer of an update alone. Trying one again that had not started, with no network, locked the launcher under a dialog with no way out.
+
+### What the wallpaper and the window remember
+
+- A wallpaper that is there and cannot be read, a file kept in a cloud for one, leaves the colour of the page. The failure took the interface down at every start.
+- A video a phone took upright is made smaller as it is seen. The copy lay on its side.
+- On a phone a wallpaper is made for the screen held upright, however it was held at the start.
+- On Windows a copy the player still holds no longer stops the others from being cleared, nor is the change told as failed.
+- A window closed while minimized remembers that it was maximized.
+- The size a window is kept at is divided by `WindowState.density`, the pixels per unit of the desktop, and rounded. It was divided by the scale, which on Windows and X11 is no such number, since their desktop counts in pixels at every scale: at 150 percent the window opened a third smaller at every start, down to its smallest size.
+- The log stands at its left edge when wrapping is switched on.
+
+### What a notice, a server and a narrow screen say
+
+- `NoticeCall.otherwise` is what a button runs where nothing answers its command, and `profile-page-api` 2.1 has `ProfilePage.Open`. The sign-in on a notice of a launch opens the card of accounts, and the profile in a layout that has none, as one kept from 2.5.2.
+- A server that does not answer at its name is not called silent on a phone, which has no way to ask for its record: it may stand elsewhere.
+- The tile of a server on a narrow screen has who plays under the name. The name had a few letters left.
+- The home and the library have narrow margins under 480 dp of width, and under 420 a launch has a line of its own on the home and on a pack's page. Beside the squares it had room for its icon alone.
+- The titles of the news, the folders of worlds and the names of players are drawn with a font for their script.
+- `Nbt.read` counts what the tags take in memory. A list of millions of empty compounds is a byte each in the file, and a `level.dat` made of them took the whole heap at every start.
+- The reset of the settings in recovery drops what an earlier build kept for effects, as the reset of the appearance does.
+- `tests.yml` runs `check-android-api.py` and `android-links.py` after the APK. The second reads only the jars that go to both platforms, since a module with sources for Android is compiled against it.
+
+### The console on a phone, the home's shelf, the right rail
+
+- The picker, the levels and the tools of `ConsoleHead` wrap apart, and the line of the search gives its signs a line of their own where the field would get under 220 dp. On an upright phone the levels were squeezed to nothing. The count of lines is taken from one `LineModels`, the console's own window has room at its sides, and closing the search clears it.
+- `HeldAtPick` keeps the shelf of the home at the pick through a resize until somebody scrolls it, and the covers always come to their whole width. A drag of the mouse is one scroll, so a press catches a flying shelf and a slow drag counts.
+- The swipe that folds the right rail starts at a finger's distance for a mouse too, and a click that moved by a pixel is a click.
+- The window's buttons go in full screen. The menu of a text field is in the language of the interface, and an item that is off is drawn off and does nothing.
+- What was left of the formal address in Russian and German is informal.
+
+### A window refused by the GPU, and an update that did not start
+
+- `AppWindows` opens a window refused with OpenGL once more for the processor, which draws every later one, and fills in `WindowSpec.surface` itself. The launcher ended there with nothing on the screen.
+- An update that did not start is told once, with its reason, and not offered again until there is another version or the person asks for it: the dialog has a button, which fires `UpdateKeys.Fetch`, and `SetStore.allowAgain` takes the marks of the failed start off the set. `SetHandOff` leaves the cause in the set (`GivenUp`), and `UpdateRunner` answers `UpdatePhase.RolledBack`, which nothing produced. It was called ready at every start. The about page names which launcher runs, `UpdateKeys.Origin`, `nexira.update` 3.1.
+- A start handed to a set ends the probation of a whole-file update, whose watchdog put the old AppImage back.
+- `RasterLimits` takes 4096 by 4096, the largest skin there is, still read off the header before anything is decoded.
+- The dialog that installs a project offers to read the packs again after fifteen seconds, and a read that timed out ends as a failure.
+- The interface as the last session of arranging found it is kept among the presets.
+
+### Modules for a phone alone are plain Android libraries
+
+- `android-context`, `clipboard-android`, `opener-android`, `backgrounds-tilt`, `file-picker-android`, `playback-media3` and `raster-android` were multiplatform projects with one target and no tests, and every build warned of their unused source sets. They apply `com.android.library` now, their sources lie in `src/main`, and what they share is set once in the root build file. The application carries the same 111 modules and the same services as before.
+- `check-android-api.py` reads the classes where that plugin leaves them.
+
+### A screen over the page leaves the page where it is
+
+- `PagesKeys.Standing` is the page a composition stands on: the one shown, or the one under a screen shown over it. `ProvideWhere` reads it, so the right rail, hidden on the home and on a pack, stays hidden as the settings or the builds of a pack open over them. It took the screen on top for the place, and the whole page moved over for the rail. `PagesHostWidget` draws the same page under, which it kept on its own.
+
+### The packs on the home are picked and dragged
+
+- The shelf goes straight to the pack that is picked. `animateScrollToItem` ran after a place that moved, since the covers change their width at the same time. Now the place is known before either has moved, and the widths and the shelf go there together (`Covers`).
+- The shelves of the home are dragged by the mouse and fly on as under a finger, `draggedByMouse`. A press that became a drag is no click.
+
+### The console stands in the page it is on
+
+- The log lies on a sheet of its own, under one head: which log it is, the levels as capsules with how many lines there are of each, how much there is in all, and the tools. The names, the counts and the hints are set as the rest of the launcher is, and the mono face is the log's and the command line's alone. The line at the foot that repeated the counts is gone.
+- The command and the search are typed in fields of the kit. The way back to the end of the log stands over the log while somebody reads further up, and nothing is said while it follows.
+- `ConsoleContent.lead` puts a choice of logs into the head, as the Logs tab of a pack does.
+
+### A launch asks once who plays, and waits for the answer
+
+- `GameSessions` of `client-auth` is what a launch asks, and `LaunchSignIn` of the accounts module answers. The launch of a guarded account used to fail, `PackLaunches` parked a request, the accounts module signed in and asked for the code, and the whole launch started over with a session marked as minted for it. Now the code is asked for while the launch waits, and giving it up ends the launch with no error. `TwoFactorLaunchGate`, `LaunchSecondFactor`, `TwoFactorMarks` of the host, `LaunchError.TwoFactorExpired`, `LaunchLogEvent.TwoFactorDetected` and `SessionData.mintedNow` are gone.
+- A guarded account with no network starts its pack offline, as any other account does. Play did nothing at all.
+- A code that came too late is asked for again after another login. Every code after it failed the same way until the dialog was closed.
+- The second factor is recorded on the account that has it. `markTwoFactor` and `clearTwoFactor` changed every account of the provider.
+- An account signed in without being kept can be played as. A pack that needs a licence was refused to one.
+- `SignInNeed` of the packs API names any provider, in place of `PackAuthRequirement`, which had a case for each of two. Records are read and written as they were for those two. `PackAuthRouter` is gone.
+- `LauncherController` knows no provider, no credentials and no password. A pack bound to a provider this build does not carry is refused with the reason, where it was handed the session of whoever is shown.
+
+### Resource and shader packs are selected in the game
+
+- The launcher has no switch for a resource or a shader pack, in the Content tab or in a pack's settings, whatever source the pack came from. Such a file does nothing until it is selected in the game, and the switch renamed it to `.disabled`: 1.12.2 kept the selection over that, later versions drop a missing pack from it. A mod keeps its switch, since a loader runs whatever lies in `mods/`.
+- `OffPacks.putBack` gives a pack that lies under its `.disabled` name its own name back, at a launch, an update, a repair and as the Content tab opens, and takes it out of `resourcePacks` in `options.txt`, or out of the choice of OptiFine, Iris or Oculus, so it does not come on by itself. An update of a Modrinth pack fetched the file a second time beside such a one.
+- The `required` flag of the mirror's assets decides nothing in the launcher. `SmrtAssetEntry.toggleable` is gone.
+- The player's `resourcePacks` line stays when an update of a pack changes other lines of `options.txt`. A version that selects other packs than the one before it has its own selection. What the installed build selects is kept in `.nexira-resourcepacks` by `ResourcePackChoice`, since the game rewrites `options.txt` on every exit. An instance from before that keeps the player's selection.
+
+### A source says what its builds contain
+
+- `BuildContents` in the packs API is what a build of a pack puts into it, file by file: the path, the digest, whether a person may switch it off, what it requires and what it cannot run beside. A source answers it as `SourcePackWork.contents`, one from a jar as one compiled in. The content tab, the optional content in a pack's settings, the changes on the builds page and the launch each read the mirror's manifest and asked whether the pack was the mirror's.
+- The rules of optional content and the comparison of two builds are functions over it in the same API: `switches`, `switched`, `problems`, `toggles` and `changesSince`. `OptionalContentRules` and `PackVersionDiff` are gone, and so is `PackUpdater.describesBuildContents`: a source describes its builds where it brings `contents`.
+- The launch names no source. An instance that fell behind its pack is repaired by the work of its own source, found by `PackWorks`, a service of the packs module.
+- Whether `mods/` is held to the build is the source's word, `SourcePackWork.keepsModsToTheBuild`.
+- A pack's settings say which build it is on, its channel and the latest build for a pack of any source that lists them. They said it of the mirror's alone.
+
+### The video player says what it plays
+
+- Over the window the row at the foot has the video in its middle: its picture, its name and who made it. Whoever shows a video may say them (`VideoShow.title` and `by` of `media-api` 3.0), else its page does, else the tags in its file, else its address.
+- One of several leads to the others. A page publishes its videos as `MediaKeys.Playlist`, as the gallery of a pack does, and the player has the way back and on, by its signs, by P and N, and by the end of a video.
+- Behind three dots beside the name are the quality, the speed, repeat, the way to its page, its link, and what is shown of it: the size of the picture and the one it is drawn at, what decodes it, its file.
+- The row is there while a video is on its way, with how far it has come. A ring stands in the middle of the picture, where a line of words and a bar stood.
+- A video on a page has its signs at the top right, over a shade that hangs from there.
+- `Playback.setRate` of `playback-api` plays faster and slower with the pitch kept, and `Video.hardware` of `video-api` says what decodes a picture.
+- A video can be drawn from the planes it was decoded into, as an experiment and off by default: under Video in the settings, and behind the three dots of the player. A shader makes the colour, so a 4K clip of 60 frames a second keeps them on an Iris Xe, where it had 38 to 40, and the launcher takes 290 MB less. A driver that does not build the shader leaves the place empty. `VideoEngine.open(quick)`, `Video.quick` and `VideoKeys` of `video-api` carry it, the choice is `video-quick`'s, a module of the desktop alone, and `PlayerPicture(planes)` draws it.
+
+### A video comes in its full resolution
+
+- `video-fetch-ytdlp` reads the page first and chooses the files itself: the best picture of the quality that is wanted and the best sound in two channels, joined by ffmpeg. It took one file with both in it, and the pages of YouTube have one such file, in 360p. Without ffmpeg on the machine that one is still all there is.
+- A page tells what it has: `VideoFetchKeys.About` answers with the name of the video, who it is by, its picture and its qualities. It is kept beside the files, so a video that is there is found without the page.
+- `VideoFetchKeys.SetQuality` asks for another one, and the video that is there stays until it has come. The ones after it come in that quality too, 1080 to begin with. A file is called by its quality, so the ones fetched in 360p are not taken for these.
+
+### The launcher names none of its modules
+
+- A module compiled in names itself on the class path, in `META-INF/nexira/compiled-module`, and `CompiledModules` is whatever is found there. It was a list of objects in three files, which is what half of the launcher's compile dependencies were for. A build decides what an application is made of by `runtimeOnly` lines, and `legacy-app` compiles against 57 projects, where it compiled against 205. A test compares the names with the modules on the class path, so none is forgotten.
+- The modules come by their ids. Where their order was seen it was the order of that list, and the contribution says it now: `LoaderContribution.rank` of `launch-api` 1.5 for the loaders a person is offered, `NewsSource.rank` of `news-api` 4.0 for the channels.
+
+### The video player is drawn anew, over parts of its own
+
+- `media` draws the player and nothing else. It opened skinema, waited for its seeks, fetched files and ran yt-dlp. Now it asks `video-fetch-api` for the file of an address and `video-api` for a playback with a picture, so it names no decoder and is a plain jar for both platforms. `engine/client-media` is gone.
+- `video-fetch-api` 1.0, answered by `video-fetch`, which keeps the files in `video-cache` and fetches the plain ones. A module that fetches from elsewhere contributes a `VideoFetcher`, and `video-fetch-ytdlp` does for the pages of video services. A fetch is a state in `VideoFetchKeys.Fetches`, asked for and stopped by commands.
+- `video-api` 1.0, answered by `video-skinema` on a desktop and on a phone: a `Video` is a `Playback` with a picture, its size, a small copy of the frame for its colours, and `VideoStills` for a picture at any place. `PlaybackWant.startMs` of `playback-api` says where a playback starts.
+- One video for each address, whoever shows it. The page and the full screen ran two players and handed the position, the volume and the pause from one to the other. `VideoHandoff`, the poll of the position five times a second and the wait for a seek to land are gone. One level of sound is for every video, and the wheel over its sign turns it.
+- The full screen is the window's, and the window is given back the way it was. It was a layer over the window (#455).
+- The controls stand at the foot of the picture on a shade of their own, so they are read on a white frame: a thin timeline over the whole width and one row of plain signs. A press on the timeline goes there, a drag takes the picture along, and over the pointer stands the frame of that place. The keys and the double click of every player work.
+- Where the picture leaves its bounds bare they are lit by its colours: 32 pixels of the frame a few times a second, softened and drawn over the whole (#457).
+- A video of a pack's gallery plays in its own cell. It opened over the whole window.
+- A video with no controls shows its poster or what lies under it until it plays, where it laid a dark plate over it.
+- Opening a skinema player is written once, `openSkinema` of `audio-skinema`, and taking its frames once, `PlayerPicture` of `skinema-picture`, which the wallpaper draws through as well.
+
+### Fixed
+
+- On a phone, Stop pressed before the game's process answered stops the game. It was lost, and the game came up under a launcher that said it was ending.
+- The first start on a phone is in the phone's language and in the dark theme, as it is on a desktop. It opened in English.
+- A module from a jar has what it names under `Nexira-Module-Uses`: the services of another module and what the launcher offers. It had them for what it requires alone, so its author was handed nothing and no word of why.
+- A jar with an effect built for another version of the effects' API costs that effect and not the start of the launcher.
+- Windows shows the notice of a crash. It went out under a name no shortcut of ours carries.
+- The links of the about page lead to the repository the build says it comes from, so a fork's lead to the fork.
+- A project or a pack opened by a link knows what is installed. The page went on under the short name of the link, where installs and the contents of a pack are listed by id: a mod already in the pack was offered again, and the page of a pack said nothing of its own install and did not lead to the pack.
+- Play with nobody signed in and no name to play under says so and leads to the sign-in. Out of the village nothing happened at all.
+- A launch cancelled before the game came up is not told as a session that ended.
+- Putting a pack back on its source while its game runs asks to close the game first. It failed with a line of the program's own in English.
+- An entry of the news that says a build of an installed pack came opens the page of that pack. It opened nothing, since the rail read an entry's address alone.
+- A pack made for a project out of the catalogue may have any loader the modules bring, each with the versions it is there for. The dialog had a list of four of its own, so a mod for Legacy Fabric could not have a pack made for it, and one for a loader this build does not carry was offered a pack that could not start.
+- Minecraft 1.17 and 1.17.1 start. Mojang names Java 16 for them, which no list of ours has a build of, and what runs on 16 runs on 17.
+- The account chosen to be shown stays the one marked. A read of the accounts that began before the choice put the mark back on the one before it, and nothing read them again.
+- A sign-in that is not kept is the one the launcher is signed in as. With another account stored the form closed and that one stayed.
+- The properties of a widget with a list among them open in the editor. The panel asked every field for one value, and a list took the interface down.
+- The reset of the appearance in recovery resets the motion and the effects too, so an effect that takes the interface down does not come back with it.
+- The settings have no switch for the builder of JVM arguments any more. Nothing read it: the builder is in the settings of every pack.
+- A `settings.json` that cannot be read is kept as `settings.json.unreadable-<time>`. The next change wrote the defaults over it, and the start after that took those for the choices of an older build and reset the language, the theme, the music and whatever else a module keeps by itself now.
+- Minecraft 1.7 to 1.18.1 is started with its log4j held to a configuration in which nothing said in a message is looked up (CVE-2021-44228). Mojang's own launcher starts these versions that way, by the `logging` block of a version, and that block was read past. The configuration is `GameLogConfig`'s, with the plain lines the console reads where Mojang's writes XML. A loader that brings a log4j without the fault keeps its own, and one whose configuration this takes the place of keeps a `logs/debug.log`.
+- A pack on Java 17 starts with ZGC picked for it. `-XX:+ZGenerational` was given to every Java before 24, and only 21 to 23 know it.
+- A finger held on what takes no press comes as a right click (`unclaimedPresses`), so a menu needs nothing of its own for a touch screen.
+- The phone's build has no `editor`. Arranging the interface wants a pointer and a wide window, and a layout is drawn as it is without the module. `legacy-app` brings it on the desktop alone.
+- The position of a wallpaper linked to the player goes at the speed the wallpaper does. It was worked out as if it played at its own.
+- The AppImage draws where there is no OpenGL. Its jars are put into one, which kept the first file of each name, so of the two that provide `DrawTargets` one was left and there was nothing to fall back to. `MergedJar` of `buildSrc` puts together what each of them declares.
+- The position of music and of a video does not run ahead of the sound. It was compared with the sound every ten seconds, and one that began late or stood for a moment on a busy machine was wrong until then. It is looked at a quarter of a second after a start, a seek or a slip, and ever less often while it holds.
+- A press on the boot screen stays there. The interface is under it before it is gone, and it took the press.
+- A pack's page names the Java the launch will take. It read the version of Minecraft alone, so a local Cleanroom pack was said to run on Java 8 and its JVM arguments were composed for 8, while the launch took the loader's 25. `RuntimeChoices.javaMajor` answers for the launch, and `LoaderResolver.knownJava` for a loader made for a Java of its own.
+- The Java a loader is made for is read out of its own `version.json`. It was a number in the code, 21 for every lwjgl3ify, whose releases since the middle of 3.0 name 25 and up to 2.1 named 17. Cleanroom keeps 25 for the builds before 0.6, which name none.
+- The Java the author of a mirror pack names goes before Mojang's for the version, and after a loader's own. It was read only where Mojang named none, which is nowhere. `CachedManifestSnapshot.javaDeclared` tells it from the reading of the version that packs of other sources carry in the same field.
+- The news on the home have their text on a phone held sideways. A widget on a page that scrolls is held to one screen of it unless it names a ceiling, and a news card is taller than such a screen, so its plate was squeezed to nothing. The bands and the stage of the home, the filters of the catalogue and the blocks of a project's rail name one now.
+- The big launch keeps its width while something is done on the pack. The bar at its foot widened it to the whole row, and the settings, the folder and the facts beside it were gone meanwhile (`BigLaunch`).
+- The home fits a low and a narrow window: the stage is laid out small under 480 dp of height, so its launch is seen at once, and no card is wider than the page.
+- A window says how it stands: `StateChanged` is read off the window's own flags, so the full screen is reported where it was taken for a normal window. The full screen is never recorded as the frame a window is opened with next time, and maximizing out of it leaves it first.
+- The music player opens videos and plays their sound: `mp4`, `m4v`, `mov`, `webm`, `mkv` and `avi` are in its picker.
+- A press beside the settings closes them. The body of an `NxOverlay` was taken to be the whole window, so no press was ever beside it.
+- The card of accounts shows the player's figure on Android. `accounts-nx` is a jar for both platforms and called the picture decoder of `nx-ui` by the name its class has on a desktop.
+
+### What is no widget's leaves the widget kernel
+
+- A module works on the window it is drawn in as `window-api` has it: `HostSystemKeys.Window` of `system-api` 3.0 hands over the `Window`, where it handed over its number, so minimizing, maximizing and the full screen are asked of the window itself. `WindowKeys`, `WindowState`, `WindowCapabilities` and `FramePart` left `widget-api`, which had a second contract for the same subject.
+- `window-api` 2.0: `Window.frame` declares a region of a frame the content draws, `Window.takesPress` says what the content keeps, `Window.requestClose` goes the way the desktop's own close button goes, `WindowState.chrome` says who draws the frame, nobody on a phone, and `WindowState.density` converts between pixels and the units of the desktop. `window-sdl` puts the edges, the declared regions and the content's presses together, which `client-window` and the host did between them, so a menu drawn over the bar of the console's window keeps its presses as well.
+- What a window allows is what its config asks for less what the compositor does not do. `window-sdl` reported the compositor's half alone and the host cut it down again.
+- `window-input-api` 1.0 carries what nothing in a window took (`WindowInputKeys.Untaken`) and the pointer over it (`WindowInputKeys.Pointer`).
+- `SystemKeys` is `system-api`'s, and `system-info` answers it over whatever opens an address and holds the clipboard, where the host did. The check that an address is http(s) is there alone (`isWebAddress`), and `markup-compose` no longer depends on the pack kit for it.
+- On a phone `opener-android` and `clipboard-android` answer the two contracts, so copying works there. Opening a folder or a file is not offered, since a phone's other applications cannot see them: the buttons were there and did nothing. `android-context` holds the application's context for the providers.
+- `TakenWords` moved to `module-api`, the content pane to `rails-api` as `RailsKeys.Content`, and how often the interface started over after a crash to `recovery-api` 1.2 as `RecoveryKeys.Restarts`. `i18n` no longer depends on the widget kernel.
+
+### The rails and the window's frame are modules'
+
+- `rails` brings the four regions the interface is arranged in and the entries `nav.entry` and `nav.screen`, `title-bar` brings `appshell.region.top`, and `trail` brings the breadcrumb. The host drew them all and named thirteen pages to do it. A saved layout names the same widgets, and the right rail folds by the same command.
+- An entry of the rail is active by the way the person went: the last page of the history an entry opens. A project opened from the catalogue marks the catalogue, where it always marked home, and the browse opened from a pack marks home, where it marked nothing. `rails-api` 1.0 lets a widget of another module be such an entry, and the account button is one, marked in the style the rail is set to.
+- The caption buttons and the lane the window is dragged by go through `WindowKeys`, which the window answered already. `DesktopWindowFrame`, `WindowFrame` and the locals that handed the window down (`LocalWindow`, `LocalFrameRegions`, `LocalChromeClose`, `LocalWindowHide`, `LocalWindowClass`, `LocalRightRailSheet`) are gone.
+- An entry whose screen no module brings is not drawn. `nav.screen` is on Android too.
+- `nx-ui` 2.2: `NxRailItem`, `NxRailGlyph`, `rememberWindowEdges`, and `onKeyDown`, which reads a key for a jar of both platforms.
+
+### A page says what it is called
+
+- `pages-api` 1.3: a page fires `PageKeys.SetName` with its name, and the pages module keeps it on the page's history entry, where `HistoryEntry.name` reads it. An installed pack, a pack of the catalogue, a project, a build and the browse opened from a pack name themselves, so whatever lists the pages a person went through needs to know none of them. `ScreenId.section` opens a screen the way a rail does.
+
+### The rail keeps its look in one place
+
+- The host no longer reads how the left rail marks its active entry from `customization.json`. The rail keeps it in its own props in the interface document, and nothing has written that file since 2.5.1. `CustomizationManager`, `CustomizationStore`, `CustomizationSettings` and `withCarriedRailLook`, which put the file's values over the rail's defaults in the registry, are gone. A selection chosen in 2.5.0 or earlier and never set again comes back to the capsule. `motion-nx` still carries a reduced motion over from the file.
+
+### The interface has sounds
+
+- A knock for a press, a breath for a tab and for a dialog that opens or closes, and one soft tone for a notice. Off until they are turned on in the settings, with a volume of their own. Silent while a game runs and half as loud under music. While they are off nothing is made and no stream is opened.
+- `sound` is a module and answers `sound-api` 2.1. `SoundOut.found` is the launcher's mixer, which ran on the bench alone. `SoundKeys` holds what the person set.
+- `look/sound-nx` answers the sound axis, and the default pack names it. `look.sound` 2.1: `Sounds` plays any role at any pitch and works everything out as it plays.
+- The components of `nx-ui` play the sounds, so a module that draws with them is heard with no line of its own.
+
+### What a person wrote is not lost
+
+- The data folder is not moved while a game is up or on its way. The game outlives the launcher, and the next start copied the folder and deleted the old one, with the world the game was still saving to. The button is off then, and a line says why.
+- A `widget-state.json` or `widget-modules.json` that cannot be read is kept under a name of its own, as `settings.json` is (`setAside` in `artifacts/files`). The first was read as empty and written over by the next letter of a note, the second lost which modules were switched off.
+
+### Closing the settings leaves the page they were opened from
+
+- The settings, come back to from the wallpaper or the theme picker opened out of them, stand over the page they were opened from (`ShownPage.openedFrom`, read from the history). The wallpaper's page stayed under them, so closing the settings seemed to close both and went to the home.
+
+### The preview of a theme answers a press
+
+- The switch in the preview of the theme picker turns off and on, and its field takes text. The switch was drawn on for good, so nobody could see how a theme draws one that is off, and it was labelled as the dark theme, which it did not change.
+
+### A linked video has a cover
+
+- A video among the music that carries no cover shows a frame of itself in the player and in the desktop's media controls (`frameCover`). It showed a note. `raster-api` has `Raster.isFlat` for the frames of one colour, which both this and the wallpaper pass over.
+- A video wallpaper linked to the players shows the cover its file carries, or a frame of it, in the player widgets and in the desktop's media controls. It showed a note. A frame of about one colour is passed over, since a clip often begins on black, and another is looked at a second later.
+
+### The wallpaper is a module's
+
+- `modules/backgrounds` answers `background-api`, which the host answered: it draws the wallpaper with its effects and the parallax, holds the widgets `backdrop.wallpaper` and `backdrop.front`, and takes a picked file in. `CustomBackground`, `WallpaperLayer`, `DesktopWallpaperIntake`, `CopiedWallpaperIntake`, `BackgroundOptimizer` and `MediaParts` of the host are gone. A saved layout names the same widgets.
+- `background-api` 3.1: `WallpaperMedia` draws what the picture codec does not, `WallpaperSway` moves the wallpaper besides the pointer, and `BackgroundKeys.Behind` says whether anything is drawn behind the composition.
+- `backgrounds-skinema` plays videos and animations on the desktop and on Android, which had a player each, and holds the widget `bg.audio`. The sound of a wallpaper can be set and linked to the players on Android now. `backgrounds-tilt` is the tilt of the phone.
+- The frames of a clip are taken off the thread that draws, one at a time and only when there is one. The wallpaper asked for one at every refresh of the screen and copied it on the main thread, and kept the window drawing at that rate.
+- One wallpaper is taken in at a time, and the last one picked is set. Two transcodes ran side by side, and the one that ended last won.
+- A photo with its orientation in its tags is turned the way it was taken on the desktop too.
+- `raster-api` 1.1: `isAnimated` and `scaled`, and `measure` gives the sides of a turned photo as it is shown. On Android a picture is scaled down while it is read, by `ImageDecoder`. `system-api` 2.4: `HostSystemKeys.Screens`.
+- `raster-image` makes an image Compose draws of a `Raster`, and `skinema-playback` a `Playback` of a skinema player, so a wallpaper brings no second playback engine to a phone.
+
+### The music pauses when the headphones go
+
+- `audio-api` 2.1: `AudioOutput.onLost`, an output that was sounding and is gone. `audio-libsound` answers it, with an effects processor in between as well. `player` pauses what holds the channel. A live stream has no pause and goes on, and another output chosen in the system's settings pauses nothing. On Android the playback does it itself.
+
+### Playing and the player are parts of their own
+
+- `playback-api` 1.0 plays one file, and `playback-skinema` answers it. One skinema player takes file after file. It is waited on, not polled: the position is worked out from the last known one.
+- `player-api` 1.0 is the channel, what plays on it and the commands that drive it, and `player` answers it. A module contributes a player, and the latest to take the channel holds it.
+- `music` is the queue of the person's files, a player of the channel. It keeps `settings/music.json`, with the volume and the queue the launcher kept in its one settings file, and the repeat mode, which was forgotten at every exit.
+- The launcher plays through them. `engine/client-playback`, with its `AudioPlayer`, `PlaybackRouter` and `MusicPlayerService`, is gone, and so is what the host held of the sound: the engine over skinema, the wallpaper's session and the bridge to the desktop's media controls.
+- `media-session` shows the channel to the desktop and takes its media keys, as a `PlayerRemote` of `player-api`. The session appears with the first thing played. It said where the player was once per change of state, so a panel's seek bar drifted, and it says it every second now.
+- `backgrounds-skinema` plays a video wallpaper. With its sound linked to the player it takes the channel and the music stops, with its queue kept. Unlinked, both sound, each at its own level.
+- `playback-media3` answers `playback-api` on Android. The player there was the application's own, and the notification reads the channel now.
+- The widgets of `players` read the channel's keys and name no engine.
+
+### Libraries at their current releases
+
+- libsound 0.4.1, libtray 0.5.0, libnotify 0.4.0 and libvault 0.4.2. On NixOS a launcher outside a wrapper found no system library by name, so it had no tray, no desktop notifications, no media session and no sound server, and it kept its secrets in a file. All four find them now, through `solibfinder`, a new dependency.
+- libsound 0.4.2. On PipeWire a track, a video and a wallpaper start at the volume of their own slider. `open` sent the volume before the stream had described its controls, where it is dropped, and WirePlumber then set what it remembers for the launcher, so a stream played at the volume of the one before it or at full while the slider showed its own.
+- libsound 0.5.0. On Windows the volume of a stream is its own. It moved the row of the launcher in the system's mixer, and with it the volume of everything else the launcher plays.
+- skinema 0.10.3. A track in Ogg has its title and its artist, Opus, Vorbis and FLAC alike, where it was listed by its file name. A recording joined of several plays to its end as one, and a damaged sound frame no longer ends the sound of the rest. A file whose picture changes size on the way no longer ends the process on an Intel GPU, `HwAccel.AUTO` goes on with the processor where the GPU takes a file and then cannot decode it, and a picture decoded on the GPU costs a quarter of the processor time. Another file is opened beside the one that plays, and a video that comes back into view paused shows its picture. `PlayerDeck` names `MediaInput.Apart`, which nothing here opens yet, and neither its planes nor its queue are used.
+- The tray icon is decoded by the desktop, and the tray loads no AWT.
+- Media3 1.11.2 and Activity Compose 1.13.1 on Android.
+
+### Sound no longer depends on video
+
+- `audio-api` 2.0: `AudioOutput.open` returns libsound's `AudioSink`. It returned skinema's `PcmSink`, so whatever made a sound, the clip mixer included, brought the video decoder with it, and the latency a server granted, its underruns and the formats it accepts did not cross the contract.
+- `audio-skinema` is new: a stream of the audio API as the sink a skinema player takes. The music, the video wallpaper and the media module use it.
+- The clip mixer asks a stream what it accepts and opens it once. It opened it in one format after another and read the refusals.
+
+### The backgrounds keep the wallpaper's settings
+
+- `WallpaperSettings` of `modules/backgrounds` keeps `background.json` and answers `BackgroundKeys.Settings` and `Update`. `BackgroundManager` and `BackgroundWrites` of the host are gone, with the shutdown hook they needed: the module saves through the one writer, whose queue is drained at exit.
+- `background-api` 3.0: `BackgroundKeys.Update` takes a `SettingsChange`, as every other settings command does. It took a function of the settings.
+- `PreferenceWriter` saves nothing once the recovery has reset what is on disk. Four stores of the host asked for themselves, and the settings and files of modules, which go through the same writer, did not, so a change still queued put back what a person had just reset. A reset of the settings counts as one now too.
+
+### Three APIs name only what they use
+
+- `background-api`, `catalogue-api` and `sound-api` no longer depend on the widget kernel. Nothing in them imported it, and an interface with no widgets that only named the wallpaper took `widget-api` with it. `sky` and `packs-place`, which draw widgets and got the kernel through that chain, declare it themselves.
+
+### A launch is followed by the packs
+
+- `PackLaunches` of `modules/packs` keeps where the launch of each pack stands, and `LaunchNotices` says that the game runs, ended or failed. `LaunchDriver`, `IndicationCenter`, `LaunchTarget` and `ClientPacksHost` of the host are gone, and with them `PacksHost`: the module asks nothing of the application around it.
+- `TwoFactorLaunchGate`, which carries a launch waiting for a code to the accounts, is a service of the accounts module. The host made it and offered it.
+- That a pack is not installed is a notice of the packs module.
+
+### What is no widget's left the widget kernel
+
+- `widget-api` 10. Every jar has to be built again.
+- `NoticeKeys`, `Notice`, `NoticeAction` and `NoticeSeverity` are gone. Nothing posted through them. A module posts through `notices-api`, whose buttons are data.
+- `decor-api` 1.0 carries `ScreenEffect` and `ParticleContribution` under their old names, and a jar that brings one names `nexira.decor` in its manifest and in the name of the service file. `decor` takes them, draws them and keeps what the person set in `settings/decor.json`. The host did all three, and `widget-modules.json` no longer holds the settings of effects: what it holds of them is carried over at the first start (`carryOver`).
+- `file-picker-api` 1.0 carries what asks the person for files: `FileRequest`, `PickedFile`, `pickFiles`, `PickedCopies`, and `FilePickerKeys.Pick`, which was `WindowKeys.PickFiles`. `file-picker` answers it on a desktop over `file-dialog-api` and `file-picker-android` on a phone with the system's picker. The host opened both dialogs itself.
+- `system-api` 2.3: `HostSystemKeys.Window`, the number of the window in the windowing system, which a dialog stands over. `background-api` 3.0: `WallpaperIntake.take` takes the picked file of the new API.
+- `DerivedWidgets` is a kind of contribution by which a module compiled in makes widgets of what a jar brings. The host made `<module>.particles.<id>` by hand and knows no particles now. A saved layout finds the same kinds.
+- `TakenContribution` says what the person knows the module by.
+
+### The launcher asks for a way to draw, and the rail says where a screen goes
+
+- `Launcher.kt` takes its drawing target from `DrawTargets.found`. It named `GlDrawTargets` and `SdlSurfaceDrawTargets`, so no assembly could leave one out or bring another. Both are `runtimeOnly` lines of the build now.
+- `Show.over` means the same for every screen again. The pages module dropped it for one shown over the page, which changed what `pages-api` says with no version of its own. `LauncherScreens.section` leaves it out for such a screen instead, so closing the settings comes back to the page under them as before.
+
+### The notices are a module's, and a button on one is data
+
+- `modules/notices` keeps the board and the history and answers `NoticesKeys`. The host answered them, and answers none now. The history stays in `notifications.json`.
+- `notices-api` 3.0: `NotifAction` is a label and a `NoticeCall`, the id of a command and its argument. It held a lambda, which kept the poster's class loader and could be neither logged nor told apart. `notices-nx` runs the call from where the stack stands, so a button can open a page.
+- Do Not Disturb is a setting of `notices-nx`, `settings/notices.nx.json`. What was chosen is carried over and mirrored for a build from before the move. `Notices.doNotDisturb` and its two keys are gone from the API.
+- New commands a button can name: `ConsoleKeys.Show` (`console-api` 3.1), `PackVersionsPage.Open` (`pack-versions-page-api` 2.1) and `PackKeys.PlayOffline` (`packs-api` 8.0).
+- `MainWindowRequests` and `NavRequests` are gone from the host with the way they led into the main window. The button of a waiting pack update was the only thing that used it.
+
+### A notice's button takes a press that moved
+
+- `NotificationCard` follows a swipe once the pointer has gone the touch slop, for a mouse as for a finger. `detectHorizontalDragGestures` took a mouse for swiping after a fraction of a dp and consumed the press, so a button did nothing where the hand moved by a pixel.
+
+### The modules are the build's, and a layout arranges them
+
+- `Document.modules` is gone. The list of modules lived in the interface's layout, so a layout somebody saved froze the modules of that day, and each new module needed a step that put it in. `CompiledModules` is the one list now, and every module in it runs.
+- The document's schema is 3. One of schema 2 is read with its list passed over, and written as 3. An older build takes such a document for a newer one's, leaves it alone and draws its own standard one. A preset saved now is not applied by an older build. `kernel.document` is 2.0.
+- No step changes a saved layout or a saved preset any more. `EditorCarriedIn.kt`, `PresetsCarriedOver.kt` and `interface-steps.json` are gone. What a layout of one's own lacks since an update is placed in the editor, or comes with the standard layout.
+- The recovery screen is drawn again. `recovery` was named in neither shipped layout, so the window stayed empty after a run of crashes and with `--recovery` for everybody who had not saved a layout before it became a module. It is drawn in the person's language: `RecoveryScreen` handed the words to its own part and not to the composition, so the module's surface showed its keys.
+- `HostBringIn`, `ModulesIn`, `broughtIn` and `followRequirements` of the host are gone, since nothing is left to bring in. `BringIn` answers whether a module is in with all its keys.
+
+### A server says how many play on it
+
+- A server's tile on a pack's page shows how many play there, how far it is, and some of those who play where the server names them. It is asked by the protocol the game fills its own list with, straight and with no account, while its tile is in view in the focused window and once a minute. Nothing is asked before the section is opened, and a server joined by its address is not asked at all.
+- `worlds-api` 1.1: `WorldsKeys.Ask` asks the servers of some addresses, and `WorldsKeys.Statuses` holds what each answered.
+- The runtime carries `jdk.naming.dns`, by which the record a domain keeps of its game server is followed.
+
+### A cut download from CurseForge finishes
+
+- CurseForge's edge CDN answers any `Range` with 404 and the same address without one with the file. A mod under 24 MB whose download was cut left its first part on disk, every later attempt asked for the rest, got the 404 and gave up, and the pack that needs it could not be installed or updated again. The address sends on to a host that does take a `Range`, so the rest is now asked for there, and where there is no such host the file is asked for whole. What is on disk is kept until the whole has begun to come.
+- A source that answers that it does not have a file gives way to the mirrors behind it.
+
+### A pack's page has styles
+
+- `pack-page-card` draws an installed pack's page the way 2.5.2 did, as a card with the pack's banner, plates and small chips. It is chosen in the settings, under Interface. The page keeps its stage until then.
+- `pack-page-api` 2.1: a module brings a style (`PackPageStyleContribution`), and `PackPageKeys.Styles` and `PackPageKeys.ChooseStyle` say which there are and choose one. The choice is kept in `settings/pack.page.json`, and the row in the settings is there where there is more than one.
+- A style is compiled against that API alone, so a jar can bring one. It reads the page at the page's own level (`PackPageKeys.Page`), fires `ShowSection` and `OpenSettings`, and places the section and the note by their kinds (`PackPageWidgets`). The sections are the same in every style, and keep their place where the style changes.
+- The page's screen is its own module's. The launcher drew it, and `nexira.launcher.screens`, the module it did so with, is gone.
+- The settings page draws without the diagnostics module, which it uses and no longer requires.
+
+### The accounts open beside the rail
+
+- `accounts-nx` draws the player's face on the rail (`accounts.menu`) and the card it opens: the player as a figure on the colours of their skin, the other accounts with the chosen one of each provider starred, a press being `AccountKeys.PlayAs`, and a sign-in by password or device code as a step of its own. A sign-in took a page of its own, most of it empty. The card opens in a window of any size: a narrow one it fills from edge to edge, and in a low one the figure stands beside the lists.
+- `accounts-api` 5.1: `AccountKeys.ShowAccounts`, which Play fires where nobody is signed in. The page is shown where nothing answers it.
+- The sign-in forms, their dialogs and strings moved from `profile-page` to `accounts-nx`.
+- The offline button is gone from the sign-in form: no provider of either launcher answers it.
+- `NxField` takes the room inside it as `inset`.
+- `profile.balance`, the balance of the SmartyCraft account that is playing, stands in the card's slot `extras`.
+
+### The launcher has its soft corners again
+
+- `shape-rounded` answers the shape axis with the corners the launcher had before `shape-nx` became nearly square: 8 dp for a control, 12 for a card, a menu and a plate, 16 for a sheet, 24 for a dialog. The default pack names it. `shape-nx` stays beside it, and is chosen by `LookChoice.withOverride("shape", "nx")`, or by the same line in `settings/look.json`.
+- `NxShapes.mark` takes the share of its side that a card's corner takes of 50 dp. The share was a number of the kit, set for the nx corners, so another provider would have changed everything but the marks. Under nx it is 8 percent as before.
+
+### Installs, updates and recovery are services of the packs module
+
+- `PackInstallService`, `PackOperationService`, `PackInstanceService`, `InstanceSizeService`, `PackArtResolver`, `RoutingPackUpdater`, `SourceWorks`, `PackAutoUpdateService` and `ApplyRecovery` moved from `client-launcher` to `modules/packs` with their tests, and the host offers none of them. `PackUpdater` is a service of the packs module.
+- `SourceWorks` asks the catalogue's `PackSources` at every question. The host handed it a lookup once the app level was made, and an update pass that ran before that saw every source as missing and skipped every pack.
+- The recovery of an interrupted update and the update pass start with the first read of a pack key, in that order. The host started them with the process.
+- The packs module posts how an install or an update ended, with strings of its own (`PackNotices`). `InstallDriver` and `PackUpdateDriver` of the host are gone.
+- `autoUpdatePacks` and `amberUpdatePolicy` are the packs module's settings domain, `settings/packs.json`, with `PackKeys.Settings` and `PackKeys.UpdateSettings`. What was chosen is carried over and mirrored for a build from before the move.
+
+### A pack is made and imported by the packs module
+
+- `packs-api` 8.0: `PackKeys.CreatePack` and `PackKeys.ImportPack`, each under a key the caller chooses and followed in `Installs`. The library and the catalogue's install dialog each drove the engine's creator and install service themselves. `InstallStatus.Failed.archive` says what is wrong with the file of an import, and `ArchiveFault` moved here from the engine.
+- `launch-api` 1.5: `RuntimeChoices`, the versions of Minecraft, the loaders for one and the builds of a loader. The pack kit and the library read `RuntimeProvisioner` for them. `library-page` depends on no part of the engine now but the API of the launch.
+- `PackCovers` in the packs module resolves the pictures of every pack, and `PackView` carries the result. The kit, the warm-up of the host and the activities each asked the resolver themselves, and a `PackView` kept its first answer until the library changed. A source that did not answer is asked again after five minutes, then ten, twenty and forty. `PackArtResolver.cached` no longer reads a pack's folder, which it did while the page was drawn.
+- Several packs can be created and imported at once, and a page left and opened again does not jump to a pack that ended meanwhile.
+- An archive damaged inside is named as damaged. Only one that did not open at all was (`readingArchive`).
+- The notices keep a pack's published picture and never a path of this machine.
+
+### Everything done to a pack is a command of the packs module
+
+- `PackKeys` has `CheckPack`, `SwitchPack`, `RollbackPack`, `RepairPack`, `DetachPack`, `DismissOperation` and `MeasurePack`, and the sources `Work`, `Sizes` and `Abilities`. The pack's settings and the page of its builds drove the operation service, the instance service, the size service and the update hub of the engine themselves.
+- `OperationStatus` and `PackUpdateView` say what happened by types. The engine had `PackOperationPhase` and `PackUpdateStatus` beside them, and the packs module translated one into the other with the reasons as strings. `InstanceWork` moved to `packs-api`.
+- `PackOperationLine` in `pack-ui-kit` words and draws an operation. Both pages had their own copy with their own strings.
+- A delete that left files behind, a delete while the game runs and a detach refused by other work are said in the footer. The first two closed the question and said nothing.
+- The settings of a pack show a build found at start, and what a check found stays after the sheet is closed.
+
+### What a source does to its packs is a contract of the packs API
+
+- `SourcePackWork` with `SourceInstaller`, `PackUpdater`, `PackReattacher` and `PackRepairer` moved from `client-launcher` and `client-core` to `packs-api`. The two source modules name no engine type for it.
+- `SourceBuild` is what an installer takes. It replaces `CataloguePack` and `CataloguePackVersion`, most of whose fields no installer read.
+- There is one `ReattachPreview`. The API had a copy of the engine's with the grade and the basis as strings.
+
+### Repairs to the home and the page of a pack
+
+- A turn of the wheel upwards opens a folded header of the pack page. A list at its top leaves the wheel alone and tells no nested scroll of it, so the header stayed folded (`unfoldsByWheel`).
+- With one pack left the library drops the filters along with the bar that sets them.
+- The kinds of content scroll beside the actions where both do not fit.
+
+### Fewer checks, in one workflow
+
+- Removed: `check-kdoc-links.py`, `check-ci-suites.py`, `check-comments.py`, `check-cursor.py`, `check-motion.py` and `check-artifact-deps.py`. They enforced style or guarded lists that no longer exist, and two of them made the look mandatory where a widget may draw without it.
+- `check-localization.py` replaces `check-i18n.py` and `check-words.py`. It also reads modules that are plain JVM jars, where the old one saw neither a missing key nor localization files in an API.
+- `checks.yml` replaces ten workflows and has no path filter.
+
+### The library is on the home
+
+- `library.packs` is every pack as a grid of covers, last on the home, with a search by name and Minecraft version, a source, a loader and an order. Each tile has its launch, its build, its source and its menu, and the first tile adds a pack from the catalogue, from nothing or from a file. The library was a page of its own that listed the packs of the home's shelf again, with nothing to find one by.
+- The page, its rail entry and `library-page-api` are removed. The rail marks the home entry as active on the pages opened from a pack.
+- The rail draws the icons of the pages not open as outlines, in the ink of the text. They were filled and dimmed twice. `navSelectionOutlineIcons` is on by default and is not read from the old customization file, which wrote the old default down for everybody. The wardrobe is a hanger and the console a terminal, where they were a palette and a wrench.
+
+### The nx corners are nearly square
+
+- `shape-nx` answers 4 dp for a control, a card, a menu and a widget's plate, 2 for a tooltip and a scrollbar, 6 for a sheet and 8 for a dialog. They were 8, 12, 12, 12, 4, 8, 16 and 24. What is round by nature stays round.
+- The parts of a pack's stage ask the shape and motion axes by role. They had a corner, a grey and springs of their own, so another provider would have changed the whole launcher but the home and the pack page. The corners the shell and the install dialog wrote as numbers are asked for too.
+- `NxShapes.capsule` in the kit, and a mark is cut at 8 percent of its side in place of 20.
+
+### The page of an installed pack is built around its picture
+
+- `PackHeader` puts the banner across the window with the name on it, and under it, on the banner's own colours, the launch as the largest control and the facts of the pack in a row. The header was a card 196 dp high with everything in it as small chips. A section that scrolls folds the picture into a strip first (`HeaderFold`), so the list has the window.
+- The names of the sections stand in the middle, and one plane from edge to edge is under all of them. The content was a panel in a panel in a panel, and its filters, search and actions are one line where they fit. In a narrow window the actions left the filters no width at all, and that line scrolls now.
+- The right region is not shown on the page, as on the home: its news have nothing to do with the pack, and the picture and the list take its width.
+- What a pack is staged with moved from the home to `pack-ui-kit` (`BigLaunch`, `SquareAction`, `PackFacts`, `PackColours`), and both pages draw the same parts.
+- The home's stage is readable on a light theme: its facts were light on a light page and its heading dark on the picture. In a narrow window its launch takes the width there is and no longer runs past the edge.
+- A pack of one's own names its source in the interface's language.
+
+### A pack imported from a file has its pictures and imports whole
+
+- `PackPictures` in `pack-content` reads what a pack carries in its own folder: `icon.png`, and the picture its README opens with where that is on `cdn.modrinth.com`. `PackArtResolver` fills with it what neither the source nor the record has, so a pack imported earlier gets its cover too. A detach writes only published addresses into the record (`PackArtResolver.published`), never a path of the machine.
+- The packs module, the notices of a launch and of an update and the activity pill take a pack's icon from the resolver. They read the record alone, and `LaunchTarget.iconUrl` was always null.
+- The limit of 50 000 files refused the export of a played pack after all of its downloads. `UnpackLimits.packContent` holds an archive to ten times its own size, 4 GiB at least, and the count is a million.
+- The files an archive carries are counted as they are written, and a cancel stops between two of them. The count stood at the last download, and a cancel waited for the whole archive.
+- A file cut short or without a pack in it is refused with `PackArchiveRefused`, and the library and the notification show a localized reason. The strings are in `pack-ui-kit`, and the notification reads them from its namespace in place of a copy in `client-i18n`. The notice said `zip END header not found`.
+
+### The news are of the packs and of the game
+
+- `modules/news-packs` is a channel of the packs a person has: the newest build of each, asked of the source it came from, with the first line of its changelog. `modules/news-minecraft` is one of the game: the releases of the Java edition and its news, out of the two public files Mojang's launcher reads. It is a host the launcher did not ask before, `launchercontent.mojang.com`, on by default.
+- `news-api` 4.0: an entry says what it is about in a line (`NewsItem.text`) and which installed pack it is of (`NewsItem.packId`).
+- The band of the home merges the channels by date. A channel that says the same thing every month, with another month's name at the end of the title, says it once.
+
+### The home is a stage for the pack played last, with bands under it
+
+- `home.stage` puts the last played packs on a shelf. The one picked stands wide among the narrow ones, its colours fill the ground behind and run down into the page, and under it are its launch as the largest control there is, its page, its folder and its facts. The colours are the pack's banner asked for at a few dozen pixels, so nothing is blurred on the GPU. A pack with no banner has a cover of its name.
+- `home.places` shows the worlds and the servers of the pack picked, `home.updates` a new launcher and the builds waiting for packs, `home.news` the news of every channel as one band by date. They follow the pick through `HomeKeys.Picked`, a key of the window.
+- The home takes the whole window: the right region is not shown on it, since the news of its rail is on the page now. It scrolls.
+- The name set in type and the table of packs (`home.new.continue`, `home.new.packlist`) leave the shipped home and stay in the palette.
+
+### A wait, an empty list and a failure keep the shape of what is not there
+
+- `NxStandIn` in the kit stands where content would: `NxGhost`s in the shape of a tile, a result, a row, a changelog entry or a text, with what happened written on a plate over the first of them. The search, the project, build and catalogue pack pages, their versions and changelog tabs, a pack's content tab and the home page with no packs draw all three states with it. They drew a spinner, a line of quiet text in the middle of the pane, and a red heading over a filled button.
+- `RetryStateBlock`, `NxStateBlock` and `NxNotBuiltYet` are gone from the kit, the last of which nothing called but its own test. The kit is 2.0 for it.
+- A search that failed says so in the interface's words. It showed the exception's message, `Failed to connect to` with an address, over the words it had. It names the mirror as a mirror and not by the team's name alone, with `SourceView.place`, the name of a source for a sentence, and `catalogue-api` is 7.0 for it.
+
+### The worlds and the servers of a pack are a module's
+
+- `modules/worlds` reads them and answers `worlds-api` 1.0, `modules/worlds-nx` draws them as the widget `worlds.pack`, and the pack page places that widget by kind, with a tab only where something draws it. `WorldScanner`, `ServersDatReader`, `WorldEntry` and `MultiplayerServerEntry` are out of `client-launcher` and `client-core`.
+- The tab read the disk only as it opened. A pack that was read is read again when its game ends.
+- `level.dat_old` and `servers.dat_old`, the copies the game keeps, are read where the file is damaged or missing. A world with neither readable was dropped from the list without a word and is listed as damaged now. A damaged server list read as an empty one and says that it cannot be read.
+- `hidden` in `servers.dat` marks a server joined by its address, which the game keeps and does not list. The tab said the player had hidden it.
+- `artifacts/nbt` is the tag format. It tells gzip by itself and refuses what unpacks past 16 MB or nests deeper than 512. One such file used to take the whole tab down, since neither a stack overflow nor a full heap is an `Exception`.
+- The worlds and the servers are tiles in as many columns as fit, each with its picture to the edge and that picture faintly under the text, where they were cards the width of the window. While they are read, where there are none and where they cannot be read, the row stays with ghosts of its tiles, and what happened is written on the first of them in place of a red heading and a filled button.
+- A world's date and the hours in the pack's header are in the interface's language, and the folder is named only where it differs from the world's name.
+
+### An update fetches the files that changed and not their whole layer
+
+- A layer whose digest changed was fetched from its first byte to its last: 2.5.1 to 2.5.2 took 34 MB for 1.2 MB of changed jars, and a nightly that dropped one library took the 121 MB of the libraries again. `LayerBlob.held` finds the files of a layer the running set has, by content, and the rest comes by range requests into the asset that is published already, so every release out so far can be fetched this way. The runtime is gzipped and still comes whole.
+- `Transfer.held` is that in `artifacts/transfers`: parts of an object that are on disk are copied into the partial, `rangesOwed` plans the rest, and `TransferJournal.pieces` remembers the plan for a resume. A held part of 64 KiB or less between two missing ones is fetched with them. The whole object's digest is checked as before, and a damaged part or a host without ranges costs a whole fetch rather than the update.
+- A block that keeps gaining bytes behind others that have landed no longer counts as an attempt that brought nothing. The engine measured progress by the length of the partial, which the furthest block sets.
+- The progress of an update counts what comes over the network, and a layer finished before a restart counts as done.
+- `LayerPatch` and `ReleaseIndex.patches` are gone. Nothing made a patch or read one.
+
+### Diagnostics are a module, and a crash needs no services to be written down
+
+- `modules/diagnostics` writes crash reports and makes the diagnostic bundle, moved from `client-launcher`. `diagnostics-api` 1.0 is what they are to everybody else: `CrashReports.found` for an application that fell over, and keys for a page with a button. The settings page, Andromeda and Mottie name neither `CrashReporter`, `DiagnosticBundle` nor `IssueReporter` any more.
+- The crash writer finds its folder itself, so the boot carries no `CrashReporter` through `PreBoot`, `Core` and `Result` and swaps none after a move of the data folder.
+- The bundle being made is the module's state and not a page's object. Every entry of it and both parts of an issue's address go through one `Scrub`: the crash file on disk, which was redacted only, has the home folder's name taken out as well.
+- `artifacts/action-ring` is `ActionRing`, and `artifacts/process-memory` is `MemoryReport`, both out of `client-core`. What only a desktop's JVM says of itself comes from `artifacts/process-memory-hotspot`, found on the class path, where it was an `expect` with an Android copy.
+
+### A news channel is a module's
+
+- `modules/news` keeps every news channel with the pages loaded of it and answers `news-api`, which the host answered over a second copy of its types in `client-core`. It has no channel of its own: a module contributes a `NewsSource`. SmartyCraft's module brings its site, `modules/news-curated` the pool of lines, `modules/news-syndication` the RSS or Atom address, where the three were an enum.
+- `news-api` 3.0. `NewsKeys.Channels` is plain data and `NewsKeys.Ask` loads it, where the key handed out feeds with methods. An entry carries its own address, so nothing builds one from the site's, and `UpstreamSite` is gone.
+- What is loaded of a channel is one for the application, so two widgets on it load it once. A page that fails leaves what was loaded before it and says so, where a network that was down read as "no news yet".
+- The person picks the channel on the widget, under its title, from every channel the modules bring. An arrangement saved with `Upstream`, `Curated` or `Custom` opens on the same channel.
+- The address of the feed is `news-syndication`'s own setting, carried over once from `altNewsFeedUrl` and written back there for a build from before it. The settings page draws a field for every channel that takes an address and knows none of them.
+- `HttpClientProvider` is offered to every module and is no longer behind `nexira.host.auth`: it is the one strict client and carries nothing of the person's.
+
+### The launcher asks about no certificate
+
+- The question about a refused certificate is gone with what stood behind it: `SslBypassStore`, `CertificateTrustGate` and its interceptor, the second `OkHttpClient` that skipped verification for a granted host, `net-api` with its four keys, the resident `net.certificate.prompt` and the Network category of the settings, which listed the grants and nothing else. All of it was for one host, SmartyCraft's site, and nothing in the launcher asks that site any more: the bridge answers for it, pictures included.
+- One `OkHttpClient` is under every request, with strict TLS and waits of its own. `DirectHttp`, `BypassHttp` and `DirectChannel` are gone, a service takes `HttpClientProvider`. The waits in `server-config.json` belong to the bridge and `BridgeClient` puts them on its own calls, where they were built into the client of every host and then overridden by Ktor's.
+- `AuthException.isSslError` is gone. A refused certificate is `isNetworkError`: nobody judged the credentials, so the sign-in at start tries again on its backoff, where it used to stop until the person answered.
+- `ssl-bypasses.json` stays in the data folder, read by nothing.
+
+### What the launcher is doing is told by whoever does it
+
+- `modules/activity` keeps the list of what the launcher is doing and answers `activity-api`, which the host answered. It knows no work of its own: a module contributes an `ActivitySource`, and the packs module tells of installs, updates, repairs, content updates and launches. The host's bridges, its registry and the activity types of `client-core` are gone.
+- `modules/activity-nx` draws it: the object over the window and the progress card, with their words. The kinds are the same, so saved documents keep both.
+- `activity-api` 3.0. An action is data, a command's id and its argument. A selection is data too, published and acted on per window by the view that has it, where it was one for the application and carried lambdas. `PackPageHost` is gone with it.
+- An update, a repair or a reattach started by hand is on the activity object with its progress, where only installs, content updates and launches were.
+- The activity object says how work ended, "Done" or "Cancelled", and offers to dismiss only a failure, since the rest leaves by itself. While something is selected the launcher's own work stands apart at the left, where it read as one more thing selected.
+- A launch getting ready reads "Starting" in the interface's language, where it showed the stage as the code names it, `sync` or `auth`. A launch that downloads counts files instead of bytes.
+
+### A module with no platform code can be one JVM jar
+
+- `modules/activity` and `modules/activity-nx` are plain Kotlin JVM projects, used by the desktop and the Android application alike. Neither has a source set per platform nor an `expect` for its widget registry.
+- `scripts/android-links.py` looks up every call of such a module on the phone's class path, which `:apps:android-app:writeClasspath` writes. Compose keeps what each platform answers for itself in classes named after the platform, and no compiler says that one is missing. The Android application answers `Path()` and `PathMeasure()` under the names the desktop has them by.
+- `scripts/check-android-api.py` reads the plain JVM modules the phone carries.
+
+### A pack says which build it is on and where its files are
+
+- `packs-api` 7.3 adds `PackInstance.installedVersion`, the build a pack is on, and `PackInstance.folderIn` with `InstanceFolders`, where its files are. Fifteen places put the first together from two fields and twenty-five the second from the folder's name, and all of them ask the record now.
+
+### What is installed is read by a part of its own
+
+- `engine/pack-scan` reads what a pack's folder holds from the archives themselves: `InstanceContentScanner`, `ContentScanCache` and `dependencyIssues`, moved from `client-launcher`. It is apart from `pack-content`, so whoever only moves files does without a picture codec and a database.
+- `ArchiveReader` reads one archive, and which of a jar's manifests count is decided in one place, where the scan, `ownModIds` and the nested jars each chose for themselves. A nested jar whose Fabric manifest does not parse is read by its Quilt one.
+- `ArchiveMeta` is what an archive says of itself, both as it is read and as it is cached. The entries on disk keep their format.
+- `InstanceContentManager` and `ContentFolderWatch` move to `engine/pack-content`.
+
+### The files of an installed pack are a part of their own
+
+- `engine/pack-content` holds what the launcher knows of an instance's files whichever source the pack came from: `PackFileRecord`, `PendingVariants`, `scanInstanceState`, `managedRealPaths`, `ContentKind` and `ContentRef`, moved from `client-launcher`. `PackPlacedContent.paths` is `PackFileRecord.placedIn`.
+- `OffName` is the one answer to what a switched-off file is called and which files can be switched off. The `.disabled` name was written out in nine files, and the rule for resource and shader packs sat in the mirror's manifest type.
+- `InstanceState.FILES` is the list of files an instance keeps about itself. `PackSnapshotService` reads it there and no longer takes a list in its constructor.
+- `SnapshotRollback` moves to `engine/pack-apply`, beside the rollback it runs.
+- `ModRoster` is the rule for what a build may have in `mods/`, taken out of `SmrtSyncService` with its tests. The launch and its session watch ask it directly, where they asked the mirror's sync service about packs of every source, and a reattach asks it in place of `ModStraySweep`. `IPackSyncService` keeps the switches and the repair, and `enforceRoster`, `inspectRoster` and `settlePending` leave it.
+- An update places an optional mod its caller gives no choice for at the manifest's default, as a sync and a repair do. It placed one on and moved it off at the end.
+
+### Code nothing called is gone
+
+- `client-core`: `DepGraphResolver` and `ModRoleGrouper` (which had drifted from `OptionalContentRules`), `Pack`, `PackLoader` and `LenientEnumSerializer`, `ActionRing.mostRecent`.
+- `launch`: `ClientFileHelper`, `IJavaManager.getJavaPath(version)` and its implementations, two aliases of the BellSoft download address, and the launch events `NoPassword` and `OfflineSkipSync`, which nothing emits (a missing SmartyCraft password ends in `MissingAuthProvider`), with their console lines and notice words.
+- `client-launcher`: `JsonDiskStore`, `ModInstaller.installedProjects`, the graph's `SmartyCraftTransfers` and `CrashReporter` registrations nothing resolved, and the `XodusDiskStore` constructor only tests used.
+
+### One rollback for every way back to a snapshot
+
+- `engine/pack-apply` holds what every change to an installed pack runs inside: `PackSnapshotService`, `ApplyJournal`, `ApplyGuard`, `withBuildOf` and the two exceptions a change waiting for its lock can end in, moved from `client-launcher` whole. `PackRollback.putBack` is new: it restores a snapshot and writes its build onto the record, and the failed apply, the startup recovery and the rollback a player asks for all go through it, where each wrote the same restore and record write itself.
+- `PackUpdateService.rollback` and `ArchivePackUpdater.rollback` are `SnapshotRollback`, which removes what either a manifest or the archive record says the build placed. The mirror's relabel after a rollback stays the mirror's.
+- `PackSnapshotService` takes the files an instance keeps about itself as a constructor argument, where it read the mirror's list. The graph hands it `SmrtSyncService.INSTANCE_STATE_FILES`, the same list.
+- A manual rollback whose record was deleted while it waited throws `InstanceRemovedException`, where it answered with a record that was no longer stored.
+
+### The records of installed packs are kept by a provider of the packs API
+
+- `PackRepository` moves out of `client-core` (where it was `IPackRepository`) into `packs-api` 7.2, with the same members. `PackRepository.found` finds the store on the class path, as the other contracts find theirs.
+- `modules/pack-store-xodus` is the store the launcher brings, the old `XodusPackRepository` moved over whole. It makes its database in the folder `AppFiles` answers, under `db`. Both assemblies and the phone bring it at run time, and the graph asks the contract for it rather than building the class.
+- The phone answers `AppFiles` itself with `PhoneFiles`, the folder the system gives the application, which cannot be moved. Before this nothing answered the contract on a phone, and the store would have failed at its first open.
+
+### A restart from inside a set reaches the set an update has just made
+
+- A set runs with `NEXIRA_SET` in its environment, and `AppRelauncher` passed this process's environment on, so pressing restart after an update had made a set started the installed launcher with `NEXIRA_SET` too. It took itself for a launcher inside a set, skipped its own decision and ran what it carries: on an AppImage from before the native starter, the version the person once downloaded, 2.5.0 for a launcher on 2.5.1. A start from the desktop ran the new set as it should. A relaunch now leaves out `SetHandOff.START_DECISIONS` (`NEXIRA_SET`, `NEXIRA_START_DECIDED`) as it already left out the one-shot recovery request. The fix is in the set that restarts, so it takes effect from the release that carries it.
+
+### Settings sit at the bottom of the rail
+
+- `standard-document.json` moves the `Settings` entry from the rail's `top` slot to the start of `bottom`, before the console and sign out, since settings open as an overlay over whatever page is shown rather than as a page in the row. The instance id is unchanged, and a document of the person's own keeps the rail as it has it.
+
+### Dispatchers.Main runs on the platform's thread
+
+- `host/main-dispatcher` registers a `MainDispatcherFactory` that dispatches to `Platform.main`, and both assemblies bring it. `legacy-app` used to bring `kotlinx-coroutines-swing`, which made `Dispatchers.Main` the AWT event thread: Compose's font resolver and `ContentTabState` in the pack page wrote their state from there, beside the thread that draws, and it was one of the paths that load `libawt`. Mottie had no main dispatcher at all. `Platform.found` is read at the first dispatch, since its first read starts the windowing system.
+
+### Raster pictures are read through a codec contract instead of ImageIO and Java2D
+
+- `modules/raster-api` names the task: `Rasters.measure` reads a picture's size from its header, `decode` reads it into straight RGBA8888 scaled down to a bound, `encodePng` writes it back, and `Rasters.found` finds the codec on the class path. `RasterLimits` holds an untrusted picture to 16 million pixels and 32 MiB, checked before any pixel is decoded. `toArgb` and `alphaAt` read the pixels back.
+- `modules/raster-skia` answers it on the desktop with the Skia Compose already brings (`compileOnly`, so that one copy of Skia runs), `modules/raster-android` with `BitmapFactory` on a phone. Both register as services of the contract.
+- The content scan bounds a mod's icon itself (`IconFit` in `client-launcher`): fitted into 128 pixels and written as PNG, kept as it is when already small, kept undecoded only when small enough to be harmless. The rule was written twice before, once per platform, in `ImageIoIconProcessor` and `AndroidIconProcessor` in the host, and reached the scanner through `IconProcessor` in `client-core` and a container registration. All three are deleted, and so are both registrations.
+- `MainWindow.launcherIcon` decodes the window icon through the contract instead of ImageIO and `BufferedImage.createGraphics`. `libawt.so` still loads by other paths, measured with `-XX:LogClassLoadingCauseFor`: Compose's pointer icons are `java.awt.Cursor`s, the one piece of work `RectManager` puts off as a root attaches goes to skiko's `MainUIDispatcher`, a `javax.swing.Timer`, before `PutOffWork` takes the rest to the platform thread, and libtray decodes the tray icon through ImageIO.
+- `artifacts/raster` is folded into the contract and deleted. Its `decodeRaster` was a second reader of the same subject, naming Skia on the desktop and `BitmapFactory` on a phone, and it held the skins of other players fetched from the network to no limit. The wardrobe and the profile read through `Rasters.found` now, under the same limits. A skin's fingerprint zeroes a fully transparent pixel itself, as the old reader did by its round trip through premultiplied pixels, and `SkinLibrary.refingerprint` writes every stored fingerprint anew from its file when the wardrobe starts, because a half transparent pixel comes out of two codecs rounded differently and a fingerprint from an older build would never match the same skin again.
+- `apps/mottie-desktop` carries `raster-skia`, since Mottie's wardrobe reads skins through the contract too.
+
+### experimental/ is gone
+
+- `experimental/` is deleted: `client-boot` (a boot config and its reader, superseded by `apps/boot` and `module-loader`), `sdl-spike` (the spike the SDL host grew from, built apart and no longer compiling against the launcher), and three design notes from before the split into modules (`ui-layer-map.md`, `widget-plugin-plan.md`, `player-cluster-audit.md`), whose findings that still hold live in the architecture page and the issues.
+
+### The offline provider is gone
+
+- `engine/client-auth-offline` is deleted. Neither launcher carried it since the provider was cut loose, and it did not cover playing under a name: it checked only that a name was not blank, gave no skin, and left the token and `userType` to the launch. `NameAuthProvider` stays in `client-auth`, so an assembly can still bring a provider of its own, and the account tests stand in for one with a `NameOnly` of their own.
+
+### A pack starts right on a server or in a world
+
+- A press on a server or a world of a pack starts the game right there, on the Worlds tab and on the home. `PackKeys.LaunchInto` carries a `LaunchTarget`, and `TargetArguments` reads out of the version file how the game is told: quick play from 1.20 on, `--server` and `--port` from 1.6 to 1.19.4, where a world cannot be told. `PackKeys.LaunchTargets` says what a version takes, and `NxPlayMark` is the sign on a tile.
+- A pack can have a server it always goes to, chosen in its settings among those of its list (`InstanceRuntime.server`), none by default. Offline the game opens in its menu.
+- The address of a server and the record of its domain moved out of `modules/worlds` into `artifacts/server-address`, since the launch needs them as well.
+
+### Old versions of the game start
+
+- Minecraft before 1.6 starts and has its sounds. Every version was started through the main class of 1.6 and later, which those have not. The class is the one of the version file now, `MojangVersion.gameTemplate` holds the arguments of the versions up to 1.6.4, and `EnvironmentPreparer.placeAssets` lays the sounds out in the pack. The notice that there would be none is gone.
+- Minecraft 1.6 gets its session as `--session`. It takes no `--accessToken` and was started without one.
+- Forge installs for Minecraft 1.6.1 to 1.12.2. `ForgeLegacyResolver` read `version.json` alone, which only the last builds for 1.12.2 carry, and reads the profile in `install_profile.json` as well.
+- Forge for 1.7.2 and the early builds for 1.6.4 and 1.7.10 start on Java 8. Their FML sorts a list while it is walked, which Java 8 refuses, so LegacyJavaFixer of Forge's own maven is brought in as a library.
+- LiteLoader, Cleanroom and lwjgl3ify are offered only for the Minecraft versions they run, and a loader picked before the version was changed is no longer kept unseen.
+- LiteLoader on 1.5.2 reads the mods and keeps the worlds of its pack. It used the `.minecraft` of the home folder.
+- Minecraft 1.13 to 1.18.2 starts on arm64 computers: Apple Silicon Macs, Linux and Windows. It was refused there, since LWJGL has no arm64 natives before 3.3. `Arm64Libraries` puts one later release in the place of its own, jars and natives, each pinned by its digest, and on macOS a GLFW that sets no icon, the bridge to Objective-C and the narrator of 1.12 to 1.13.2 as well, which ended 1.12.2 too.
+- On Windows for arm64 what asks for Java 8 runs on Java 11, since nobody builds 8 for it. Forge for 1.13 and 1.14 does not start on that one.
+
+### Signing in with Microsoft works for everybody
+
+- The launcher signed in as an Azure application of its own that Microsoft has not approved for Minecraft, so `login_with_xbox` refused everybody who had no other id in `msa-config.json`. The default of `MsaConfig` is the application of Minecraft's own launcher now, as in Modrinth App. It is older than Azure and known to `login.live.com` alone, so `MsaFlow` holds both ways, Azure and that one, and picks by the shape of the id. An id of `msa-config.json` or `NEXIRA_MSA_CLIENT_ID` is taken as before.
+
+### A picture in a description stands where its author put it
+
+- `ImageBlock` in `markup-compose` was given no alignment, so a picture that is a block of its own stood at the left edge in a centred block, beside a heading and badges in the middle, and one with `align="right"` stood there too. It takes its own alignment now, or that of the block it is in.
+
+### The release page names every file, and the descriptions say what the launcher runs
+
+- `compose-release-body.sh` lists the downloads by platform with the processor each is for, says which Minecraft and which loaders the launcher runs, and names the update parts, the indexes, the zsync files and the manifest, which stood in the assets with nothing about them.
+- `build_release.yml` has no default version for a manual run. The old one was `1.3.0`.
+- The README is written anew and has a Russian copy: Android, all the loaders, a comparison with the official launcher, and what a Minecraft licence is for. The comparison in full is a page of the site, `official-launcher.md`.
+- The site no longer says that packs can be brought over from other launchers, since nothing in the interface does it.
+- The installation page has a table of the Minecraft versions each platform starts.
+- The privacy section lists what goes out by itself apart from what a person asks for, by the code: the sign-in again at start, the pictures of every installed pack, the download of the launcher's update, the word the mirror counts installs by.
+- The metainfo and the desktop entry describe more than SMARTYcraft's servers.
+- The desktop entry is no longer registered for `nexira:` links. Nothing in the launcher ever read one, so such a link opened it and did nothing.
+
 ## [2.5.2] - 2026-12-21
 
 Fixes on top of 2.5.1 and nothing else. The work on `dev` since 2.5.0 waits for the next release.

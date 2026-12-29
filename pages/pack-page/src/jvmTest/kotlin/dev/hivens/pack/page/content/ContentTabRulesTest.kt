@@ -1,11 +1,13 @@
 package dev.hivens.pack.page.content
 
-import dev.hivens.core.api.dto.smrt.SmrtAssetEntry
-import dev.hivens.core.api.dto.smrt.SmrtModEntry
-import dev.hivens.core.api.dto.smrt.SmrtSource
-import dev.hivens.core.data.OptionalContentRules
-import dev.hivens.launcher.content.ContentKind
-import dev.hivens.launcher.instance.InstalledContent
+import dev.hivens.catalogue.api.ProjectDetails
+import dev.hivens.packs.api.BuildContents
+import dev.hivens.packs.api.BuildEntry
+import dev.hivens.packs.api.EntryProblem
+import dev.hivens.launcher.instance.ModUpdate
+import dev.hivens.pack.content.ContentKind
+import dev.hivens.pack.content.ContentRef
+import dev.hivens.pack.scan.InstalledContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -15,7 +17,7 @@ import kotlin.test.assertTrue
 /**
  * The rules the Content tab renders rows by: who may toggle what, where that
  * toggle is written, and what the pack still owns. Pure, so the matrix is pinned
- * without a scanner, a manifest client or an instance on disk -- it used to live
+ * without a scanner, a source or an instance on disk. It used to live
  * inside a list item's lambda, where none of it could be checked.
  */
 class ContentTabRulesTest {
@@ -35,19 +37,16 @@ class ContentTabRulesTest {
         sizeBytes   = 0,
     )
 
-    private fun entry(name: String, required: Boolean) = SmrtModEntry(
-        filename = name,
-        sha1     = "0".repeat(40),
-        sizeBytes = 0,
-        required = required,
-        source   = SmrtSource.Unknown,
-    )
+    private fun entry(name: String, required: Boolean, folder: String = "mods") =
+        BuildEntry(path = "$folder/$name", key = name, sha1 = "0".repeat(40), size = 0, optional = !required)
+
+    private fun byPath(vararg entries: BuildEntry): (InstalledContent) -> BuildEntry? = { row -> entries.firstOrNull { it.path == row.packPath() } }
 
     // -- one row --------------------------------------------------------------
 
     @Test
     fun `a detached instance owns its mods outright`() {
-        val rules = contentRowRules(content("sodium.jar"), manifestEntry = null, userOwned = true, optionalEnabled = null)
+        val rules = contentRowRules(content("sodium.jar"), entry = null, userOwned = true, optionalEnabled = null)
         assertTrue(rules.showToggle)
         assertTrue(rules.canDelete)
         assertFalse(rules.optional, "with no pack entry the toggle is a rename on disk")
@@ -58,7 +57,7 @@ class ContentTabRulesTest {
     fun `a required pack mod cannot be touched`() {
         val rules = contentRowRules(
             content("core.jar", enabled = false),
-            manifestEntry   = entry("core.jar", required = true),
+            entry           = entry("core.jar", required = true),
             userOwned       = false,
             optionalEnabled = null,
         )
@@ -71,7 +70,7 @@ class ContentTabRulesTest {
     fun `an optional pack mod toggles through the pack, not the disk`() {
         val rules = contentRowRules(
             content("shaders.jar"),
-            manifestEntry   = entry("shaders.jar", required = false),
+            entry           = entry("shaders.jar", required = false),
             userOwned       = false,
             optionalEnabled = false,
         )
@@ -83,11 +82,11 @@ class ContentTabRulesTest {
 
     @Test
     fun `an optional mod with no pack state yet falls back to the file`() {
-        // The relabel on disk lands asynchronously; until the pack state carries
+        // The files on disk are switched behind it. Until the pack state carries
         // an entry, what the scan saw is the honest answer.
         val rules = contentRowRules(
             content("extras.jar", enabled = false),
-            manifestEntry   = entry("extras.jar", required = false),
+            entry           = entry("extras.jar", required = false),
             userOwned       = false,
             optionalEnabled = null,
         )
@@ -98,7 +97,6 @@ class ContentTabRulesTest {
     fun `cosmetics stay user-managed on a tracked instance`() {
         for (kind in listOf(ContentKind.ResourcePack, ContentKind.ShaderPack)) {
             val rules = contentRowRules(content("pretty.zip", kind = kind), null, userOwned = false, optionalEnabled = null)
-            assertTrue(rules.showToggle, "$kind is not part of the pack contract")
             assertTrue(rules.canDelete, "$kind is not part of the pack contract")
         }
     }
@@ -107,7 +105,7 @@ class ContentTabRulesTest {
     fun `a tracked mod the pack does not list is display-only`() {
         // A Modrinth or SC instance: nothing curates the row here, and the
         // instance is not the user's to edit until it is detached.
-        val rules = contentRowRules(content("stray.jar"), manifestEntry = null, userOwned = false, optionalEnabled = null)
+        val rules = contentRowRules(content("stray.jar"), entry = null, userOwned = false, optionalEnabled = null)
         assertFalse(rules.showToggle)
         assertFalse(rules.canDelete)
     }
@@ -117,23 +115,23 @@ class ContentTabRulesTest {
         val core = entry("core.jar", required = true)
         val rules = contentRowRules(
             content("alt.jar"),
-            manifestEntry   = entry("alt.jar", required = false),
+            entry           = entry("alt.jar", required = false),
             userOwned       = false,
             optionalEnabled = true,
-            problems        = listOf(OptionalContentRules.Problem.ConflictsWith(core)),
+            problems        = listOf(EntryProblem.ConflictsWith(core)),
         )
         assertTrue(rules.showToggle, "the player may still turn it either way")
-        assertEquals(OptionalContentRules.Problem.ConflictsWith(core), rules.problem)
+        assertEquals(EntryProblem.ConflictsWith(core), rules.problem)
     }
 
     @Test
     fun `a row the pack does not curate carries no problem`() {
         val rules = contentRowRules(
             content("stray.jar"),
-            manifestEntry   = null,
+            entry           = null,
             userOwned       = true,
             optionalEnabled = null,
-            problems        = listOf(OptionalContentRules.Problem.NeedsDisabled(entry("lib.jar", required = false))),
+            problems        = listOf(EntryProblem.NeedsDisabled(entry("lib.jar", required = false))),
         )
         assertNull(rules.problem)
     }
@@ -165,6 +163,38 @@ class ContentTabRulesTest {
         assertEquals(emptyList(), filterContent(items, "nothing-like-this", ContentFilter.All))
     }
 
+    /** A pack put in from the catalogue was listed as `Better-Leaves` out of its file name, and could not be found by its own. */
+    @Test
+    fun `a resource pack is called what its project is called, and found by it, and a mod names itself`() {
+        val leaves = content("Better-Leaves-9.6.zip", kind = ContentKind.ResourcePack)
+        val project = ProjectDetails(source = "test", id = "p", slug = "", title = "Motschen's Better Leaves")
+
+        assertEquals("Motschen's Better Leaves", contentName(leaves, project))
+        assertEquals("Better-Leaves-9.6", contentName(leaves, null), "one no source knows goes by its file")
+        assertEquals("sodium", contentName(content("sodium.jar"), project))
+        assertEquals(
+            listOf("Better-Leaves-9.6.zip"),
+            filterContent(items + leaves, "motschen", ContentFilter.All, nameOf = { contentName(it, project) }).map { it.fileName }.filter { it.startsWith("Better") },
+        )
+    }
+
+    @Test
+    fun `a pack's own resource pack is called and drawn as its build has it, before its project, and a mod is not`() {
+        val leaves = content("Better-Leaves-9.6.zip", kind = ContentKind.ResourcePack)
+        val named = entry("Better-Leaves-9.6.zip", required = true, folder = "resourcepacks").copy(title = "Leaves of the pack", iconUrl = "https://example.org/leaves.png")
+        val project = ProjectDetails(source = "test", id = "p", slug = "", title = "Motschen's Better Leaves")
+
+        assertEquals("Leaves of the pack", contentName(leaves, project, named))
+        assertEquals("Motschen's Better Leaves", contentName(leaves, project, named.copy(title = " ")), "an entry with no name says nothing")
+        val mod = entry("sodium.jar", required = true).copy(title = "Sodium of the pack", iconUrl = "https://example.org/sodium.png")
+        assertEquals("sodium", contentName(content("sodium.jar"), null, mod))
+
+        val icons = iconsOf(BuildContents(listOf(named, mod, entry("dark.zip", required = true, folder = "shaderpacks"))))
+        assertEquals(setOf(leaves.selectionKey()), icons.keys)
+        assertEquals("https://example.org/leaves.png", (icons.values.single() as ContentIconState.Url).url)
+        assertEquals(emptyMap(), iconsOf(null))
+    }
+
     @Test
     fun `filter and search compose`() {
         assertEquals(emptyList(), filterContent(items, "sodium", ContentFilter.ShaderPacks))
@@ -194,14 +224,14 @@ class ContentTabRulesTest {
         assertEquals(
             emptyList(),
             filterContent(items, "", ContentFilter.All, only, emptySet()),
-            "no manifest means nothing is curated, which is empty rather than everything",
+            "no contents means nothing is curated, which is empty rather than everything",
         )
     }
 
     @Test
     fun `the state axis reads the row, not the file name`() {
-        // An optional mod switched off is off in the record before the relabel
-        // lands on disk, and the list has to agree with the switch beside it.
+        // An optional mod switched off is off in the record before its file
+        // is switched, and the list has to agree with the switch beside it.
         val offByRecord = setOf("sodium.jar")
         val shown = filterContent(
             items       = items,
@@ -216,9 +246,6 @@ class ContentTabRulesTest {
 
     @Test
     fun `the owner axis separates what the pack ships from what the player added`() {
-        // A resource pack the pack ships is in the manifest's ASSETS, under a path
-        // rather than a bare name -- reading only the mods filed every mirror-shipped
-        // resource pack under the player.
         val packContent = setOf(
             contentKey(ContentKind.Mod, "sodium.jar"),
             contentKey(ContentKind.ResourcePack, "faithful.zip"),
@@ -289,7 +316,7 @@ class ContentTabRulesTest {
     }
 
     @Test
-    fun `a manifest asset is filed under the folder its path names`() {
+    fun `a file of the build is filed under the folder its path names`() {
         assertEquals(ContentKind.ResourcePack, kindOfDest("resourcepacks/FreshAnimations.zip"))
         assertEquals(ContentKind.ShaderPack, kindOfDest("shaderpacks/complementary.zip"))
         assertEquals(ContentKind.Mod, kindOfDest("mods/sodium.jar"))
@@ -320,38 +347,28 @@ class ContentTabRulesTest {
 
     @Test
     fun `the pack's share of a selection is what blocks an action`() {
-        val manifest = mapOf(
-            "core.jar" to entry("core.jar", required = true),
-            "shaders.jar" to entry("shaders.jar", required = false),
-        )
+        val named = byPath(entry("core.jar", required = true), entry("shaders.jar", required = false))
         val picked = listOf(
             content("core.jar"),      // pack-owned, required
             content("shaders.jar"),   // pack-owned, but the user may flip it
             content("stray.jar"),     // tracked instance, unlisted: still not the user's
             content("faithful.zip", kind = ContentKind.ResourcePack),
         )
-        assertEquals(2, lockedCount(picked, userOwns = { false }, manifestMods = manifest))
-        assertEquals(0, lockedCount(picked, userOwns = { true }, manifestMods = manifest), "detaching hands everything back")
+        assertEquals(2, lockedCount(picked, userOwns = { false }, entryOf = named))
+        assertEquals(0, lockedCount(picked, userOwns = { true }, entryOf = named), "detaching hands everything back")
     }
 
     // -- resource packs the pack ships ----------------------------------------
 
-    private fun asset(dest: String, required: Boolean) = SmrtAssetEntry(
-        dest = dest,
-        sha1 = "0".repeat(40),
-        sizeBytes = 0,
-        required = required,
-        source = SmrtSource.Unknown,
-    )
+    private fun pack(name: String, required: Boolean) = entry(name, required, "resourcepacks")
 
     @Test
     fun `a resource pack the pack requires stays on and stays the pack's`() {
         val rules = contentRowRules(
             content("faithful.zip", kind = ContentKind.ResourcePack, enabled = false),
-            manifestEntry = null,
+            entry = pack("faithful.zip", required = true),
             userOwned = false,
             optionalEnabled = null,
-            assetEntry = asset("resourcepacks/faithful.zip", required = true),
         )
         assertTrue(rules.effectiveEnabled)
         assertFalse(rules.showToggle)
@@ -359,53 +376,46 @@ class ContentTabRulesTest {
     }
 
     @Test
-    fun `a resource pack the pack offers is switched through the pack and not deleted`() {
-        val rules = contentRowRules(
-            content("faithful.zip", kind = ContentKind.ResourcePack),
-            manifestEntry = null,
-            userOwned = false,
-            optionalEnabled = false,
-            assetEntry = asset("resourcepacks/faithful.zip", required = false),
-        )
-        assertTrue(rules.optional)
-        assertTrue(rules.showToggle)
-        assertFalse(rules.effectiveEnabled, "the pack's record says off, whatever the name on disk says")
+    fun `a resource pack a source marks as optional has no switch and stays the pack's`() {
+        val entry = pack("faithful.zip", required = false)
+        val row = content("faithful.zip", kind = ContentKind.ResourcePack)
+        val rules = contentRowRules(row, entry = entry, userOwned = false, optionalEnabled = null)
+        assertFalse(rules.showToggle)
+        assertFalse(rules.optional)
         assertFalse(rules.canDelete)
+        assertTrue(rules.effectiveEnabled)
+        assertEquals(1, lockedCount(listOf(row), userOwns = { false }, entryOf = byPath(entry)))
     }
 
     @Test
     fun `a resource pack the player added stays theirs on a tracked pack`() {
         val rules = contentRowRules(content("mine.zip", kind = ContentKind.ResourcePack), null, userOwned = false, optionalEnabled = null)
-        assertTrue(rules.showToggle)
+        assertFalse(rules.showToggle, "it is selected in the game")
         assertTrue(rules.canDelete)
         assertFalse(rules.optional)
     }
 
+    /** A pack is selected in the game, and lying in its folder it does nothing. A detached pack is no different. */
     @Test
-    fun `a required pack resource pack counts among what blocks an action, an optional one does not`() {
-        val picked = listOf(
-            content("faithful.zip", kind = ContentKind.ResourcePack),
-            content("extra.zip", kind = ContentKind.ResourcePack),
-            content("mine.zip", kind = ContentKind.ResourcePack),
-        )
-        val assets = mapOf(
-            contentKey(ContentKind.ResourcePack, "faithful.zip") to asset("resourcepacks/faithful.zip", required = true),
-            contentKey(ContentKind.ResourcePack, "extra.zip") to asset("resourcepacks/extra.zip", required = false),
-        )
-        assertEquals(1, lockedCount(picked, userOwns = { false }, manifestMods = emptyMap(), manifestAssets = assets))
+    fun `no resource or shader pack has a switch, whoever owns it, and a mod of the player's does`() {
+        for (kind in ContentKind.entries) {
+            val rules = contentRowRules(content("mine", kind = kind), null, userOwned = true, optionalEnabled = null)
+            assertEquals(kind == ContentKind.Mod, rules.showToggle, "$kind")
+            assertTrue(rules.canDelete)
+        }
     }
 
     /**
-     * Offline, or with a build the mirror retired, the manifest that says which of
-     * the pack's assets may be switched cannot be read, and every one of them read as
+     * Offline, or with a build its source retired, the contents that say which of
+     * the pack's files may be switched cannot be read, and every one of them read as
      * the player's own: a required one had a raw switch and a delete.
      */
     @Test
-    fun `without its manifest a pack's own resource pack is locked, shown as it lies, and blocks an action`() {
+    fun `without its contents a pack's own resource pack is locked, shown as it lies, and blocks an action`() {
         val packs = content("faithful.zip", kind = ContentKind.ResourcePack, enabled = false)
         val mine = content("mine.zip", kind = ContentKind.ResourcePack)
 
-        val rules = contentRowRules(packs, manifestEntry = null, userOwned = false, optionalEnabled = null, packFile = true)
+        val rules = contentRowRules(packs, entry = null, userOwned = false, optionalEnabled = null, packFile = true)
 
         assertFalse(rules.showToggle)
         assertFalse(rules.canDelete, "the next sync would put it back")
@@ -413,9 +423,18 @@ class ContentTabRulesTest {
         assertEquals(
             1,
             lockedCount(
-                listOf(packs, mine), userOwns = { false }, manifestMods = emptyMap(),
+                listOf(packs, mine), userOwns = { false }, entryOf = { null },
                 packFiles = setOf(contentKey(ContentKind.ResourcePack, "faithful.zip")),
             ),
         )
+    }
+
+    @Test
+    fun `the question before an update names each project with the version it leaves and the one it gets`() {
+        fun update(file: String, from: String?, to: String) = ContentRef(ContentKind.Mod, file).let {
+            it to ModUpdate(it, from, projectId = file, versionId = to, versionNumber = to, versionType = "release", fileName = file, url = "", sha1 = "", sizeBytes = 0)
+        }
+        val rows = listOf(content("sodium.jar"), content("iris.jar"), content("Defrosted.jar"))
+        assertEquals("Defrosted: v1.4.1 → v1.5\nsodium: 0.6.13", updateLines(rows, mapOf(update("sodium.jar", null, "0.6.13"), update("Defrosted.jar", "v1.4.1", "v1.5"))))
     }
 }

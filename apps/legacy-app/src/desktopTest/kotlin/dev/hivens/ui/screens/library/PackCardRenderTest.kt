@@ -1,7 +1,10 @@
 package dev.hivens.ui.screens.library
 
+import dev.hivens.packs.api.CompatChange
+import dev.hivens.packs.api.UpdateDirection
 import dev.hivens.ui.testGraph
-import dev.hivens.library.page.PackCard
+import dev.hivens.library.page.PackTile
+import dev.hivens.library.page.tileHeight
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.ui.host.HostGraph
 import dev.hivens.ui.screens.packScreensFrom
@@ -9,35 +12,36 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.SourceView
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
 import dev.hivens.launch.InstanceWorkRegistry
+import dev.hivens.launch.LaunchControlMode
+import dev.hivens.pack.ui.kit.LaunchControl
+import dev.hivens.ui.icons.NxIcon
+import dev.hivens.ui.nx.PlayTone
 import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.sources.EngineSources
-import dev.hivens.launcher.sources.PackArtResolver
-import dev.hivens.launcher.sources.SourceWorks
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackUpdateView
 import dev.hivens.packs.toPackView
 import dev.hivens.themes.Themes
 import dev.hivens.ui.i18n.ShippedLanguageProvider
-import dev.hivens.ui.navigation.NavRequests
-import dev.hivens.ui.notifications.IndicationCenter
 import dev.hivens.ui.settle
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxThemed
@@ -118,7 +122,7 @@ class PackCardRenderTest {
         mcVersion = "1.21.1",
     )
 
-    private class FakeRepo(private val packs: List<PackInstance>) : IPackRepository {
+    private class FakeRepo(private val packs: List<PackInstance>) : PackRepository {
         private val flow = MutableStateFlow(packs)
         override fun observe(): StateFlow<List<PackInstance>> = flow
         override suspend fun list(): List<PackInstance> = packs
@@ -129,7 +133,7 @@ class PackCardRenderTest {
 
     /** The packs module's update statuses, as it would answer them: a build waiting for the plain pack. */
     private val keys = SourceRegistry().apply {
-        register(PackKeys.Updates, flowSource(MutableStateFlow(mapOf("inst-1" to PackUpdateView.Pending("2.8.1", PackUpdateView.Pending.NEWER, "same")))))
+        register(PackKeys.Updates, flowSource(MutableStateFlow(mapOf("inst-1" to PackUpdateView.Pending("2.8.1", UpdateDirection.Newer, CompatChange.Same)))))
         // The two sources the build carries, brought in. The orphan's is not among them.
         register(
             CatalogueKeys.Sources,
@@ -139,11 +143,8 @@ class PackCardRenderTest {
 
     private fun graph(): LauncherGraph {
         return testGraph { graph ->
-            single<IPackRepository> { FakeRepo(listOf(instance, forked, orphan)) }
+            single<PackRepository> { FakeRepo(listOf(instance, forked, orphan)) }
             // No source is loaded, so nothing asks the network for a cover.
-            single { PackArtResolver(SourceWorks()) }
-            single { IndicationCenter() }
-            single { NavRequests() }
             // The card asks whether the pack may be deleted right now.
             single<RunningPackSource> {
                 object : RunningPackSource {
@@ -158,7 +159,7 @@ class PackCardRenderTest {
     @OptIn(ExperimentalComposeUiApi::class)
     private fun sheet(name: String, graph: LauncherGraph, dark: Boolean, body: @Composable () -> Unit) {
         val d = 2f
-        val scene = ImageComposeScene((520 * d).toInt(), (480 * d).toInt(), density = Density(d)) {
+        val scene = TestScene((520 * d).toInt(), (480 * d).toInt(), density = Density(d)) {
             HostGraph(graph) {
                 ShippedLanguageProvider("ru") {
                     NxThemed(Themes.default, dark = dark) {
@@ -185,16 +186,22 @@ class PackCardRenderTest {
         assertTrue(bytes.size > 20_000, "$name drew almost nothing (${bytes.size} bytes)")
     }
 
+    private val play = LaunchControl(LaunchControlMode.Play, block = null, label = "Play", icon = NxIcon.PlayArrow, tone = PlayTone.Ready, progress = null, onClick = {})
+
+    @Composable
+    private fun Tile(pack: PackInstance) = PackTile(pack.toPackView(), play, width = 238.dp, height = tileHeight(238.dp), onOpen = {}, onOpenFolder = {}, onDelete = {})
+
     @Test
     fun `pack cards hold their chips under both styles`() {
         val graph = graph()
         listOf(true, false).forEach { dark ->
             sheet("pack-cards-${if (dark) "dark" else "light"}", graph, dark) {
-                // Library: a plain pack carrying the update badge in its corner, and
-                // a fork whose version string is long enough to crowd the row.
-                PackCard(instance.toPackView(), onOpenDetail = {}, onOpenFolder = {}, onDelete = {})
-                PackCard(forked.toPackView(), onOpenDetail = {}, onOpenFolder = {}, onDelete = {})
-                PackCard(orphan.toPackView(), onOpenDetail = {}, onOpenFolder = {}, onDelete = {})
+                // Library: a plain pack carrying the update badge on its cover, a fork whose
+                // version string is long enough to crowd its line, and one whose source is gone.
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    listOf(instance, forked).forEach { Tile(it) }
+                }
+                Tile(orphan)
                 // Browse: a title, a tagline and four chips in the same height.
                 BrowsePackCard(catalogue, onClick = {})
             }

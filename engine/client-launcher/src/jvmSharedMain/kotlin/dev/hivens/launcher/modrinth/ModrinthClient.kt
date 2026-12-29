@@ -17,7 +17,6 @@ import dev.hivens.core.api.dto.modrinth.ModrinthHashQuery
 import dev.hivens.core.api.dto.modrinth.ModrinthUpdateQuery
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
 import dev.hivens.launcher.cache.ModrinthCaches
-import dev.hivens.launcher.content.ContentKind
 import dev.hivens.transfer.metadataTimeout
 import io.ktor.client.request.get
 import io.ktor.client.request.post
@@ -25,7 +24,6 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
-import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.Dispatchers
@@ -39,9 +37,7 @@ import java.nio.file.Path
 /**
  * HTTP client for Modrinth's public, key-less `/v2` API. Split out of
  * [dev.hivens.launcher.smrt.SmrtPackClient] so the mirror client stays mirror-only
- * and Modrinth can grow into a first-class catalogue source. Uses the "direct"
- * HttpClient (strict TLS, no per-host bypass) -- api.modrinth.com is a public
- * CDN-fronted endpoint that needs none of the SmartyCraft channel's handling.
+ * and Modrinth can grow into a first-class catalogue source.
  */
 class ModrinthClient(
     private val httpProvider: HttpClientProvider,
@@ -82,21 +78,6 @@ class ModrinthClient(
         val url = "$API_BASE/v2/project/$projectId/version/$versionId"
         return caches.version.get(url) { getJson(url) }
     }
-
-    /**
-     * Identify a file by its SHA1 via `/v2/version_file/{hash}`. Returns the
-     * owning version (whose `project_id` leads to the project icon) or null when
-     * the hash is unknown to Modrinth (a local / non-Modrinth artifact -- a 404).
-     * Backs the Content-tab icon fallback for origin-agnostic instances, where
-     * there is no manifest project_id to look up by.
-     *
-     * Only the 404 answers null. A timeout, a rate limit or a cancelled caller
-     * used to come back indistinguishable from it, and callers cache this answer:
-     * a mod whose lookup was interrupted was then recorded as one the catalogue
-     * has never heard of, for as long as the launcher ran.
-     */
-    suspend fun versionByHash(sha1: String): ModrinthVersion? =
-        getJsonOrNull<ModrinthVersion>("$API_BASE/v2/version_file/$sha1?algorithm=sha1")
 
     /**
      * Search the catalogue, restricted to modpacks via a project-type facet.
@@ -144,36 +125,6 @@ class ModrinthClient(
     /** The catalogue's loaders and the project types each publishes. */
     suspend fun loaderTags(): List<ModrinthLoaderTag> =
         getJson("$API_BASE/v2/tag/loader")
-
-    /**
-     * Search the catalogue for projects of one [kind], narrowed to what runs on a
-     * pack when one is named, and by [filters] on top.
-     *
-     * A blank [mcVersion] drops the game-version narrowing. For mods, [loader]
-     * narrows to every loader whose builds the pack runs, see [acceptedLoaders], so a
-     * Quilt pack is shown Fabric mods as well, and a blank one drops it. Resource
-     * packs and shaders are published for the game rather than for a mod loader, so
-     * the loader never narrows them.
-     */
-    suspend fun searchProjects(
-        kind: ContentKind,
-        query: String,
-        mcVersion: String = "",
-        loader: String = "",
-        offset: Int = 0,
-        limit: Int = 40,
-        /** The catalogue's order: `relevance`, `downloads`, `follows`, `newest` or `updated`. */
-        index: String = "relevance",
-        filters: Collection<SearchFilter> = emptyList(),
-    ): ModrinthSearchResponse {
-        val pack = buildList {
-            if (mcVersion.isNotBlank()) add(SearchFilter(FilterField.GameVersion, mcVersion))
-            if (kind == ContentKind.Mod && loader.isNotBlank()) {
-                acceptedLoaders(loader, mcVersion).forEach { add(SearchFilter(FilterField.Loader, it)) }
-            }
-        }
-        return search(projectTypeOf(kind), query, pack + filters, offset, limit, index)
-    }
 
     /**
      * Search the catalogue for [projectType] narrowed by [filters], see
@@ -260,20 +211,6 @@ class ModrinthClient(
     }
 
     /**
-     * The build of [projectId] this pack should take, or null when none runs on it.
-     * The rule is [chooseBuild].
-     *
-     * Null MEANS there is none. It used to fall back on the newest build overall,
-     * which every caller then read as "here is the one for you" and installed: a
-     * jar for another loader, or another game version, put into the folder without
-     * a word. All three callers already treat null as "this project does not
-     * support this pack", so the fallback was contradicting the only readings of
-     * its own result.
-     */
-    suspend fun newestMatchingVersion(projectId: String, mcVersion: String, loader: String): ModrinthVersion? =
-        chooseBuild(listVersions(projectId), mcVersion, loader)
-
-    /**
      * Fetch a file to [target]; a file already there is left alone.
      *
      * Held to [sha1], which every caller has from the version metadata it took the
@@ -321,18 +258,6 @@ class ModrinthClient(
         json.decodeFromString<T>(resp.bodyAsText())
     }
 
-    /**
-     * As [getJson], but a 404 is an answer rather than a failure: the catalogue
-     * has no such thing. Every other status still throws, so "we could not ask"
-     * never reads as "there is nothing to find".
-     */
-    private suspend inline fun <reified T> getJsonOrNull(url: String): T? = withContext(Dispatchers.IO) {
-        val resp = requestJson(url)
-        if (resp.status == HttpStatusCode.NotFound) return@withContext null
-        failUnlessSuccess(resp, url)
-        json.decodeFromString<T>(resp.bodyAsText())
-    }
-
     /** The GET every metadata read here shares: the agent, the accept, the tighter timeout. */
     private suspend fun requestJson(url: String): HttpResponse = httpProvider.current.get(url) {
         headers.append("User-Agent", USER_AGENT)
@@ -347,13 +272,6 @@ class ModrinthClient(
     }
 
     companion object {
-        /** The catalogue's project type for what lands in a [kind] folder. */
-        fun projectTypeOf(kind: ContentKind): String = when (kind) {
-            ContentKind.Mod -> "mod"
-            ContentKind.ResourcePack -> "resourcepack"
-            ContentKind.ShaderPack -> "shader"
-        }
-
         const val API_BASE = "https://api.modrinth.com"
         private const val USER_AGENT = "Nexira-modrinth-client"
 

@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -79,6 +80,8 @@ fun NxField(
     revealLabel: String? = null,
     /** The name of the eye while the password is shown. */
     concealLabel: String? = null,
+    /** The room between the edge of the field and its text. */
+    inset: PaddingValues = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
 ) {
     NxSurface(
         kind     = SurfaceKind.Field,
@@ -91,7 +94,7 @@ fun NxField(
         // field's own edge landed on nothing, and to the shell it was a press
         // outside the field, which let go of the caret.
         val decoration: @Composable (@Composable () -> Unit) -> Unit = { inner ->
-            Box(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+            Box(Modifier.padding(inset)) {
                 if (value.isEmpty()) {
                     NxText(placeholder, style = ts.copy(color = NxInk.quiet))
                 }

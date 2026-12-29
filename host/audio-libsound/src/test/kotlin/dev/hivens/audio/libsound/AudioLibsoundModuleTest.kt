@@ -4,7 +4,9 @@ import dev.hivens.app.information.api.AppInformationApi
 import dev.hivens.audio.api.AudioApi
 import dev.hivens.audio.api.AudioLatency
 import dev.hivens.audio.api.AudioOutput
+import dev.hivens.audio.api.AudioRole
 import dev.hivens.libsound.LatencyProfile
+import dev.hivens.libsound.MediaRole
 import dev.hivens.module.ApiVersion
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -68,5 +70,20 @@ class AudioLibsoundModuleTest {
         assertEquals(LatencyProfile.BALANCED, output.profileOf(AudioLatency.Balanced))
         assertEquals(LatencyProfile.RELAXED, output.profileOf(AudioLatency.Relaxed))
         assertEquals(3, AudioLatency.entries.size, "a new depth needs a line above and one in profileOf")
+    }
+
+    /**
+     * The desktop acts on the role rather than displaying it, so every kind of sound the launcher makes has to
+     * reach the server as itself. Exhaustive on purpose: a role added to the contract should stop the compiler
+     * here rather than arrive as whatever the mapping falls through to.
+     */
+    @Test
+    fun `every role the contract names maps onto one of libsound's`() {
+        val output = LibsoundOutput()
+        assertEquals(MediaRole.MUSIC, output.roleOf(AudioRole.Music))
+        assertEquals(MediaRole.VIDEO, output.roleOf(AudioRole.Video))
+        assertEquals(MediaRole.EVENT, output.roleOf(AudioRole.Interface))
+        assertEquals(MediaRole.NOTIFICATION, output.roleOf(AudioRole.Notification))
+        assertEquals(4, AudioRole.entries.size, "a new role needs a line above and one in roleOf")
     }
 }

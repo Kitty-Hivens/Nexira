@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -17,10 +18,9 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -28,12 +28,19 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.platform.LocalPlatformWindowInsets
+import androidx.compose.ui.platform.PlatformInsets
+import androidx.compose.ui.platform.PlatformWindowInsets
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.hivens.ui.icons.NxIcon
@@ -48,11 +55,11 @@ import androidx.compose.runtime.collectAsState
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.theme.OnFill
+import dev.hivens.ui.theme.Status
 import dev.hivens.ui.theme.TestTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.skia.Bitmap
-import javax.swing.SwingUtilities
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -68,7 +75,7 @@ import org.junit.jupiter.api.Tag
 class NxLayersTest {
 
     @Test
-    fun `a menu opened from inside a modal dialog draws above it and takes input`() = onEventThread {
+    fun `a menu opened from inside a modal dialog draws above it and takes input`() = run {
         var picked = 0
         LayersWindow {
             NxDialog(onDismissRequest = {}) {
@@ -90,7 +97,80 @@ class NxLayersTest {
     }
 
     @Test
-    fun `Escape closes the topmost popup, then the dialog, then what was open behind them`() = onEventThread {
+    fun `a press beside an overlay closes it, and one inside does not`() = run {
+        var closed = 0
+        LayersWindow(side = 1000) {
+            NxOverlay(title = "Settings", onDismissRequest = { closed++ }, closeDescription = "Close") {
+                Box(Modifier.fillMaxSize())
+            }
+        }.use { window ->
+            window.settle(frames = 40)
+            window.click(Offset(500f, 500f))
+            assertEquals(0, closed, "the panel is under this press")
+            window.click(Offset(10f, 500f))
+            assertEquals(1, closed, "and the scrim under this one")
+        }
+    }
+
+    /** Some themes bring the hues of the two answers close together, and in plain text the hue was all that told them apart. */
+    @Test
+    fun `an answer that cannot be undone is a filled button, and the way out beside it is plain text`() = run {
+        var danger = Color.Unspecified
+        var lead = Color.Unspecified
+        var confirmed = 0
+        var closed = 0
+        LayersWindow(side = 600) {
+            danger = NxColor.status(Status.Error)
+            lead = NxColor.lead()
+            DestructiveConfirmDialog("Delete the pack?", "Its worlds go with it.", "Delete", "Cancel", onConfirm = { confirmed++ }, onDismiss = { closed++ })
+        }.use { window ->
+            window.settle(frames = 40)
+            val fill = window.inkBounds(danger)
+            assertTrue(fill.count > 1500, "the action stands on a fill, saw ${fill.count} pixels")
+            assertTrue(window.inkBounds(lead).count < 500, "and the way out does not")
+            window.click(fill.centre)
+            assertEquals(1 to 1, confirmed to closed)
+        }
+    }
+
+    @Test
+    fun `an overlay that takes the whole window has nothing beside it to press`() = run {
+        var closed = 0
+        LayersWindow {
+            NxOverlay(title = "Settings", onDismissRequest = { closed++ }, closeDescription = "Close") {
+                Box(Modifier.fillMaxSize())
+            }
+        }.use { window ->
+            window.settle(frames = 40)
+            window.click(Offset(3f, 200f))
+            assertEquals(0, closed)
+        }
+    }
+
+    // A phone on its side: the status bar along the top, the camera's cutout down the left.
+    @OptIn(InternalComposeUiApi::class)
+    @Test
+    fun `an overlay that takes the whole window runs under the cutout and keeps its title clear of the bar`() = run {
+        val phone = object : PlatformWindowInsets {
+            override val systemBars = PlatformInsets(top = 48)
+            override val displayCutout = PlatformInsets(left = 60)
+        }
+        LayersWindow {
+            CompositionLocalProvider(LocalPlatformWindowInsets provides phone) {
+                Box(Modifier.fillMaxSize().background(MENU_INK))
+                NxOverlay(title = "Settings", onDismissRequest = {}, closeDescription = "Close") {
+                    Box(Modifier.fillMaxSize())
+                }
+            }
+        }.use { window ->
+            window.settle(frames = 40)
+            assertEquals(0, window.inkBounds(DIALOG_SCRIM.compositeOver(MENU_INK)).count, "no band of scrim along an edge")
+            assertTrue(window.topOf("Settings") >= 48f, "the title is under the status bar")
+        }
+    }
+
+    @Test
+    fun `Escape closes the topmost popup, then the dialog, then what was open behind them`() = run {
         val closed = mutableListOf<String>()
         var dialogOpen by mutableStateOf(true)
         var menuOpen by mutableStateOf(true)
@@ -118,7 +198,7 @@ class NxLayersTest {
     }
 
     @Test
-    fun `the select still walks its list from the keyboard and Escape closes it`() = onEventThread {
+    fun `the select still walks its list from the keyboard and Escape closes it`() = run {
         var chosen: String? = null
         LayersWindow {
             Box(Modifier.size(220.dp, 40.dp)) {
@@ -154,7 +234,7 @@ class NxLayersTest {
     // The create-pack dialog's version list: it hangs off the field that filters it,
     // and the field has to keep the keyboard while the list is up.
     @Test
-    fun `a choice list that yields to its field leaves it the keyboard and closes on Escape first`() = onEventThread {
+    fun `a choice list that yields to its field leaves it the keyboard and closes on Escape first`() = run {
         val field = FocusRequester()
         var fieldFocused = false
         var open by mutableStateOf(false)
@@ -167,7 +247,7 @@ class NxLayersTest {
             }
         }.use { window ->
             window.settle()
-            field.requestFocus()
+            window.focus(field)
             window.settle()
             open = true
             window.settle(frames = 20)
@@ -180,7 +260,7 @@ class NxLayersTest {
     }
 
     @Test
-    fun `a context menu over a focused field takes the keyboard and gives it back`() = onEventThread {
+    fun `a context menu over a focused field takes the keyboard and gives it back`() = run {
         val field = FocusRequester()
         var fieldFocused = false
         var open by mutableStateOf(false)
@@ -193,7 +273,7 @@ class NxLayersTest {
             }
         }.use { window ->
             window.settle()
-            field.requestFocus()
+            window.focus(field)
             window.settle()
             open = true
             window.settle(frames = 20)
@@ -205,7 +285,7 @@ class NxLayersTest {
     }
 
     @Test
-    fun `the select gives the keyboard back to its trigger after a pick`() = onEventThread {
+    fun `the select gives the keyboard back to its trigger after a pick`() = run {
         var triggerHasFocus = false
         LayersWindow {
             Box(Modifier.size(220.dp, 40.dp).onFocusChanged { triggerHasFocus = it.hasFocus }) {
@@ -230,7 +310,7 @@ class NxLayersTest {
     }
 
     @Test
-    fun `a field asked for from inside a dialog's content gets the keyboard as the dialog opens`() = onEventThread {
+    fun `a field asked for from inside a dialog's content gets the keyboard as the dialog opens`() = run {
         var fieldFocused = false
         LayersWindow {
             NxDialog(onDismissRequest = {}) {
@@ -246,9 +326,9 @@ class NxLayersTest {
     }
 
     @Test
-    fun `a dialog outside any layer host still covers the window and blocks what is under it`() = onEventThread {
+    fun `a dialog outside any layer host still covers the window and blocks what is under it`() = run {
         var behind = 0
-        val scene = ImageComposeScene(width = 400, height = 400, density = Density(1f)) {
+        val scene = TestScene(width = 400, height = 400, density = Density(1f)) {
             NxThemed(TestTheme, dark = true) {
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
                     Box(Modifier.size(80.dp).clickable { behind++ })
@@ -259,7 +339,6 @@ class NxLayersTest {
         var time = 0L
         var frame: Bitmap? = null
         fun settle() = repeat(20) {
-            Snapshot.sendApplyNotifications()
             time += 16_000_000L
             frame = Bitmap.makeFromImage(scene.render(time))
         }
@@ -278,7 +357,7 @@ class NxLayersTest {
     // A confirmation opened from a settings sheet that shows "comparing" until the
     // comparison it asked for answers.
     @Test
-    fun `an alert dialog opened from inside a layer shows what its call site has now`() = onEventThread {
+    fun `an alert dialog opened from inside a layer shows what its call site has now`() = run {
         var answer by mutableStateOf("comparing")
         var drawn: String? = null
         LayersWindow {
@@ -296,7 +375,7 @@ class NxLayersTest {
 
     // The pack settings sheet: sections in an AnimatedContent, the confirmation in one.
     @Test
-    fun `an alert dialog opened from a side sheet section shows what its call site has now`() = onEventThread {
+    fun `an alert dialog opened from a side sheet section shows what its call site has now`() = run {
         var answer by mutableStateOf("comparing")
         var drawn: String? = null
         LayersWindow {
@@ -319,7 +398,7 @@ class NxLayersTest {
     // The reattach confirmation as it is written: its answer collected from a flow,
     // and the dialog drawn on a fill of its own.
     @Test
-    fun `an alert dialog on a fill shows what a collected flow answers after it opened`() = onEventThread {
+    fun `an alert dialog on a fill shows what a collected flow answers after it opened`() = run {
         val answers = MutableStateFlow("comparing")
         var drawn: String? = null
         LayersWindow {
@@ -342,7 +421,7 @@ class NxLayersTest {
     // The same with the answer of a type the Compose compiler cannot call stable, as
     // the packs API's views are to it: it was this that the dialog never redrew.
     @Test
-    fun `an alert dialog shows an unstable answer that arrives after it opened`() = onEventThread {
+    fun `an alert dialog shows an unstable answer that arrives after it opened`() = run {
         val answers = MutableStateFlow<Answer>(Answer.Comparing)
         var drawn: Answer? = null
         LayersWindow {
@@ -362,8 +441,30 @@ class NxLayersTest {
         }
     }
 
+    // The frame the dialog's content is first composed in is among these: an answer that came in it was lost for good.
     @Test
-    fun `a tooltip never takes Escape`() = onEventThread {
+    fun `an alert dialog shows an answer that comes as it opens`() {
+        for (late in 0..3) {
+            val answers = MutableStateFlow<Answer>(Answer.Comparing)
+            var open by mutableStateOf(false)
+            var drawn: Answer? = null
+            LayersWindow {
+                NxSideSheet(onDismissRequest = {}) {
+                    BoxWithConstraints { if (open) AskingUnstable(answers) { drawn = it } }
+                }
+            }.use { window ->
+                window.settle()
+                open = true
+                window.settle(late)
+                answers.value = Answer.Ready(mutableListOf("mods/a.jar"))
+                window.settle(frames = 20)
+                assertTrue(drawn is Answer.Ready, "it came $late frames after the dialog was asked for, saw $drawn")
+            }
+        }
+    }
+
+    @Test
+    fun `a tooltip never takes Escape`() = run {
         var closed = 0
         LayersWindow {
             DismissOnBack { closed++ }
@@ -386,7 +487,7 @@ class NxLayersTest {
     // A double click on a row that opens nothing (copy, open folder, a toggle): the
     // first click closes the menu, and the second landed on it while it faded out.
     @Test
-    fun `a menu row pressed again while the menu fades out does nothing more`() = onEventThread {
+    fun `a menu row pressed again while the menu fades out does nothing more`() = run {
         var picked = 0
         var open by mutableStateOf(true)
         LayersWindow {
@@ -410,7 +511,7 @@ class NxLayersTest {
     // Closing the dialog has to put the keyboard back on that control, not on the
     // first control of the window.
     @Test
-    fun `the keyboard goes back to the button a dialog was opened from`() = onEventThread {
+    fun `the keyboard goes back to the button a dialog was opened from`() = run {
         val opener = FocusRequester()
         var open by mutableStateOf(false)
         var openerFocused = false
@@ -430,7 +531,7 @@ class NxLayersTest {
             if (open) NxDialog(onDismissRequest = { open = false }) { Box(Modifier.size(100.dp)) }
         }.use { window ->
             window.settle()
-            opener.requestFocus()
+            window.focus(opener)
             window.settle()
             assertTrue(openerFocused)
             open = true
@@ -446,7 +547,7 @@ class NxLayersTest {
     }
 
     @Test
-    fun `a press outside closes a menu`() = onEventThread {
+    fun `a press outside closes a menu`() = run {
         var open by mutableStateOf(true)
         LayersWindow {
             Box(Modifier.size(20.dp)) {
@@ -462,7 +563,7 @@ class NxLayersTest {
     }
 
     @Test
-    fun `a press outside a modal dialog with no dismiss request closes nothing and reaches nothing`() = onEventThread {
+    fun `a press outside a modal dialog with no dismiss request closes nothing and reaches nothing`() = run {
         var behind = 0
         LayersWindow {
             Box(Modifier.size(80.dp).clickable { behind++ })
@@ -480,7 +581,7 @@ class NxLayersTest {
     }
 
     @Test
-    fun `composition locals of the call site reach the content of every kind of layer`() = onEventThread {
+    fun `composition locals of the call site reach the content of every kind of layer`() = run {
         val callSite = compositionLocalOf { "the window" }
         var inMenu: String? = null
         var inDialog: String? = null
@@ -569,12 +670,6 @@ private fun Field(modifier: Modifier = Modifier) {
 private val DIALOG_INK = Color(0xFF3355FF)
 private val MENU_INK = Color(0xFFFF2200)
 
-/** Runs [body] on the event thread, the one the snapshot pump the scene's effects resume on runs on. */
-private fun onEventThread(body: () -> Unit) {
-    var outcome: Result<Unit>? = null
-    SwingUtilities.invokeAndWait { outcome = runCatching(body) }
-    outcome!!.getOrThrow()
-}
 
 /**
  * An off-screen window of 400 by 400 at density 1, with its layers at the root the
@@ -586,9 +681,9 @@ private fun onEventThread(body: () -> Unit) {
  * directly where the window's back input would ask it.
  */
 @OptIn(ExperimentalComposeUiApi::class)
-private class LayersWindow(content: @Composable () -> Unit) : AutoCloseable {
+private class LayersWindow(side: Int = 400, content: @Composable () -> Unit) : AutoCloseable {
     val layers = WindowLayers()
-    private val scene = ImageComposeScene(width = 400, height = 400, density = Density(1f)) {
+    private val scene = TestScene(width = side, height = side, density = Density(1f)) {
         NxThemed(TestTheme, dark = true) {
             LayerHost(layers, Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize().background(Color.Black)) { content() }
@@ -600,7 +695,6 @@ private class LayersWindow(content: @Composable () -> Unit) : AutoCloseable {
 
     fun settle(frames: Int = 6) {
         repeat(frames) {
-            Snapshot.sendApplyNotifications()
             time += 16_000_000L
             last = Bitmap.makeFromImage(scene.render(time))
         }
@@ -628,14 +722,27 @@ private class LayersWindow(content: @Composable () -> Unit) : AutoCloseable {
 
     fun pressEscape() = press(Key.Escape)
 
+    /** Gives [requester] the focus, on the scene's thread. */
+    fun focus(requester: FocusRequester) = scene.onSceneThread { requester.requestFocus() }
+
     private fun send(key: Key, type: KeyEventType) {
         val event = keyEvent(key, type)
-        layers.dismiss.onPreviewKeyEvent(event)
-        val used = scene.sendKeyEvent(event) || layers.dismiss.onKeyEvent(event)
-        if (!used && key == Key.Escape && type == KeyEventType.KeyDown && layers.dismiss.handlesBack) {
-            layers.dismiss.dismissTop()
+        scene.onSceneThread {
+            layers.dismiss.onPreviewKeyEvent(event)
+            val used = scene.sendKeyEvent(event) || layers.dismiss.onKeyEvent(event)
+            if (!used && key == Key.Escape && type == KeyEventType.KeyDown && layers.dismiss.handlesBack) {
+                layers.dismiss.dismissTop()
+            }
         }
         settle()
+    }
+
+    /** Where the text [label] begins, down from the window's top edge. */
+    fun topOf(label: String): Float = scene.semantics { owners ->
+        fun within(node: SemanticsNode): Sequence<SemanticsNode> = sequenceOf(node) + node.children.asSequence().flatMap { within(it) }
+        owners.asSequence().flatMap { within(it.unmergedRootSemanticsNode) }
+            .first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } }
+            .positionInRoot.y
     }
 
     /** Where [ink] is in the last frame: how many pixels, and the middle of them. */

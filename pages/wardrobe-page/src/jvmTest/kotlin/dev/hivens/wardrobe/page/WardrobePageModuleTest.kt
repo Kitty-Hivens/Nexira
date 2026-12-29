@@ -45,4 +45,13 @@ class WardrobePageModuleTest {
             listOf(WardrobePageModule.name, "screen.wardrobe").forEach { key -> assertTrue(words[key].orEmpty().isNotBlank(), "$key in $tag") }
         }
     }
+
+    /** A skin as large as 4096 is taken, and one over that is refused for the same reason as one of an odd size. */
+    @Test
+    fun `the refusal of a size names every size that is taken`() {
+        ModuleStrings.SHIPPED_LANGUAGES.forEach { tag ->
+            val line = assertNotNull(WardrobePageModule.strings.tables[tag], tag)["uploadFailedWrongSize"].orEmpty()
+            listOf("64x64", "64x32", "4096x4096").forEach { size -> assertTrue(size in line, "$size in $tag") }
+        }
+    }
 }

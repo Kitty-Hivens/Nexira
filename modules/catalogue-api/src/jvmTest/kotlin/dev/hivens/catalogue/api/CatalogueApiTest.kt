@@ -98,8 +98,8 @@ class CatalogueApiTest {
 
     @Test
     fun `a target's key is what a history entry and a trail remember it by`() {
-        assertEquals("catalogue:sodium:p1", ProjectTarget.Catalogue("sodium", "p1").key)
-        assertEquals("catalogue:sodium:", ProjectTarget.Catalogue("sodium").key)
+        assertEquals("catalogue:Listed:sodium:p1", ProjectTarget.Catalogue(ProjectRef("Listed", "sodium"), "p1").key)
+        assertEquals("catalogue:Listed:sodium:", ProjectTarget.Catalogue(ProjectRef("Listed", "sodium")).key)
         assertEquals("installed:p1:Mod:sodium.jar", ProjectTarget.Installed("p1", ProjectKind.Mod, "sodium.jar").key)
         assertEquals("p1", ProjectTarget.Installed("p1", ProjectKind.ShaderPack, "a.zip").packId)
     }

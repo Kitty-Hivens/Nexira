@@ -1,5 +1,6 @@
 package dev.hivens.pack.ui.kit
 
+import dev.hivens.packs.api.InstanceFolders
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
@@ -7,15 +8,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import dev.hivens.accounts.api.AccountKeys
-import dev.hivens.accounts.api.ProviderView
 import dev.hivens.accounts.api.SessionState
-import dev.hivens.launch.InstanceWork
+import dev.hivens.accounts.api.toPlayWith
 import dev.hivens.launch.LaunchBlock
 import dev.hivens.launch.LaunchControlMode
 import dev.hivens.launch.LaunchState
+import dev.hivens.launch.PrepareStage
 import dev.hivens.launch.launchBlockFor
 import dev.hivens.i18n.api.Strings
-import dev.hivens.launcher.PackOperationPhase
+import dev.hivens.packs.api.InstanceWork
+import dev.hivens.packs.api.OperationStatus
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackLaunch
 import dev.hivens.packs.api.PackView
@@ -30,7 +32,9 @@ import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import java.nio.file.Files
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -76,25 +80,12 @@ data class LaunchControl(
  *
  * A null [appState] is a launcher with no accounts module, where nobody is ever
  * signed in. Play is then refused, with no sign-in to send the person to. With the
- * accounts there and nobody signed in it runs as the offline name, where one is kept
- * and a provider of the build plays under a name.
+ * accounts there and nobody signed in it names the provider the pack is played with, and
+ * a press shows the sign-in with that one.
  */
 @Composable
 fun rememberLaunchControl(
     pack: PackView,
-    appState: SessionState?,
-    playLabel: String? = null,
-): LaunchControl = rememberLaunchControl(pack.id, pack.folder, appState, playLabel)
-
-/**
- * The launch control of the pack [packId], whose folder under the instances folder is
- * [folder], for a surface that holds the pack's record rather than the packs module's
- * view of it, the pack page.
- */
-@Composable
-fun rememberLaunchControl(
-    packId: String,
-    folder: String,
     appState: SessionState?,
     playLabel: String? = null,
 ): LaunchControl {
@@ -102,11 +93,12 @@ fun rememberLaunchControl(
     val s = strings(PackUiKitModule.ID)
     val kit = packKit()
     val controller = kit.controller
-    val registry = kit.work
-    val settingsService = kit.settings
     val show = rememberScopedCommand(PagesKeys.Show)
+    val accounts = rememberScopedCommand(AccountKeys.ShowAccounts)
+    val showSignIn = rememberScopedCommand(AccountKeys.ShowSignIn)
+    val providers = rememberScopedSource(AccountKeys.Providers).valueOrNull().orEmpty()
+    val playedWith = pack.playedBy?.let { providers.toPlayWith(it.provider) }
     val paths = kit.paths
-    val operations = kit.operations
     val contentUpdater = kit.contentUpdater
     // Play and Stop are the pack commands, so a press does here what it does from
     // any other widget: Play runs as the composition's session, or offline.
@@ -114,9 +106,8 @@ fun rememberLaunchControl(
     val stopPack = rememberScopedCommand(PackKeys.StopPack)
 
     // Where this pack's launch stands, as the packs module tells it: none where nothing is in flight.
-    val indication = rememberScopedSource(PackKeys.Launches).valueOrNull()?.get(packId)
-    val works by registry.current.collectAsState()
-    val work = works[packId]
+    val indication = rememberScopedSource(PackKeys.Launches).valueOrNull()?.get(pack.id)
+    val work = rememberScopedSource(PackKeys.Work).valueOrNull()?.get(pack.id)
     // Collapsed to the one question asked of it: Downloading republishes per
     // progress callback, and no control here repaints at frame rate for another
     // pack's download.
@@ -126,28 +117,38 @@ fun rememberLaunchControl(
             .distinctUntilChanged()
     }.collectAsState(initial = true)
 
-    // Only consulted while signed out: the name an offline launch would run as, where a provider plays under one.
-    val byName = rememberScopedSource(AccountKeys.Providers).valueOrNull().orEmpty().any { it.kind == ProviderView.OFFLINE }
-    val offlineName by produceState<String?>(null, session == null, byName) {
-        if (session == null && byName) value = withContext(Dispatchers.IO) { settingsService.getSettings().offlinePlayerName }
-    }
-    // Re-asked when the record changes and when work on it ends, which are the two
-    // moments the folder can have appeared or gone.
-    val present by produceState(true, folder, work) {
-        value = withContext(Dispatchers.IO) {
-            Files.isDirectory(paths.dataDir.resolve("instances").resolve(folder))
+    // A sign-in waits for the person or for a slow provider, so a launch that stands at one can be stopped. Offered only
+    // once it has lasted, or the second press of a double click would stop a launch that was about to go on.
+    val atSignIn by remember(controller) {
+        controller.state
+            .map { (it as? LaunchState.Prepare)?.stage == PrepareStage.AUTH }
+            .distinctUntilChanged()
+    }.collectAsState(initial = false)
+    val heldAtSignIn by produceState(false, atSignIn) {
+        value = false
+        if (atSignIn) {
+            delay(SIGN_IN_TAKES)
+            value = true
         }
     }
 
-    val runningOperations by operations.operations.collectAsState()
+    // Re-asked when the record changes and when work on it ends, which are the two
+    // moments the folder can have appeared or gone.
+    val present by produceState(true, pack.folder, work) {
+        value = withContext(Dispatchers.IO) {
+            Files.isDirectory(InstanceFolders.of(paths.dataDir, pack.folder))
+        }
+    }
+
+    val operation = rememberScopedSource(PackKeys.Operations).valueOrNull()?.get(pack.id)
     val contentRuns by contentUpdater.runs.collectAsState()
 
-    val mode = indication.controlMode()
+    val mode = indication.controlMode(heldAtSignIn)
     val block = if (mode != LaunchControlMode.Play) {
         null
     } else {
         launchBlockFor(
-            hasIdentity = session != null || !offlineName.isNullOrBlank(),
+            hasIdentity = session != null,
             work = work,
             instancePresent = present,
             otherLaunchActive = !launcherIdle,
@@ -155,7 +156,7 @@ fun rememberLaunchControl(
         )
     }
 
-    val launch: () -> Unit = { launchPack?.invoke(packId) }
+    val launch: () -> Unit = { launchPack?.invoke(pack.id) }
 
     // The share of whatever the control is waiting on, where its source counts. An
     // update or repair started from the pack reports files done; a content batch
@@ -163,17 +164,17 @@ fun rememberLaunchControl(
     // as work of unknown size.
     val workProgress: Float? = when (work) {
         InstanceWork.Update, InstanceWork.Repair ->
-            (runningOperations[packId]?.phase as? PackOperationPhase.Running)
-                ?.takeIf { it.total > 0 }?.let { it.current.toFloat() / it.total }
+            (operation?.status as? OperationStatus.Running)
+                ?.takeIf { it.total > 0 }?.let { it.done.toFloat() / it.total }
         InstanceWork.ContentUpdate ->
-            contentRuns[contentUpdater.keyOf(paths.dataDir.resolve("instances").resolve(folder))]
+            contentRuns[contentUpdater.keyOf(InstanceFolders.of(paths.dataDir, pack.folder))]
                 ?.takeIf { it.total > 0 }?.let { it.done.toFloat() / it.total }
         else -> null
     }
 
     return when {
         mode == LaunchControlMode.Stop -> LaunchControl(
-            mode, null, s.text("packPlayExit"), NxIcon.Stop, PlayTone.Ready, null, onClick = { stopPack?.invoke(packId) },
+            mode, null, s.text(if (indication == PackLaunch.Running) "packPlayExit" else "packPlayCancel"), NxIcon.Stop, PlayTone.Ready, null, onClick = { stopPack?.invoke(pack.id) },
         )
         mode == LaunchControlMode.Wait -> LaunchControl(
             mode, null,
@@ -186,7 +187,7 @@ fun rememberLaunchControl(
         block != null -> LaunchControl(
             mode = mode,
             block = block,
-            label = block.label(s),
+            label = block.label(s, playedWith?.name),
             icon = block.icon(),
             tone = when (block) {
                 // Signing in is the way out, where there is a way to sign in.
@@ -197,7 +198,13 @@ fun rememberLaunchControl(
             },
             progress = if (block is LaunchBlock.Busy) workProgress else null,
             onClick = if (block == LaunchBlock.NoIdentity && appState != null) {
-                { show?.invoke(Show(ProfilePage.Screen)) }
+                {
+                    when {
+                        playedWith != null && showSignIn != null -> showSignIn(playedWith.key)
+                        accounts != null -> accounts(Unit)
+                        else -> show?.invoke(Show(ProfilePage.Screen))
+                    }
+                }
             } else {
                 {}
             },
@@ -205,7 +212,7 @@ fun rememberLaunchControl(
         else -> LaunchControl(
             mode = mode,
             block = null,
-            label = if (session == null) s.text("loginPlayOffline") else playLabel ?: s.text("packDetailPlay"),
+            label = playLabel ?: s.text("packDetailPlay"),
             icon = NxIcon.PlayArrow,
             tone = PlayTone.Ready,
             progress = null,
@@ -214,12 +221,13 @@ fun rememberLaunchControl(
     }
 }
 
-private fun LaunchBlock.label(s: Strings): String = when (this) {
+/** What stands in the way, in the words of [s]. [provider] is what the one the pack is played with calls itself, where that is known. */
+internal fun LaunchBlock.label(s: Strings, provider: String?): String = when (this) {
     is LaunchBlock.Busy -> work.label(s)
     LaunchBlock.Missing -> s.text("launchBlockMissing")
     LaunchBlock.OtherGameRunning -> s.text("launchBlockOtherRunning")
     LaunchBlock.ResolvingIdentity -> s.text("launchBlockSigningIn")
-    LaunchBlock.NoIdentity -> s.text("packDetailPlayLoginRequired")
+    LaunchBlock.NoIdentity -> provider?.let { s.text("packPlaySignInWith", it) } ?: s.text("packDetailPlayLoginRequired")
 }
 
 /**
@@ -249,12 +257,16 @@ private fun LaunchBlock.icon(): IconKey = when (this) {
     LaunchBlock.ResolvingIdentity, LaunchBlock.NoIdentity -> NxIcon.Person
 }
 
+/** How long a sign-in is waited for before the launch that stands at it can be stopped. */
+private val SIGN_IN_TAKES = 1.seconds
+
 /**
  * A pack's launch read as the same control mode the whole app uses: null, nothing in flight, and a failed launch are a
- * plain Play, one on its way or ending is waited on, and a running game is stopped.
+ * plain Play, one on its way or ending is waited on, and a running game is stopped, as is a launch [heldAtSignIn].
  */
-private fun PackLaunch?.controlMode(): LaunchControlMode = when (this) {
+internal fun PackLaunch?.controlMode(heldAtSignIn: Boolean): LaunchControlMode = when (this) {
     null, PackLaunch.Failed -> LaunchControlMode.Play
-    PackLaunch.Preparing, PackLaunch.Stopping, is PackLaunch.Downloading -> LaunchControlMode.Wait
+    PackLaunch.Preparing -> if (heldAtSignIn) LaunchControlMode.Stop else LaunchControlMode.Wait
+    PackLaunch.Stopping, is PackLaunch.Downloading -> LaunchControlMode.Wait
     PackLaunch.Running -> LaunchControlMode.Stop
 }

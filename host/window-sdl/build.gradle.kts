@@ -36,5 +36,5 @@ tasks.withType<Test>().configureEach {
 module {
     id = "nexira.window.sdl"
     provides("nexira.window" to "1.1")
-    requires("nexira.window.api" to "1.0", "nexira.platform" to "1.0")
+    requires("nexira.window.api" to "2.0", "nexira.platform" to "1.0")
 }

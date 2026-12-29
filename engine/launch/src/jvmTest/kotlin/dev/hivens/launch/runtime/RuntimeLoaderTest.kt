@@ -1,5 +1,7 @@
 package dev.hivens.launch.runtime
 
+import dev.hivens.launch.api.loader.LoaderStart
+import dev.hivens.launch.api.loader.PlaceOnlyFile
 import dev.hivens.test.testTransferEngine
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.launch.api.loader.LibrarySpec
@@ -142,6 +144,28 @@ class RuntimeLoaderTest {
         assertTrue(rt.libraries.any { it.coord.groupArtifact == "com.mojang:patchy" })
         assertTrue(rt.libraries.any { it.coord.groupArtifact == "net.fabricmc:fabric-loader" })
         assertEquals("FABRIC-LOADER", librariesDir.resolve("net/fabricmc/fabric-loader/0.16.0/fabric-loader-0.16.0.jar").toFile().readText())
+    }
+
+    /** Whatever a loader calls the file, it is named by the loader and looked for by nobody. */
+    @Test
+    fun `the jar with the resources of the client is the one the loader names`() = runTest {
+        val source = Files.write(Files.createDirectories(tmp.resolve("loader-out")).resolve("resources.jar"), "RESOURCES".toByteArray())
+        val named = PlaceOnlyFile("unheard/client/resources-only.jar", source)
+        val overlay = LoaderProfile(
+            version = "test", libraries = emptyList(), mainClass = "m",
+            placeOnlyFiles = listOf(PlaceOnlyFile("net/minecraft/client/1/client-1-extra.jar", source), named),
+        )
+        fun resolver(answer: LoaderStart) = object : LoaderResolver {
+            override suspend fun resolve(mcVersion: String, loaderVersion: String) = overlay
+            override fun start(mcVersion: String, profile: LoaderProfile) = answer
+        }
+
+        val found = provisioner(registryOf(resolver(LoaderStart(clientResources = named))), mutableListOf()).ensureRuntime("1.12.2", "unheard", "1")
+        assertEquals(librariesDir.resolve("unheard/client/resources-only.jar"), found.clientResourcesJar)
+        assertEquals("RESOURCES", found.clientResourcesJar?.toFile()?.readText())
+
+        val none = provisioner(registryOf(resolver(LoaderStart())), mutableListOf()).ensureRuntime("1.12.2", "unheard", "1")
+        assertEquals(null, none.clientResourcesJar, "a loader that names none has none, whatever it places")
     }
 
     @Test

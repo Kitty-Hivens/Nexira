@@ -1,39 +1,37 @@
 package dev.hivens.packs
 
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.OperationStatus
+import dev.hivens.packs.api.PackOperationKind
+import dev.hivens.packs.api.PackOperationView
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
 import dev.hivens.launch.InstanceWorkRegistry
-import dev.hivens.core.update.CompatChange
-import dev.hivens.core.update.PackBuild
-import dev.hivens.core.update.PackSnapshot
-import dev.hivens.core.update.PackUpdateStatus
-import dev.hivens.core.update.PackUpdateStatusHub
-import dev.hivens.core.update.PackUpdater
-import dev.hivens.core.update.UpdateCheck
-import dev.hivens.core.update.UpdateOutcome
-import dev.hivens.launcher.PackInstallService
-import dev.hivens.launcher.PackOperation
-import dev.hivens.launcher.PackOperationKind
-import dev.hivens.launcher.PackOperationPhase
-import dev.hivens.launcher.PackOperationService
-import dev.hivens.launcher.instance.InstanceSizeService
-import dev.hivens.launcher.instance.PackInstanceService
+import dev.hivens.packs.api.CompatChange
+import dev.hivens.packs.api.PackBuild
+import dev.hivens.packs.api.PackSnapshot
+import dev.hivens.packs.update.PackUpdateStatusHub
+import dev.hivens.packs.api.PackUpdateView
+import dev.hivens.packs.api.PackUpdater
+import dev.hivens.packs.api.UpdateCheck
+import dev.hivens.packs.api.UpdateOutcome
+import dev.hivens.packs.instance.InstanceSizeService
+import dev.hivens.packs.instance.PackInstanceService
 import dev.hivens.launch.LauncherController
 import dev.hivens.launch.RunningPackSource
-import dev.hivens.launcher.sources.RoutingPackUpdater
-import dev.hivens.launcher.sources.SourceOperation
-import dev.hivens.launcher.sources.SourcePackWork
-import dev.hivens.launcher.sources.SourceWorks
-import dev.hivens.launcher.update.ApplyJournal
-import dev.hivens.launcher.update.PackReattacher
-import dev.hivens.launcher.update.PackSnapshotService
-import dev.hivens.launcher.update.ReattachConfirmation
-import dev.hivens.launcher.update.ReattachPreview
-import dev.hivens.launcher.update.ReattachPreviewStaleException
-import dev.hivens.packs.api.PackLaunch
+import dev.hivens.packs.sources.RoutingPackUpdater
+import dev.hivens.packs.api.SourceOperation
+import dev.hivens.packs.api.SourcePackWork
+import dev.hivens.packs.sources.SourceWorks
+import dev.hivens.pack.apply.ApplyJournal
+import dev.hivens.packs.api.PackReattacher
+import dev.hivens.pack.apply.PackSnapshotService
+import dev.hivens.packs.api.ReattachConfirmation
+import dev.hivens.packs.api.ReattachPreview
+import dev.hivens.packs.api.ReattachPreviewStaleException
 import dev.hivens.test.stopThenDelete
+import dev.hivens.filepicker.api.PickedCopies
 import io.mockk.mockk
 import java.nio.file.Files
 import java.nio.file.Path
@@ -79,7 +77,7 @@ class PackOperationsTest {
 
     private val confirmed = ReattachConfirmation("5", "fingerprint")
 
-    private class Packs(list: List<PackInstance>) : IPackRepository {
+    private class Packs(list: List<PackInstance>) : PackRepository {
         private val all = MutableStateFlow(list)
         override fun observe(): StateFlow<List<PackInstance>> = all
         override suspend fun list(): List<PackInstance> = all.value
@@ -113,11 +111,11 @@ class PackOperationsTest {
 
     private val operations = PackOperationService(scope, InstanceSizeService(dir, scope), InstanceWorkRegistry())
 
-    private fun instances(reattacher: PackReattacher, loaded: Boolean = true) = PackInstanceService(
+    private fun instances(reattacher: PackReattacher, loaded: Boolean = true, playing: String? = null) = PackInstanceService(
         repository = Packs(listOf(detached)),
         dataDir = dir,
         running = object : RunningPackSource {
-            override val runningPackInstanceId: StateFlow<String?> = MutableStateFlow(null)
+            override val runningPackInstanceId: StateFlow<String?> = MutableStateFlow(playing)
         },
         work = InstanceWorkRegistry(),
         snapshots = PackSnapshotService(dir, Json),
@@ -126,20 +124,26 @@ class PackOperationsTest {
         sources = if (loaded) sourcesOf(mapOf(PackOrigin("Shelf") to reattacher)) else SourceWorks(),
     )
 
-    private fun ended(id: String): PackOperation = runBlocking {
+    private fun ended(id: String): PackOperationView = runBlocking {
         withTimeout(5.seconds) { operations.operations.first { it[id]?.isRunning == false } }.getValue(id)
     }
 
     @Test
     fun `a reattach whose preview no longer holds ends as stale, not as a failure`() {
-        assertEquals(true, operations.startReattach(detached, instances(Source(stale = true)), confirmed))
-        assertEquals(PackOperation(detached.id, PackOperationKind.Reattach, PackOperationPhase.PreviewStale), ended(detached.id))
+        assertEquals(true, operations.startReattach(detached, instances(Source(stale = true)), confirmed, mockk(relaxed = true)))
+        assertEquals(PackOperationView(PackOperationKind.Reattach, OperationStatus.PreviewStale), ended(detached.id))
+    }
+
+    @Test
+    fun `a reattach asked for while the game runs ends as that, not as a failure`() {
+        assertEquals(true, operations.startReattach(detached, instances(Source(stale = false), playing = detached.id), confirmed, mockk(relaxed = true)))
+        assertEquals(OperationStatus.GameRunning, ended(detached.id).status)
     }
 
     @Test
     fun `a reattach that lands ends on the build it put the pack on`() {
-        assertEquals(true, operations.startReattach(detached, instances(Source(stale = false)), confirmed))
-        assertEquals(PackOperationPhase.Updated("5"), ended(detached.id).phase)
+        assertEquals(true, operations.startReattach(detached, instances(Source(stale = false)), confirmed, mockk(relaxed = true)))
+        assertEquals(OperationStatus.Done("5"), ended(detached.id).status)
     }
 
     /** An update the command starts says where it landed, and clears the waiting badge from inside the operation. */
@@ -147,9 +151,12 @@ class PackOperationsTest {
     fun `an update to the latest ends on the build it applied and clears the waiting badge`() {
         val pack = detached.copy(packRef = source, forkedFrom = null, pinnedPackVersion = "5")
         val hub = object : PackUpdateStatusHub {
-            override val statuses = MutableStateFlow<Map<String, PackUpdateStatus>>(emptyMap())
-            override fun report(id: String, status: PackUpdateStatus) {
+            override val statuses = MutableStateFlow<Map<String, PackUpdateView>>(emptyMap())
+            override fun report(id: String, status: PackUpdateView) {
                 statuses.value = statuses.value + (id to status)
+            }
+            override fun forget(id: String) {
+                statuses.value = statuses.value - id
             }
         }
         val updater = object : PackUpdater {
@@ -166,9 +173,9 @@ class PackOperationsTest {
             override suspend fun rollback(instance: PackInstance, snapshotId: String): PackInstance = instance
         }
 
-        assertEquals(true, operations.startLatestUpdate(pack, updater, hub))
-        assertEquals(PackOperation(pack.id, PackOperationKind.Update, PackOperationPhase.Updated("6")), ended(pack.id))
-        assertEquals(mapOf(pack.id to PackUpdateStatus.UpToDate), hub.statuses.value)
+        assertEquals(true, operations.startUpdate(pack, updater, hub))
+        assertEquals(PackOperationView(PackOperationKind.Update, OperationStatus.Done("6")), ended(pack.id))
+        assertEquals(mapOf(pack.id to PackUpdateView.UpToDate), hub.statuses.value)
     }
 
     /** With no module bringing the pack's source, the reattach ends saying which source is missing, and no other is asked. */
@@ -176,8 +183,8 @@ class PackOperationsTest {
     fun `a reattach to a source that is not loaded ends saying the source is missing`() {
         val instances = instances(Source(stale = false), loaded = false)
         assertEquals(PackOrigin("Shelf"), instances.reattachSourceMissing(detached))
-        assertEquals(true, operations.startReattach(detached, instances, confirmed))
-        assertEquals(PackOperationPhase.SourceRefused("Shelf"), ended(detached.id).phase)
+        assertEquals(true, operations.startReattach(detached, instances, confirmed, mockk(relaxed = true)))
+        assertEquals(OperationStatus.SourceRefused("Shelf"), ended(detached.id).status)
     }
 
     /** The same for an update: the operation ends on the refusal, which names the source. */
@@ -185,14 +192,17 @@ class PackOperationsTest {
     fun `an update of a pack whose source is not loaded ends saying the source is missing`() {
         val pack = detached.copy(packRef = source, forkedFrom = null, pinnedPackVersion = "5")
         val hub = object : PackUpdateStatusHub {
-            override val statuses = MutableStateFlow<Map<String, PackUpdateStatus>>(emptyMap())
-            override fun report(id: String, status: PackUpdateStatus) {
+            override val statuses = MutableStateFlow<Map<String, PackUpdateView>>(emptyMap())
+            override fun report(id: String, status: PackUpdateView) {
                 statuses.value = statuses.value + (id to status)
+            }
+            override fun forget(id: String) {
+                statuses.value = statuses.value - id
             }
         }
 
-        assertEquals(true, operations.startLatestUpdate(pack, RoutingPackUpdater(SourceWorks()), hub))
-        assertEquals(PackOperationPhase.SourceRefused("Shelf"), ended(pack.id).phase)
+        assertEquals(true, operations.startUpdate(pack, RoutingPackUpdater(SourceWorks()), hub))
+        assertEquals(OperationStatus.SourceRefused("Shelf"), ended(pack.id).status)
         assertEquals(emptyMap(), hub.statuses.value, "nothing says the pack is up to date")
     }
 
@@ -204,15 +214,18 @@ class PackOperationsTest {
     fun `an update of a pack whose source cannot update ends on that refusal, not as up to date`() {
         val pack = detached.copy(packRef = source, forkedFrom = null, pinnedPackVersion = "5")
         val hub = object : PackUpdateStatusHub {
-            override val statuses = MutableStateFlow<Map<String, PackUpdateStatus>>(emptyMap())
-            override fun report(id: String, status: PackUpdateStatus) {
+            override val statuses = MutableStateFlow<Map<String, PackUpdateView>>(emptyMap())
+            override fun report(id: String, status: PackUpdateView) {
                 statuses.value = statuses.value + (id to status)
+            }
+            override fun forget(id: String) {
+                statuses.value = statuses.value - id
             }
         }
         val listingOnly = RoutingPackUpdater(SourceWorks.of(PackOrigin("Shelf") to SourceWorks.ListingOnly))
 
-        assertEquals(true, operations.startLatestUpdate(pack, listingOnly, hub))
-        assertEquals(PackOperationPhase.SourceRefused("Shelf", SourceOperation.Update), ended(pack.id).phase)
+        assertEquals(true, operations.startUpdate(pack, listingOnly, hub))
+        assertEquals(OperationStatus.SourceRefused("Shelf", SourceOperation.Update), ended(pack.id).status)
         assertEquals(emptyMap(), hub.statuses.value, "nothing says the pack is up to date")
     }
 
@@ -222,24 +235,27 @@ class PackOperationsTest {
         val instances = instances(Source(stale = false), loaded = false)
         val actions = LauncherPackActions(
             controller = mockk<LauncherController>(relaxed = true),
-            host = object : PacksHost {
-                override val launches: StateFlow<Map<String, PackLaunch>> = MutableStateFlow(emptyMap())
-                override fun launched(pack: PackInstance) = Unit
-                override fun packMissing(packId: String) = Unit
-                override fun packFound(packId: String) = Unit
-            },
-            installService = PackInstallService({ _, _, _, _ -> error("not installed here") }, scope),
+            installService = PackInstallService({ _, _, _ -> error("not installed here") }, scope),
             operations = operations,
             updater = RoutingPackUpdater(SourceWorks()),
             hub = object : PackUpdateStatusHub {
-                override val statuses = MutableStateFlow<Map<String, PackUpdateStatus>>(emptyMap())
-                override fun report(id: String, status: PackUpdateStatus) = Unit
+                override val statuses = MutableStateFlow<Map<String, PackUpdateView>>(emptyMap())
+                override fun report(id: String, status: PackUpdateView) = Unit
+                override fun forget(id: String) {
+                    statuses.value = statuses.value - id
+                }
             },
             instances = instances,
+            packs = mockk(),
+            sources = SourceWorks(),
+            creator = mockk(),
+            imports = mockk(),
+            launched = {},
+            copies = PickedCopies.scratch(Path.of("/nonexistent")),
         )
 
         actions.reattach(detached, confirmed)
-        assertEquals(PackOperationPhase.SourceRefused("Shelf"), ended(detached.id).phase)
+        assertEquals(OperationStatus.SourceRefused("Shelf"), ended(detached.id).status)
     }
 }
 

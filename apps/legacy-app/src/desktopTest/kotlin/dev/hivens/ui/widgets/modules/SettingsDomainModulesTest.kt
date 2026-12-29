@@ -4,7 +4,6 @@ import dev.hivens.ui.testGraph
 import dev.hivens.ui.launcherServices
 import dev.hivens.i18n.I18nModule
 import dev.hivens.i18n.I18nSettingsDomain
-import dev.hivens.i18n.api.I18nApi
 import dev.hivens.i18n.api.I18nKeys
 import dev.hivens.i18n.api.I18nSettings
 import dev.hivens.i18n.api.LanguageInfo
@@ -12,7 +11,6 @@ import dev.hivens.i18n.take
 import dev.hivens.i18n.wordsOf
 import dev.hivens.test.stopThenDelete
 import dev.hivens.ui.HostKeys
-import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.ui.followModuleReloads
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.jarKeysOf
@@ -20,19 +18,16 @@ import dev.hivens.ui.moduleKeys
 import dev.hivens.settings.files.SettingsDomainFiles
 import dev.hivens.ui.uiCommandRegistry
 import dev.hivens.ui.uiDataRegistry
-import dev.hivens.services.ContributedServices
 import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsStores
 import dev.hivens.scope.LevelScope
 import dev.hivens.scope.current
-import dev.hivens.scope.flowSource
 import dev.hivens.widget.generated.GeneratedWidgetRegistry
 import dev.hivens.scope.CommandKey
 import dev.hivens.scope.SourceKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import java.nio.file.Files
@@ -91,20 +86,14 @@ class SettingsDomainModulesTest {
 
     private val domains by lazy { SettingsDomainFiles(tmp.resolve(SettingsDomainFiles.DIRECTORY), tmp.resolve(SettingsService.FILE)) }
 
-    /** The host's keys and app level, the language module named and the jars [modules] has on brought in. */
+    /** The host's keys and app level, the language module compiled in and the jars [modules] has on brought in. */
     private fun app(modules: WidgetModules): Pair<HostKeys, LevelScope> {
         val keys = HostKeys(
-            uiDataRegistry(
-                activity      = MutableStateFlow(emptyList()),
-                notifications = MutableStateFlow(emptyList()),
-                doNotDisturb  = MutableStateFlow(false),
-                sslBypass     = flowSource(MutableStateFlow(false)),
-                background    = MutableStateFlow(BackgroundSettings()),
-            ),
-            uiCommandRegistry({}, {}, {}),
+            uiDataRegistry(),
+            uiCommandRegistry(),
             launcherServices(listOf(I18nModule), jars = { modules.state.value }),
         ).also {
-            moduleKeys(it, setOf(I18nApi.ID), compiled = listOf(I18nModule), jars = jarKeysOf(modules), onCrash = modules::switchOffAfterCrash)
+            moduleKeys(it, compiled = listOf(I18nModule), jars = jarKeysOf(modules), onCrash = modules::switchOffAfterCrash)
         }
         val app = testGraph { graph ->
             single<SettingsStores> { domains }
@@ -167,7 +156,7 @@ class SettingsDomainModulesTest {
         val engine = NexiraStrings.engine(null, "uk").apply { take("fixture", words) }
         assertEquals(LanguageInfo("uk", "Українська", "east-slavic", listOf("ru")), engine.current.value.language)
         assertEquals("Покладено фікстурою до слів лаунчера", engine.strings(NexiraStrings.NAMESPACE).text("fixture.inLauncher"))
-        assertEquals(NexiraStrings.shipped("ru").text("navBack"), engine.strings(NexiraStrings.NAMESPACE).text("navBack"), "what it lacks reads in Russian")
+        assertEquals(NexiraStrings.shipped("ru").text("trayShow"), engine.strings(NexiraStrings.NAMESPACE).text("trayShow"), "what it lacks reads in Russian")
         assertEquals(listOf("uk", "ru"), engine.readingOrder)
         engine.withdraw("fixture")
         assertEquals("en", engine.current.value.language.tag, "the language leaves with the jar")

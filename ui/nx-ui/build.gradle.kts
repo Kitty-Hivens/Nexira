@@ -4,8 +4,8 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 // Leaf design-system module (NxUI). Holds tokens, primitives and surfaces that the
 // rest of the UI builds on. Depends in-tree on ui-layers, which draws nothing, and on
-// the contracts of the look's axes, whose answers it draws from. app
-// depends on it one-way.
+// the contracts of the look's axes, whose answers it draws from, and on the language's
+// contract for the one menu whose items no caller names. app depends on it one-way.
 // No application/packaging here and no client-core: this is the bottom of the UI graph.
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -71,8 +71,12 @@ kotlin {
                 api(project(":look:icon-api"))
                 // The pointer over everything here: the cursor axis's answers, the same way.
                 api(project(":look:cursor-api"))
+                // The sound of a press, a step and an opening: the sound axis's answers, the same way.
+                api(project(":look:sound-api"))
                 // Where a preview or a test finds what draws it beyond what this module answers.
                 implementation(project(":look:preview-api"))
+                // The language the menu of a text field is in, whose items foundation makes and no caller names.
+                implementation(project(":modules:i18n-api"))
             }
         }
 
@@ -101,13 +105,9 @@ kotlin {
             dependencies {
                 implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
-                // Skiko native runtime (current OS) so off-screen render tests
-                // (ImageComposeScene) can create a Skia surface. Test-only -- the
-                // published leaf module stays free of any compose.desktop dep.
-                implementation(compose.desktop.currentOs)
                 // nx's answers, which the tests hold the components to.
                 implementation(project(":look:motion-nx"))
-                implementation(project(":look:shape-nx"))
+                implementation(project(":look:shape-rounded"))
                 implementation(project(":look:stroke-nx"))
                 implementation(project(":look:surface-nx"))
                 implementation(project(":look:timing-nx"))

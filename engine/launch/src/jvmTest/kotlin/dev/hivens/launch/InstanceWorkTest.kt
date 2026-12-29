@@ -1,5 +1,6 @@
 package dev.hivens.launch
 
+import dev.hivens.packs.api.InstanceWork
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch

@@ -50,6 +50,8 @@ kotlin {
                 implementation(project(":pages:content-kit"))
                 implementation(project(":pages:catalogue-kit"))
                 implementation(project(":pages:pages-api"))
+                // The way back to the pack that is installed into.
+                implementation(project(":pages:history-api"))
                 implementation(project(":pages:pack-page-api"))
                 implementation(project(":pages:catalogue-pack-page-api"))
                 implementation(project(":pages:project-page-api"))
@@ -79,6 +81,8 @@ kotlin {
                 implementation(project(":ui:nx-ui-testing"))
                 implementation(project(":look:colour-nx"))
                 implementation(project(":modules:i18n"))
+                // The launch of a pack, which holds an install into it up.
+                implementation(project(":modules:packs-api"))
                 // The mirror's filter of who built a pack, and the catalogue's game versions as the fixtures carry them.
                 implementation(project(":modules:source-mirror"))
                 implementation(project(":engine:client-core"))

@@ -5,33 +5,27 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
 
-/**
- * A language the launcher can speak: the ones it ships and any a person added.
- *
- * [plural] names the rule family the language's plural forms follow, see the language
- * module's documentation for the families. [fallbacks] are the languages a key this one
- * has no word for is looked up in next, in order, before English.
- */
+/** A language with translations, shipped or added by a person. */
 data class LanguageInfo(
-    /** The language tag, `ru` or `pt-BR`. Also the folder its custom words live in. */
+    /** The language tag, `ru` or `pt-BR`. Also the folder its custom translations live in. */
     val tag: String,
     /** What the language calls itself, as the language picker lists it. */
     val nativeName: String,
-    /** The plural rule family. */
+    /** The plural rule family, as the translations page of the docs lists them. */
     val plural: String,
-    /** The languages looked up after this one and before English. */
+    /** The languages a missing message is looked up in next, in order, before English. */
     val fallbacks: List<String> = emptyList(),
 )
 
-/** The words of one namespace in one language. Answered at once: nothing here waits or reads a file. */
+/** The messages of one namespace in one language. Nothing here blocks or reads a file. */
 interface Strings {
-    /** Whose words these are: a module's id, or `nexira` for the launcher's own. */
+    /** A module's id, or `nexira` for the launcher's own messages. */
     val namespace: String
 
-    /** The tag of the language they are in. */
+    /** The language tag. */
     val language: String
 
-    /** The language as the JDK knows it, for dates and numbers written beside the words. */
+    /** The language as a JDK locale, for dates and numbers formatted beside the messages. */
     val locale: Locale
 
     /**
@@ -45,44 +39,41 @@ interface Strings {
 }
 
 /**
- * Every namespace's words in one language, as they were when this was made. A new one is
- * made whenever the language or the words change, so holding one is holding a moment.
+ * Every namespace's messages in one language, as a snapshot: a new one is made when the language or a translation
+ * changes.
  */
 interface Translator {
-    /** The language these are in. */
     val language: LanguageInfo
 
-    /** The words of [namespace]. */
     fun strings(namespace: String): Strings
 
-    /** The same words in the language [tag], or in this one where no such language is installed. */
+    /** The same messages in the language [tag], or this translator where no such language is installed. */
     fun inLanguage(tag: String): Translator
 
     companion object {
-        /** Knows no words: every key is shown as itself. What a composition without the language module reads. */
+        /** Every key shown as itself, what a composition without the localization module reads. */
         val KEYS: Translator = KeysOnly(LanguageInfo("en", "English", "one-other"))
     }
 }
 
 /**
- * The launcher's words as they are now and every time they change, for a service that
- * formats words outside a composition: a notice, a log line a person reads.
+ * The current translator and every change to it, for code that formats messages outside a composition: a notice, a
+ * log line a person reads.
  */
 interface Translations {
-    /** The words in the current language. */
     val current: StateFlow<Translator>
 
     /** Every language installed, the shipped ones first. */
     val languages: StateFlow<List<LanguageInfo>>
 
     /**
-     * The languages the words are read in now, best first: the current one and those it falls back
-     * to, without the English every lookup ends in unless a language names it. For what is fetched in
-     * a language from elsewhere, which takes the first of these it has.
+     * The languages messages are read in now, best first: the current one and its fallbacks, without the English
+     * every lookup ends in unless a language names it. For content fetched in a language from elsewhere, which takes
+     * the first of these it has.
      */
     val readingOrder: List<String> get() = listOf(current.value.language.tag)
 
-    /** The words of [namespace] in the current language. */
+    /** The messages of [namespace] in the current language. */
     fun strings(namespace: String): Strings = current.value.strings(namespace)
 }
 

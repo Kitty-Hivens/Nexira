@@ -6,13 +6,15 @@ import dev.hivens.accounts.api.SkinUpload
 import dev.hivens.accounts.api.SkinUploadStatus
 import dev.hivens.accounts.api.SkinUploadView
 import dev.hivens.accounts.api.outcomeOf
-import dev.hivens.auth.AccountAppearance
-import dev.hivens.auth.AccountAppearances
-import dev.hivens.auth.AccountName
-import dev.hivens.auth.Permitted
+import dev.hivens.accounts.api.AccountAppearance
+import dev.hivens.accounts.api.AccountAppearances
+import dev.hivens.accounts.api.AccountName
+import dev.hivens.accounts.api.Permitted
 import dev.hivens.clock.Clock
 import dev.hivens.clock.SystemClock
-import dev.hivens.raster.decodeRaster
+import dev.hivens.raster.api.Raster
+import dev.hivens.raster.api.RasterLimits
+import dev.hivens.raster.api.Rasters
 import dev.hivens.wardrobe.api.AddLook
 import dev.hivens.wardrobe.api.AddedView
 import dev.hivens.wardrobe.api.CapeStanding
@@ -61,6 +63,7 @@ internal class Wardrobe(
     private val appearances: AccountAppearances?,
     private val scope: CoroutineScope,
     private val clock: Clock = SystemClock,
+    private val rasters: Rasters? = Rasters.found,
 ) {
     private val log = LoggerFactory.getLogger(Wardrobe::class.java)
     private val _view = MutableStateFlow<WardrobeView?>(null)
@@ -106,8 +109,12 @@ internal class Wardrobe(
 
     init {
         change("read the wardrobe") {
+            // A library that cannot be written costs its own fingerprints and not the standard skins.
+            if (rasters != null) {
+                runCatching { library.refingerprint { bytes -> decode(bytes)?.fingerprint() } }.onFailure { log.warn("Could not renew the fingerprints of the skins", it) }
+            }
             val read = standard().mapNotNull { skin ->
-                val raster = runCatching { decodeRaster(skin.file.readBytes()) }.getOrNull() ?: return@mapNotNull null
+                val raster = runCatching { decode(skin.file.readBytes()) }.getOrNull() ?: return@mapNotNull null
                 val look = LookView("$STANDARD${skin.name.lowercase()}", skin.name, LookKind.Skin, skin.file.toString(), raster.isSlim, standard = true)
                 look to raster.fingerprint()
             }
@@ -165,14 +172,14 @@ internal class Wardrobe(
                 Permitted.Unknown -> CapeStanding.Unknown
             }
             when (cape) {
-                is PlayerSkins.Fetched.Picture -> decodeRaster(cape.png)?.let { raster ->
+                is PlayerSkins.Fetched.Picture -> decode(cape.png)?.let { raster ->
                     wornAtService = library.addUnique(cape.png, next.name, slim = false, now = clock.nowMillis(), sha = raster.fingerprint(), kind = SkinLibrary.Kind.Cape).id
                     capeKnown = true
                 }
                 PlayerSkins.Fetched.None -> capeKnown = true
                 PlayerSkins.Fetched.Unreachable, null -> Unit
             }
-            val print = skin?.let(::decodeRaster)?.fingerprint()
+            val print = skin?.let(::decode)?.fingerprint()
             worn = when {
                 print != null -> standardPrints[print] ?: library.addUnique(skin, next.name, slim = false, now = clock.nowMillis(), sha = print).id
                 // None at the service, or an address with nothing at it. One nobody could be asked about stays unknown.
@@ -232,9 +239,9 @@ internal class Wardrobe(
     fun add(request: AddLook) {
         var ended = AddedView(request.ticket, refusal = AddedView.NOT_KEPT)
         val work = change("take a look in") {
-            val raster = decodeRaster(request.png)
+            val raster = decode(request.png)
             ended = when {
-                raster == null -> AddedView(request.ticket, refusal = AddedView.NOT_A_PICTURE)
+                raster == null -> AddedView(request.ticket, refusal = if (tooLarge(request.png)) AddedView.WRONG_SIZE else AddedView.NOT_A_PICTURE)
                 request.kind == LookKind.Skin && !raster.isSkin -> AddedView(request.ticket, refusal = AddedView.WRONG_SIZE)
                 else -> AddedView(
                     request.ticket,
@@ -285,7 +292,12 @@ internal class Wardrobe(
     }
 
     private fun slimOf(entry: SkinLibrary.Entry): Boolean =
-        entry.kind == SkinLibrary.Kind.Skin && library.bytes(entry.id)?.let(::decodeRaster)?.isSlim == true
+        entry.kind == SkinLibrary.Kind.Skin && library.bytes(entry.id)?.let(::decode)?.isSlim == true
+
+    private fun decode(bytes: ByteArray): Raster? = rasters?.decode(bytes)
+
+    /** Whether [bytes] are a picture of more pixels than [decode] takes, by its header. */
+    private fun tooLarge(bytes: ByteArray): Boolean = (rasters?.measure(bytes)?.pixels ?: 0) > RasterLimits.Default.maxPixels
 
     private val LookKind.kept: SkinLibrary.Kind get() = if (this == LookKind.Cape) SkinLibrary.Kind.Cape else SkinLibrary.Kind.Skin
 

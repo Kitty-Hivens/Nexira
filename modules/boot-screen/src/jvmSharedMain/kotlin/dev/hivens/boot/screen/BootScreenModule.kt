@@ -54,8 +54,8 @@ import dev.hivens.module.ApiVersion
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
- * The launcher's own boot screen as the application carries it: compiled in, brought in by a document that names
- * [ID], and answered before the boot, which is when it is drawn.
+ * The launcher's own boot screen as the application carries it: compiled in,
+ * and answered before the boot, which is when it is drawn.
  */
 object BootScreenModule : CompiledModule {
     const val ID: String = "nexira.boot.screen"

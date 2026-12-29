@@ -8,7 +8,7 @@ import dev.hivens.module.ApiVersion
  * console and offers the API, the host answers whether it is on screen and how it draws.
  */
 object ConsoleApi {
-    /** What a manifest names this API by, and what a document names the console module by to bring it in. */
+    /** What a manifest names this API by, and what a requirement names the console module by. */
     const val ID: String = "nexira.console"
 
     /**
@@ -19,6 +19,8 @@ object ConsoleApi {
      * [ConsoleKeys.Console] is the console itself, its lines, its input and its commands.
      *
      * 3.0: the API moved into the package dev.hivens, beside the domain the project has.
+     *
+     * 3.1: [ConsoleKeys.Show].
      */
-    val VERSION: ApiVersion = ApiVersion(3, 0)
+    val VERSION: ApiVersion = ApiVersion(3, 1)
 }

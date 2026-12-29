@@ -16,9 +16,9 @@ import dev.hivens.ui.icons.NxIcon
  * stayed that way after another one learned to, which is how a Modrinth pack ended
  * up able to switch versions with no way to say so.
  *
- * [needsOptionalContent] hides a section that only a curated manifest can fill:
- * optional mods are declared by the mirror, and a pack from anywhere else showed a
- * tab whose whole content was the sentence saying it had none.
+ * [needsOptionalContent] hides a section that only a source which says what its
+ * builds contain can fill: a pack from any other showed a tab whose whole content was
+ * the sentence saying it had none.
  */
 enum class PackSettingsCategory(
     val icon: IconKey,

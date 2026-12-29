@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.dp
 import dev.hivens.look.stroke.api.Stroke
 import dev.hivens.look.stroke.api.StrokeState
 import dev.hivens.look.stroke.api.drawStroke
-import dev.hivens.ui.press.clickable
+import dev.hivens.ui.press.turnable
 import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
@@ -128,10 +128,7 @@ fun NxTabRow(
                         // and its mark, and a hover plate behind the word is a second
                         // answer to a question the row has already answered.
                         modifier = Modifier
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) { onSelect(i) }
+                            .turnable(remember { MutableInteractionSource() }) { onSelect(i) }
                             .onGloballyPositioned { c ->
                                 val start = c.positionInParent().x
                                 val centre = start + c.size.width / 2f

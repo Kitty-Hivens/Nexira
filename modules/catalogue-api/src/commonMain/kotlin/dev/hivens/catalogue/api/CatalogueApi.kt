@@ -11,7 +11,7 @@ import dev.hivens.module.ApiVersion
  * does not serve that one (see [ApiVersion.serves]).
  */
 object CatalogueApi {
-    /** What a manifest names this API by, and what a document names the module by to bring it in. */
+    /** What a manifest names this API by, and what a requirement names the module by. */
     const val ID: String = "nexira.catalogue"
 
     /**
@@ -33,6 +33,15 @@ object CatalogueApi {
      * 5.0: the API moved into the package dev.hivens, beside the domain the project has.
      *
      * 6.0: [NewPackState.Failed] names a loader the device cannot install. Its constructor changed.
+     *
+     * 6.1: [VersionChannel], the release channel a build's [ProjectBuild.versionType] names.
+     *
+     * 7.0: a source has a name for a sentence, `PackSourceContribution.place` and [SourceView.place]. The view's
+     * constructor changed. A project is named by its source and its id, [ProjectRef], wherever one is named.
+     * `ProjectSearchContribution` is `ProjectSourceContribution` and answers for a project whole: its page, its builds
+     * and whose file a file is. `ProjectSource` and `MirrorProject` are gone, any source answers with [ProjectDetails].
+     * `ProjectIcons`, the pictures of the projects files are of. [CatalogueKeys.Aim] takes a [BrowseAim], which may name
+     * the kind the browse opens on.
      */
-    val VERSION: ApiVersion = ApiVersion(6, 0)
+    val VERSION: ApiVersion = ApiVersion(7, 0)
 }

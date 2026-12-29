@@ -1,34 +1,38 @@
 package dev.hivens.catalogue
 
+import dev.hivens.pack.content.ContentKind
+import dev.hivens.pack.content.folderName
+import dev.hivens.pack.content.OffName
 import dev.hivens.catalogue.api.BuildPageView
-import dev.hivens.catalogue.api.DependencyKind
-import dev.hivens.catalogue.api.Disclosure
 import dev.hivens.catalogue.api.GameVersionGroup
 import dev.hivens.catalogue.api.GameVersionTag
 import dev.hivens.catalogue.api.InstallOffer
 import dev.hivens.catalogue.api.InstalledFile
 import dev.hivens.catalogue.api.LeftOut
+import dev.hivens.catalogue.api.ListedAs
 import dev.hivens.catalogue.api.OpenProject
-import dev.hivens.catalogue.api.ProjectCreator
-import dev.hivens.catalogue.api.ProjectLink
-import dev.hivens.catalogue.api.ProjectLinkKind
+import dev.hivens.catalogue.api.BuildDependency
+import dev.hivens.catalogue.api.ProjectBuild
+import dev.hivens.catalogue.api.ProjectBuilds
+import dev.hivens.catalogue.api.ProjectDetails
+import dev.hivens.catalogue.api.ProjectListing
 import dev.hivens.catalogue.api.ProjectPageView
+import dev.hivens.catalogue.api.ProjectRef
+import dev.hivens.catalogue.api.ProjectSourceEntry
+import dev.hivens.catalogue.api.ProjectSources
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.catalogue.api.VersionDependency
 import dev.hivens.catalogue.api.gameVersionChips
-import dev.hivens.core.api.dto.modrinth.ModrinthDependency
-import dev.hivens.core.api.dto.modrinth.ModrinthProject
-import dev.hivens.core.api.dto.modrinth.ModrinthVersion
 import dev.hivens.packs.api.PackInstance
-import dev.hivens.launcher.content.ContentKind
-import dev.hivens.launcher.content.folderName
+import dev.hivens.launch.api.loader.LoaderMods
+import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launcher.instance.ContentInstaller
-import dev.hivens.launcher.instance.DISABLED_SUFFIX
-import dev.hivens.launcher.instance.InstalledContent
-import dev.hivens.launcher.instance.InstanceContentScanner
+import dev.hivens.pack.scan.InstalledContent
+import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.ModInstaller
-import dev.hivens.launcher.instance.loadersFor
-import dev.hivens.launcher.modrinth.ModrinthClient
+import dev.hivens.launcher.instance.chooseBuild
+import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.of
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,13 +43,13 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path
-import java.security.MessageDigest
 
 private val log = LoggerFactory.getLogger("dev.hivens.catalogue.ProjectPage")
 
@@ -73,14 +77,17 @@ class GameVersionList(private val read: suspend () -> List<GameVersionTag>) {
 
 /** What a page needs of an installer: put a build into a pack, and say what a pack holds. */
 interface PageInstall {
-    suspend fun install(dir: Path, version: ModrinthVersion, mc: String, loader: String): ModInstaller.Outcome
-    suspend fun presentProjects(dir: Path): Set<String>
+    /** Puts [build], a build of [source], into the pack in [dir]. */
+    suspend fun install(dir: Path, source: ProjectBuilds, build: ProjectBuild, mc: String, loader: String): ModInstaller.Outcome
+
+    /** The projects of [source] the pack in [dir] holds. */
+    suspend fun presentProjects(dir: Path, source: ProjectBuilds): Set<String>
 }
 
 /** The launcher's installer as a [PageInstall]. */
 class InstallerPageInstall(private val installer: ModInstaller) : PageInstall {
-    override suspend fun install(dir: Path, version: ModrinthVersion, mc: String, loader: String) = installer.install(dir, version, mc, loader)
-    override suspend fun presentProjects(dir: Path) = installer.presentProjects(dir)
+    override suspend fun install(dir: Path, source: ProjectBuilds, build: ProjectBuild, mc: String, loader: String) = installer.install(dir, source, build, mc, loader)
+    override suspend fun presentProjects(dir: Path, source: ProjectBuilds) = installer.presentProjects(dir, source)
 }
 
 /**
@@ -88,9 +95,9 @@ class InstallerPageInstall(private val installer: ModInstaller) : PageInstall {
  * it publishes, what the window's rail describes.
  *
  * One per page level. The page is addressed by a [ProjectTarget] and resolves the rest
- * here. A catalogue entry is fetched by id. A file is hashed and looked up, and when the
- * catalogue does not know the hash the page keeps its shape and draws what the archive
- * declared, or what the mirror's registry says of it.
+ * here. A project is asked of its own source. A file is hashed and looked up, those that
+ * are searched first ([ProjectSources.knowing]), and when no source knows the hash the page
+ * keeps its shape and draws what the archive declared.
  *
  * Each showing of the page is a visit of its own, named by the screen, and starts from
  * nothing, the way a page drawn anew does. The work of a visit stops when it is hidden.
@@ -99,7 +106,7 @@ class InstallerPageInstall(private val installer: ModInstaller) : PageInstall {
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProjectPageModel(
-    private val modrinth: ModrinthClient,
+    private val sources: ProjectSources,
     private val packOf: suspend (String) -> PackInstance?,
     private val instancesDir: Path,
     private val scanner: InstanceContentScanner?,
@@ -107,10 +114,12 @@ class ProjectPageModel(
     private val versionTags: GameVersionList,
     scope: CoroutineScope,
     work: CoroutineScope,
-    /** Who to ask about a file the catalogue cannot name. Null keeps the archive's own word. */
-    private val mirrorLookup: MirrorLookup? = null,
     /** How the page installs and asks what a pack holds. Null offers no install. */
     private val pageInstall: PageInstall? = null,
+    /** What a search listed a project as. */
+    private val listedAs: (ProjectRef) -> ListedAs? = { null },
+    /** What a loader makes of mods on a Minecraft version. With no launch in the build each runs its own builds. */
+    private val modsOf: (loader: String?, mcVersion: String) -> LoaderMods = LoaderRegistry()::modsFor,
 ) {
     private val serial = Dispatchers.Default.limitedParallelism(1)
     private val scope = CoroutineScope(scope.coroutineContext + serial)
@@ -127,16 +136,15 @@ class ProjectPageModel(
      * visit that is over writes into that visit and never into the next.
      */
     private class Visit(val id: String, val target: ProjectTarget) {
-        var project: ModrinthProject? = null
-        var mirror: MirrorMod? = null
+        /** The source that answered for the project, null until one did. */
+        var source: ProjectListing? = null
+        var project: ProjectDetails? = null
         var installed: InstalledContent? = null
-        var disclosures: List<Disclosure> = emptyList()
-        var creators: List<ProjectCreator> = emptyList()
-        var builds: List<ModrinthVersion>? = null
+        var builds: List<ProjectBuild>? = null
         var destination: Destination? = null
 
         /** The build a row asked for, while that install is the last one, which is what a retry repeats. */
-        var chosenBuild: ModrinthVersion? = null
+        var chosenBuild: ProjectBuild? = null
 
         val jobs = ArrayList<Job>()
     }
@@ -147,8 +155,9 @@ class ProjectPageModel(
     /** The visit shown now, or null before one is. */
     val visit: String? get() = current?.id
 
-    /** The project id the page resolved to, once it has. */
-    internal val projectId: String? get() = current?.project?.id
+    /** The project the page resolved to and what answers for it, once it has. */
+    internal val resolved: Pair<ProjectDetails, ProjectListing>?
+        get() = current?.let { v -> (v.project ?: return null) to (v.source ?: return null) }
 
     /**
      * Shows the page for [visit] of [target]. A new visit starts from nothing at once,
@@ -162,6 +171,7 @@ class ProjectPageModel(
                 _view.value = ProjectPageView(
                     target = target,
                     visit = visit,
+                    listed = (target as? ProjectTarget.Catalogue)?.let { listedAs(it.project) },
                     installPossible = target is ProjectTarget.Catalogue && pageInstall != null,
                 )
             }
@@ -194,15 +204,16 @@ class ProjectPageModel(
 
     /** Sets what a render or a test stands a page up with, the way a load would leave it. */
     internal fun seed(
-        project: ModrinthProject?,
+        project: ProjectDetails?,
         /** The project's builds as a listing would leave them, for an install that names one. */
-        builds: List<ModrinthVersion>? = null,
+        builds: List<ProjectBuild>? = null,
         view: (ProjectPageView) -> ProjectPageView = { it },
     ) {
         val v = current ?: return
+        v.source = project?.let { sources.projects(it.source) }
         v.project = project
         v.builds = builds
-        edit(v) { view(it.copy(project = project?.toDetails(), loading = false)) }
+        edit(v) { view(it.copy(project = project, loading = false)) }
     }
 
     private suspend fun load(v: Visit) {
@@ -213,7 +224,7 @@ class ProjectPageModel(
         var failed = false
         try {
             when (val t = v.target) {
-                is ProjectTarget.Catalogue -> loadCatalogue(v, t.projectId)
+                is ProjectTarget.Catalogue -> loadCatalogue(v, t.project)
                 is ProjectTarget.Installed -> loadInstalled(v, t)
             }
         } catch (e: CancellationException) {
@@ -229,31 +240,39 @@ class ProjectPageModel(
             edit(v) { it.copy(loading = false) }
         }
         // Nothing read is nothing to show. A file on disk still has its own facts when
-        // only the catalogue failed.
+        // only the source failed.
         if (failed && v.installed == null) open.publish(v.id, null) else publish(v)
     }
 
-    private suspend fun loadCatalogue(v: Visit, projectId: String) {
-        val found = withContext(Dispatchers.IO) { modrinth.resolveProject(projectId) }
-        v.project = found
-        edit(v) { it.copy(project = found.toDetails()) }
-        // The rail fills with the header rather than seconds after it.
-        publish(v)
-        v.disclosures = fetchDisclosures(projectId)
-        v.creators = fetchCreators(projectId)
-        val offer = resolveInstall(v, projectId)
+    private suspend fun loadCatalogue(v: Visit, ref: ProjectRef) {
+        val source = sources.projects(ref.source) ?: error("no module brings the project source '${ref.source}'")
+        val found = follow(v, source, ref.id)
+        // A link opens the page under the project's short name, and what a pack holds is listed by id.
+        val offer = resolveInstall(v, source, found.id)
         edit(v) { it.copy(install = offer) }
+    }
+
+    /** Shows what [source] says of the project [id] as it comes, the header first and the rail with it, and hands over the last of it. */
+    private suspend fun follow(v: Visit, source: ProjectListing, id: String): ProjectDetails {
+        v.source = source
+        source.projectStream(id).flowOn(Dispatchers.IO).collect { found ->
+            v.project = found
+            edit(v) { it.copy(project = found) }
+            publish(v)
+        }
+        return checkNotNull(v.project) { "the source of $id answered nothing" }
     }
 
     /**
      * Whether this project can be put into the pack the person came from, and whether it
      * is already there, asked of the folder rather than remembered from a click.
      */
-    private suspend fun resolveInstall(v: Visit, projectId: String): InstallOffer {
+    private suspend fun resolveInstall(v: Visit, source: ProjectListing, projectId: String): InstallOffer {
         val installer = pageInstall ?: return InstallOffer.None
+        val builds = source.builds ?: return InstallOffer.None
         val pack = resolveDestination(v) ?: return if (v.target is ProjectTarget.Catalogue) InstallOffer.Choose else InstallOffer.None
         val present = withContext(Dispatchers.IO) {
-            runCatching { installer.presentProjects(pack.dir) }
+            runCatching { installer.presentProjects(pack.dir, builds) }
                 .onFailure { if (it is CancellationException) throw it else log.debug("Project page: could not read what {} holds", pack.name, it) }
                 .getOrDefault(emptySet())
         }
@@ -278,9 +297,7 @@ class ProjectPageModel(
                 .orEmpty(),
         )
         v.destination = resolved
-        // Every loader a build may be published for and still have a place in the pack:
-        // its mods, and the resource packs and shaders any pack takes.
-        val loaders = ContentKind.entries.flatMap { loadersFor(it, resolved.loader, resolved.mc) }
+        val loaders = pack.cachedManifest?.let { modsOf(resolved.loader, resolved.mc).builds }
         edit(v) { it.copy(packMcVersion = resolved.mc, packLoader = resolved.loader, packLoaders = loaders) }
         return resolved
     }
@@ -313,14 +330,15 @@ class ProjectPageModel(
 
     private suspend fun readVersions(v: Visit) {
         // No project means nothing to ask: the page is still resolving one, and the
-        // caller asks again when it arrives, or the catalogue has never seen the file.
+        // caller asks again when it arrives, or no source has ever seen the file.
         val projectId = v.project?.id ?: return
+        val source = v.source ?: return
         val shown = _view.value?.takeIf { it.visit == v.id } ?: return
         if (shown.versions != null || shown.versionsLoading) return
         edit(v) { it.copy(versionsLoading = true, versionsFailed = false) }
         try {
             val fetched = withContext(Dispatchers.IO) {
-                runCatching { modrinth.listVersions(projectId) }
+                runCatching { source.builds?.of(projectId).orEmpty() }
                     .onFailure {
                         if (it is CancellationException) throw it
                         log.warn("Project page: listing versions of {} failed", projectId, it)
@@ -331,7 +349,7 @@ class ProjectPageModel(
                 edit(v) { it.copy(versionsFailed = true) }
             } else {
                 v.builds = fetched
-                edit(v) { it.copy(versions = fetched.map { b -> b.toBuild() }) }
+                edit(v) { it.copy(versions = fetched) }
             }
             // The table folds each build's game versions, and folding needs the catalogue's release order.
             if (_view.value?.gameVersionTags.isNullOrEmpty()) {
@@ -365,7 +383,7 @@ class ProjectPageModel(
     private suspend fun installBuild(v: Visit, versionId: String) {
         val projectId = v.project?.id ?: return
         val version = v.builds?.firstOrNull { it.id == versionId }
-            ?: runCatching { withContext(Dispatchers.IO) { modrinth.resolveVersion(projectId, versionId) } }
+            ?: runCatching { withContext(Dispatchers.IO) { v.source?.builds?.build(projectId, versionId) } }
                 .onFailure { if (it is CancellationException) throw it else log.warn("Project page: could not read build {}", versionId, it) }
                 .getOrNull()
             ?: return edit(v) { it.copy(installFailed = true) }
@@ -376,14 +394,15 @@ class ProjectPageModel(
         it.copy(installing = true, installFailed = false, installNoBuild = false, installMissing = emptyList(), installLeftOut = emptyList(), installRefusal = null)
     }
 
-    private suspend fun installVersion(v: Visit, version: ModrinthVersion) {
+    private suspend fun installVersion(v: Visit, version: ProjectBuild) {
         if (_view.value?.takeIf { it.visit == v.id }?.installing == true) return
         val installer = pageInstall ?: return
+        val builds = v.source?.builds ?: return
         val pack = resolveDestination(v) ?: return
         v.chosenBuild = version
         startInstall(v)
         try {
-            val outcome = withContext(Dispatchers.IO) { installer.install(pack.dir, version, pack.mc, pack.loader) }
+            val outcome = withContext(Dispatchers.IO) { installer.install(pack.dir, builds, version, pack.mc, pack.loader) }
             record(v, outcome)
         } catch (e: CancellationException) {
             throw e
@@ -404,19 +423,20 @@ class ProjectPageModel(
         val shown = _view.value?.takeIf { it.visit == v.id } ?: return
         if (shown.install !is InstallOffer.Install || shown.installing) return
         val projectId = v.project?.id ?: return
+        val builds = v.source?.builds ?: return
         val installer = pageInstall ?: return
         v.chosenBuild = null
         startInstall(v)
         try {
             val pack = resolveDestination(v) ?: return
-            val version = withContext(Dispatchers.IO) { modrinth.newestMatchingVersion(projectId, pack.mc, pack.loader) }
+            val version = withContext(Dispatchers.IO) { chooseBuild(builds.of(projectId), pack.mc, modsOf(pack.loader, pack.mc).builds) }
             if (version == null) {
                 // Refused rather than substituted. The person can still take one by name.
                 log.info("Project {} has no build for {} / {}", projectId, pack.mc, pack.loader)
                 edit(v) { it.copy(installNoBuild = true) }
                 return
             }
-            val outcome = withContext(Dispatchers.IO) { installer.install(pack.dir, version, pack.mc, pack.loader) }
+            val outcome = withContext(Dispatchers.IO) { installer.install(pack.dir, builds, version, pack.mc, pack.loader) }
             record(v, outcome)
         } catch (e: CancellationException) {
             throw e
@@ -439,22 +459,23 @@ class ProjectPageModel(
         val title = _view.value?.takeIf { it.visit == v.id }?.title.orEmpty()
         val leftOut = outcome.skips
             .filter { it !is ContentInstaller.Skip.Present && it !is ContentInstaller.Skip.AlreadyInstalled && (it.projectId != headId || it === headReason) }
-            .map { skip -> LeftOut(if (skip === headReason) title else titleOf(skip.projectId), skip.toReason()) }
+            .map { skip -> LeftOut(if (skip === headReason) title else titleOf(v, skip.projectId), skip.toReason()) }
         edit(v) {
             val refused = it.copy(installRefusal = outcome.refusal?.toView(), installLeftOut = leftOut)
             when {
                 outcome.ok -> refused.copy(install = InstallOffer.Present(pack.name), installMissing = outcome.missing)
-                headReason != null && outcome.refusal == null -> refused
+                // A refusal is no failure either: the pack was in use, and the line under the button says by what.
+                outcome.refusal != null || headReason != null -> refused
                 else -> refused.copy(installFailed = true)
             }
         }
     }
 
-    /** A project's name for a sentence, its id when the catalogue cannot say. */
-    private suspend fun titleOf(projectId: String?): String {
+    /** A project's name for a sentence, its id when the source cannot say. */
+    private suspend fun titleOf(v: Visit, projectId: String?): String {
         val id = projectId ?: return "?"
         return withContext(Dispatchers.IO) {
-            runCatching { modrinth.resolveProject(id).title }
+            runCatching { v.source?.project(id)?.title }
                 .onFailure { if (it is CancellationException) throw it }
                 .getOrNull()
         }?.takeIf { it.isNotBlank() } ?: id
@@ -469,84 +490,50 @@ class ProjectPageModel(
         v.installed = read
         edit(v) { view -> view.copy(file = read?.let { InstalledFile(it.displayName, it.version, it.description, it.homepageUrl) }) }
         publish(v)
-        // The catalogue half is allowed to fail loudly, and the load turns that into the
-        // page's retry: caught here it drew the file as one the catalogue has never seen,
-        // because a request had timed out.
-        val sha1 = withContext(Dispatchers.IO) { sha1Of(file) }
-        val found = withContext(Dispatchers.IO) { modrinth.versionByHash(sha1)?.let { modrinth.resolveProject(it.projectId) } }
-        v.project = found
-        if (found != null) {
-            edit(v) { it.copy(project = found.toDetails()) }
-            publish(v)
-            v.disclosures = fetchDisclosures(found.id)
-            v.creators = fetchCreators(found.id)
-        } else if (kind == ContentKind.Mod) {
-            // The registry indexes mod jars. A resource or shader pack is never in it.
-            val asked = askMirror(sha1)
-            v.mirror = asked
-            edit(v) { it.copy(mirror = asked?.toView()) }
-            // Its releases are folded the way the catalogue's builds are, by the catalogue's version list.
-            if (asked != null) {
-                val tags = versionTags.get()
-                edit(v) { it.copy(gameVersionTags = tags) }
-            }
-        }
+        val sha1 = withContext(Dispatchers.IO) { DigestAlgorithm.SHA1.of(file) }
+        val (source, id) = whoseFile(sha1, t.kind.projectType) ?: return
+        follow(v, source.listing, id)
+        // What it runs on is folded by the catalogue's version list, whichever source answered.
+        val tags = versionTags.get()
+        edit(v) { it.copy(gameVersionTags = tags) }
     }
 
-    /** The mirror's answer for a file the catalogue did not know, and no answer when it cannot be asked. */
-    private suspend fun askMirror(sha1: String): MirrorMod? {
-        val lookup = mirrorLookup ?: return null
-        return try {
-            withContext(Dispatchers.IO) { lookup.byFile(sha1) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log.debug("Project page: the mirror could not be asked about {}", sha1, e)
-            null
+    /**
+     * The source that knows the file with [sha1] and the project it is of, or null where none does.
+     *
+     * A searched source that could not be asked fails the page where nobody else knows the
+     * file, and the load turns that into a retry: read as an answer it drew the file as one
+     * nobody has ever seen, because a request had timed out. A source that only describes
+     * files adds to a page that is whole without it, so its silence is no failure.
+     */
+    private suspend fun whoseFile(sha1: String, type: String): Pair<ProjectSourceEntry, String>? {
+        var unasked: Exception? = null
+        for (source in sources.knowing(type)) {
+            try {
+                val build = withContext(Dispatchers.IO) { source.listing.builds?.identify(listOf(sha1))?.get(sha1) } ?: continue
+                return source to build.projectId
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.debug("Project page: '{}' could not be asked about {}", source.id, sha1, e)
+                if (source.searches && unasked == null) unasked = e
+            }
         }
+        unasked?.let { throw it }
+        return null
     }
 
     /** The file as it sits, enabled or not. A disabled mod still has a page. */
     private fun locate(instanceDir: Path, kind: ContentKind, fileName: String): Path? {
         val folder = instanceDir.resolve(kind.folderName())
         val enabled = folder.resolve(fileName)
-        val disabled = folder.resolve(fileName + DISABLED_SUFFIX)
+        val disabled = folder.resolve(OffName.of(fileName))
         return when {
             Files.exists(enabled) -> enabled
             Files.exists(disabled) -> disabled
             else -> null
         }
     }
-
-    /**
-     * Disclosures, and a failure here is not the page's failure. An empty list from a
-     * refusal would read as "the author declared nothing", so it is logged and the block
-     * has nothing to show rather than making a claim.
-     */
-    private suspend fun fetchDisclosures(projectId: String): List<Disclosure> =
-        withContext(Dispatchers.IO) {
-            runCatching { modrinth.disclosures(projectId).disclosures.map { it.toView() } }
-                .onFailure { if (it is CancellationException) throw it else log.debug("Project page: no disclosures for {}", projectId, it) }
-                .getOrDefault(emptyList())
-        }
-
-    /** Who is credited, owner first and the rest by role then name. An invitation nobody accepted is not a credit. */
-    private suspend fun fetchCreators(projectId: String): List<ProjectCreator> =
-        withContext(Dispatchers.IO) {
-            runCatching { modrinth.members(projectId) }
-                .onFailure { if (it is CancellationException) throw it else log.debug("Project page: no members for {}", projectId, it) }
-                .getOrDefault(emptyList())
-                .filter { it.accepted }
-                .map {
-                    ProjectCreator(
-                        name = it.user.name?.takeIf { n -> n.isNotBlank() } ?: it.user.username,
-                        role = it.role,
-                        avatarUrl = it.user.avatarUrl,
-                        owner = it.role.equals(OWNER_ROLE, ignoreCase = true),
-                    )
-                }
-                .sortedWith(compareByDescending<ProjectCreator> { it.owner }.thenBy { it.role }.thenBy { it.name })
-        }
 
     /**
      * Hands the rail what it needs. Folding the game versions happens here because it
@@ -557,11 +544,11 @@ class ProjectPageModel(
         val view = _view.value?.takeIf { it.visit == v.id } ?: return
         val p = v.project
         val local = v.installed
-        val m = v.mirror
+        // What the pack's loader answers itself is always there, so it is no news beside the rest a file needs.
+        val answered = if (local?.dependencies.isNullOrEmpty()) emptySet() else resolveDestination(v).let { modsOf(it?.loader, it?.mc.orEmpty()).satisfies }
         val folded = when {
             // Unfolded rather than unknown when the version list could not be read.
             p != null -> gameVersionChips(p.gameVersions, versionTags.get())
-            m != null -> gameVersionChips(m.detail.mcVersions, versionTags.get())
             else -> local?.gameVersions.orEmpty().filter { it.isNotBlank() }.map { GameVersionGroup(it, listOf(it)) }
         }
         open.publish(
@@ -569,68 +556,41 @@ class ProjectPageModel(
             OpenProject(
                 targetKey = v.target.key,
                 title = view.title,
-                slug = p?.slug ?: (v.target as? ProjectTarget.Installed)?.fileName.orEmpty(),
-                source = view.source,
-                pending = view.loading && p == null && m == null && local == null,
+                slug = p?.slug?.ifBlank { null } ?: (v.target as? ProjectTarget.Installed)?.fileName.orEmpty(),
+                source = p?.source,
+                pending = view.loading && p == null && local == null,
                 projectType = p?.projectType,
                 packId = v.target.packId,
                 gameVersions = folded,
-                loaders = p?.loaders
-                    ?: m?.detail?.loaders?.filter { it != ANY_LOADER }?.takeIf { it.isNotEmpty() }
-                    ?: local?.loaders.orEmpty(),
+                loaders = p?.loaders?.takeIf { it.isNotEmpty() } ?: local?.loaders.orEmpty(),
                 categories = p?.let { it.categories + it.additionalCategories } ?: emptyList(),
-                clientSide = p?.clientSide ?: m?.detail?.clientSide,
-                serverSide = p?.serverSide ?: m?.detail?.serverSide,
-                licenseId = p?.license?.id ?: local?.license,
-                licenseName = p?.license?.name,
+                clientSide = p?.clientSide,
+                serverSide = p?.serverSide,
+                licenseId = p?.licenseId ?: local?.license,
+                licenseName = p?.licenseName,
                 // Blank is not a date: a stamp that is not there says so rather than
                 // printing a label with nothing after it.
-                published = p?.published?.takeIf { it.isNotBlank() },
-                updated = p?.updated?.takeIf { it.isNotBlank() },
-                links = p?.let(::linksOf) ?: m?.links.orEmpty(),
-                creators = v.creators,
-                disclosures = v.disclosures,
-                authors = local?.authors.orEmpty().ifEmpty { m?.authors.orEmpty() },
-                dependencies = local?.dependencies.orEmpty().ifEmpty { m?.requires.orEmpty() },
-                usedBy = m?.usedBy.orEmpty(),
-                // The registry dates nothing, so a page it answers for says nothing about
-                // when the project appeared rather than that it is unknown.
-                answersPublished = p != null || m == null,
-                answersUpdated = p != null || m == null,
+                published = p?.publishedAt?.takeIf { it.isNotBlank() },
+                updated = p?.updatedAt?.takeIf { it.isNotBlank() },
+                links = p?.links.orEmpty(),
+                creators = p?.creators.orEmpty(),
+                disclosures = p?.disclosures.orEmpty(),
+                authors = local?.authors.orEmpty().ifEmpty { p?.authors.orEmpty() },
+                dependencies = local?.dependencies.orEmpty().filterNot { it.lowercase() in answered }.ifEmpty { p?.requires.orEmpty() },
+                usedBy = p?.usedBy.orEmpty(),
+                // A source that dates nothing says nothing about when the project appeared,
+                // rather than that it is unknown.
+                answersPublished = p?.dated != false,
+                answersUpdated = p?.dated != false,
                 sizeBytes = local?.sizeBytes,
             ),
         )
         // Only an answer is a name. Before anything has spoken the title is the route's own id.
-        if (p != null || m != null || local != null) open.name(v.target.key, view.title)
-    }
-
-    private fun linksOf(p: ModrinthProject): List<ProjectLink> = buildList {
-        p.issuesUrl?.takeIf { it.isNotBlank() }?.let { add(ProjectLink(ProjectLinkKind.Issues, it)) }
-        p.sourceUrl?.takeIf { it.isNotBlank() }?.let { add(ProjectLink(ProjectLinkKind.Source, it)) }
-        p.wikiUrl?.takeIf { it.isNotBlank() }?.let { add(ProjectLink(ProjectLinkKind.Wiki, it)) }
-        p.discordUrl?.takeIf { it.isNotBlank() }?.let { add(ProjectLink(ProjectLinkKind.Discord, it)) }
-        p.donationUrls.forEach { d ->
-            d.url.takeIf { it.isNotBlank() }?.let { add(ProjectLink(ProjectLinkKind.Donate, it, label = d.platform.takeIf { n -> n.isNotBlank() })) }
-        }
+        if (p != null || local != null) open.name(v.target.key, view.title)
     }
 
     private companion object {
-        const val OWNER_ROLE = "Owner"
         const val VANILLA = "vanilla"
-        const val ANY_LOADER = "any"
-
-        fun sha1Of(file: Path): String {
-            val digest = MessageDigest.getInstance("SHA-1")
-            Files.newInputStream(file).use { stream ->
-                val buffer = ByteArray(1 shl 16)
-                while (true) {
-                    val read = stream.read(buffer)
-                    if (read <= 0) break
-                    digest.update(buffer, 0, read)
-                }
-            }
-            return digest.digest().joinToString("") { "%02x".format(it) }
-        }
     }
 }
 
@@ -643,7 +603,6 @@ class ProjectPageModel(
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class BuildPageModel(
-    private val modrinth: ModrinthClient,
     private val project: ProjectPageModel,
     scope: CoroutineScope,
 ) {
@@ -683,12 +642,13 @@ class BuildPageModel(
             var asked: Pair<String?, Boolean>? = null
             project.view.collect { page ->
                 val current = _view.value ?: return@collect
-                val id = project.projectId
+                val (details, source) = project.resolved ?: (null to null)
+                val id = details?.id
                 val key = id to (page?.loading == true)
-                if (id == null || page?.loading == true || key == asked) return@collect
+                if (id == null || source == null || page?.loading == true || key == asked) return@collect
                 asked = key
                 project.loadGameVersionTags()
-                load(current.visit, id, current.versionId)
+                load(current.visit, source, details, current.versionId)
             }
         }
     }
@@ -697,19 +657,19 @@ class BuildPageModel(
         _view.update { current -> if (current?.visit == visit) change(current) else current }
     }
 
-    private suspend fun load(visit: String, projectId: String, versionId: String) {
+    private suspend fun load(visit: String, source: ProjectListing, of: ProjectDetails, versionId: String) {
         edit(visit) { it.copy(loading = true, failed = false) }
         try {
-            val resolved = withContext(Dispatchers.IO) { modrinth.resolveVersion(projectId, versionId) }
+            val resolved = withContext(Dispatchers.IO) { checkNotNull(source.builds) { "'${of.source}' has no builds" }.build(of.id, versionId) }
             // Published before the names are looked up: naming a dependency is two more
             // round trips each, and a build with a dozen of them held the page back.
-            edit(visit) { it.copy(build = resolved.toBuild(), loading = false) }
-            val named = namesFor(resolved.dependencies)
+            edit(visit) { it.copy(build = resolved, loading = false) }
+            val named = namesFor(source, of.source, resolved.dependencies)
             edit(visit) { it.copy(dependencies = named) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            log.warn("Version page: could not resolve {} of {}", versionId, projectId, e)
+            log.warn("Version page: could not resolve {} of {}", versionId, of.id, e)
             edit(visit) { it.copy(failed = true) }
         }
         edit(visit) { it.copy(loading = false) }
@@ -719,26 +679,19 @@ class BuildPageModel(
      * Puts a name to each id, and keeps the entry when there is none to put: the author
      * said this build needs something, and dropping the row would quietly unsay it.
      */
-    private suspend fun namesFor(raw: List<ModrinthDependency>): List<VersionDependency> =
+    private suspend fun namesFor(source: ProjectListing, sourceId: String, raw: List<BuildDependency>): List<VersionDependency> =
         withContext(Dispatchers.IO) {
             raw.map { dep ->
                 // Cooperative: both calls below swallow what they catch, so without this a
                 // cancelled page kept walking the whole list.
                 currentCoroutineContext().ensureActive()
                 val id = dep.projectId
-                val pin = dep.versionId
-                val found = id?.let { runCatching { modrinth.resolveProject(it) }.getOrNull() }
+                val pin = dep.buildId
+                val found = id?.let { runCatching { source.project(it) }.getOrNull() }
                 val title = found?.title ?: dep.fileName?.substringBeforeLast('.') ?: id.orEmpty()
                 // The pinned build, where there is one. A failure leaves the row saying the shorter, still true thing.
-                val pinned = if (id != null && pin != null) runCatching { modrinth.resolveVersion(id, pin).versionNumber }.getOrNull() else null
-                VersionDependency(projectId = id, title = title, iconUrl = found?.iconUrl, versionNumber = pinned, kind = kindOf(dep.dependencyType))
+                val pinned = if (id != null && pin != null) runCatching { source.builds?.build(id, pin)?.versionNumber }.getOrNull() else null
+                VersionDependency(project = id?.let { ProjectRef(sourceId, it) }, title = title, iconUrl = found?.iconUrl, versionNumber = pinned, kind = dep.kind)
             }
         }
-
-    private fun kindOf(type: String): DependencyKind = when (type) {
-        "required" -> DependencyKind.Required
-        "incompatible" -> DependencyKind.Incompatible
-        "embedded" -> DependencyKind.Embedded
-        else -> DependencyKind.Optional
-    }
 }

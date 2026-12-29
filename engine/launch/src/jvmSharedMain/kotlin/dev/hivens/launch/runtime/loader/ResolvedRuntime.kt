@@ -1,6 +1,8 @@
 package dev.hivens.launch.runtime.loader
 
+import dev.hivens.launch.api.loader.LoaderStart
 import dev.hivens.launch.api.loader.MavenCoord
+import dev.hivens.launch.runtime.MojangFlags
 import java.nio.file.Path
 
 /** Progress callback shared by the provisioner + loader downloads: (current, total, filename). */
@@ -26,6 +28,8 @@ data class ResolvedRuntime(
     val assetIndexId: String,
     val jvmArgs: List<String> = emptyList(),
     val gameArgs: List<String> = emptyList(),
+    /** What this version of the game is called with where that is its own, see [dev.hivens.launch.runtime.MojangVersion.gameTemplate]. */
+    val gameTemplate: List<String> = emptyList(),
     /**
      * Platform-native jars (lwjgl and the rest) for the host, resolved from the same manifest as [libraries], so
      * the natives extracted into an instance always match the LWJGL version on the classpath. Usually the vanilla
@@ -47,13 +51,28 @@ data class ResolvedRuntime(
      * A resources-only client jar (no classes) to place on `-cp` purely so its `version.json` is a classpath
      * resource. Modern Forge and NeoForge load the class-bearing client off the module path, so the flat `-cp`
      * carries no `version.json`, and mods that detect the MC version by reading it as a resource (CustomSkinLoader)
-     * otherwise fall back to "version 0". This is the installer's `client-<neoform>-extra.jar` (version.json and
-     * assets, zero classes), so it exposes the resource without adding a second `minecraft` module. Null for
+     * otherwise fall back to "version 0". The loader names it
+     * ([dev.hivens.launch.api.loader.LoaderStart.clientResources]), so it exposes the resource without adding a second `minecraft` module. Null for
      * legacy and vanilla, which already carry the full client on `-cp`.
      */
     val clientResourcesJar: Path? = null,
+    /** The Java the loader's build names, alone. It goes before the one a pack's author names. Null where the loader names none. */
+    val loaderJavaMajor: Int? = null,
     /** The loader version resolved for this runtime, or null for vanilla. */
     val loaderVersion: String? = null,
+    /** Whether the library the game opens its window with is there. False only on a host that brings natives of its own and lacks it. */
+    val hasWindow: Boolean = true,
+    /** The folder with the assets under their own names, for a version that reads them so. Null where they are read by hash. */
+    val namedAssets: Path? = null,
+    /**
+     * The assets a version reads out of its own folder, which 1.5.2 and older do: each object by the name it has there. The
+     * folder is the pack's, so they are laid out as it is started. Empty for every later version.
+     */
+    val packAssets: Map<String, Path> = emptyMap(),
+    /** What is peculiar to starting it, as its loader answers. Nothing for vanilla. */
+    val start: LoaderStart = LoaderStart(),
+    /** What Mojang starts this version of the game with where a person set no options of the JVM. Null where it names nothing for this host. */
+    val mojangFlags: MojangFlags? = null,
 )
 
 /**

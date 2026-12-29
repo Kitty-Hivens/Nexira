@@ -18,5 +18,6 @@ fun main(args: Array<String>) {
     // The launcher as it was installed is the wrapper: a newer set an update made runs instead of it.
     if (handedToUpdate(args)) return
     SetHandOff.noteStopsFromOutside()
+    SetHandOff.answerWhileMoving()
     runLauncher(args)
 }

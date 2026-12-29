@@ -28,7 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
@@ -301,7 +301,7 @@ class PlayButtonStatesProbe {
     private fun write(name: String, stripH: Int = STRIP_H, content: @Composable () -> Unit) {
         val widthDp = 16 + 110 + 12 + 2 * STRIP_W + 12 + 16
         val heightDp = 16 + cells.size * (stripH + 8) + 16
-        val scene = ImageComposeScene((widthDp * DENSITY).toInt(), (heightDp * DENSITY).toInt(), density = Density(DENSITY), content = content)
+        val scene = TestScene((widthDp * DENSITY).toInt(), (heightDp * DENSITY).toInt(), density = Density(DENSITY), content = content)
         try {
             val t = scene.settle(frames = 8)
             val png = scene.render(t).encodeToData(EncodedImageFormat.PNG) ?: error("PNG encode failed")

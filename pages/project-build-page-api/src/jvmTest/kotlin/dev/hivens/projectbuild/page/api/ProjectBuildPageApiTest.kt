@@ -1,6 +1,7 @@
 package dev.hivens.projectbuild.page.api
 
 import dev.hivens.catalogue.api.CatalogueBuildRef
+import dev.hivens.catalogue.api.ProjectRef
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.project.page.api.ProjectPage
 import dev.hivens.module.ApiVersion
@@ -22,7 +23,7 @@ class ProjectBuildPageApiTest {
 
     @Test
     fun `a build's page carries its project and its build`() {
-        val target = ProjectTarget.Catalogue("sample")
+        val target = ProjectTarget.Catalogue(ProjectRef("Listed", "sample"))
         val show = ProjectBuildPage.show(target, "v1", "1.0")
         assertEquals(ProjectBuildPage.Screen, show.screen)
         assertEquals(ProjectPage.Project.json(target), show.values[ProjectPage.PROJECT_ID])

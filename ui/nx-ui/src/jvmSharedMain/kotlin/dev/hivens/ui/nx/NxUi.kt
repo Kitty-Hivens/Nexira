@@ -21,7 +21,7 @@ import dev.hivens.module.ApiVersion
  */
 object NxUi {
     /**
-     * What a manifest names this library by, and what a document names the module by to bring it in.
+     * What a manifest names this library by, and what a requirement names the module by.
      *
      * The module system calls every such name an API, meaning a name something can be required at a
      * version by. This library is not an API in the other sense this tree uses the word, the one an
@@ -36,6 +36,18 @@ object NxUi {
      *
      * A module build stamps its manifest from the `nexira.nxUiApi` Gradle property, which a test holds
      * equal to this.
+     *
+     * 2.0: [NxStandIn] stands for a wait, an emptiness and a failure alike, and the blocks that drew two of them apart are gone.
+     * [ConfirmDialog] takes no colour for its action: what cannot be undone is asked about by [DestructiveConfirmDialog].
+     *
+     * 2.1: [NxField] takes the room inside it.
+     *
+     * 2.2: [NxRailItem] and [NxRailGlyph], an item of a rail, and [rememberWindowEdges], what the system keeps of the window.
+     * `onKeyDown` reads a key for a jar of both platforms.
+     *
+     * 2.3: [NxModuleSetting], the control of a setting a module declares, and [NxPlayMark], the sign on a tile that starts
+     * something. [FloatingRoom], what a list leaves under its last row for what floats over the window. [NxButton] keeps the
+     * width of what its label turns into. [rememberMarkPainter], an application's mark.
      */
-    val VERSION: ApiVersion = ApiVersion(1, 5)
+    val VERSION: ApiVersion = ApiVersion(2, 3)
 }

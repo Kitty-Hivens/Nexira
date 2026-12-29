@@ -1,5 +1,6 @@
 package dev.hivens.project.page
 
+import dev.hivens.system.api.SystemApi
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.catalogue.kit.CatalogueKitModule
@@ -27,7 +28,7 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
 /**
- * A project's page as the application carries it: compiled in, and brought in by a document that names [ID]. It
+ * A project's page as the application carries it: compiled in. It
  * contributes the project's screen to the pages, drawn by its widget `screen.project` with the header, the tabs and the
  * pane in its slots, and answers the project page's API: it declares the value the page is opened with and the page it
  * hands its own widgets.
@@ -52,6 +53,7 @@ object ProjectPageModule : CompiledModule {
     // Each read where it is brought in: the catalogue's page of the project, the page of one of its builds, the window's
     // video, the words by the language module and the look the kits read.
     override val uses: Map<String, ApiVersion> = mapOf(
+        SystemApi.ID to SystemApi.VERSION,
         CatalogueApi.ID to CatalogueApi.VERSION,
         ProjectBuildPageApi.ID to ProjectBuildPageApi.VERSION,
         MediaApi.ID to MediaApi.VERSION,

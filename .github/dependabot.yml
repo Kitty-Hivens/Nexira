@@ -21,6 +21,9 @@ updates:
       compose:
         patterns:
           - "org.jetbrains.compose*"
+      android-gradle-plugin:
+        patterns:
+          - "com.android*"
       ktor:
         patterns:
           - "io.ktor*"
@@ -28,10 +31,10 @@ updates:
         patterns:
           - "org.junit*"
           - "io.mockk*"
-    # No ignores. material3 was held on the 1.11 alpha line while compose core
-    # was 1.11: the alpha it would have jumped to needed a core that had not
-    # shipped. Core is on 1.12 now and the pair moved together, so the hold has
-    # nothing left to protect.
+    # Skiko is the one Compose brings, and two of them in one process are a crash,
+    # so it is raised by hand together with Compose and never offered alone.
+    ignore:
+      - dependency-name: "org.jetbrains.skiko*"
 
   # Docs site (Astro / Starlight) under docs/.
   - package-ecosystem: npm

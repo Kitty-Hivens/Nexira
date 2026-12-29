@@ -4,7 +4,6 @@ import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
-import dev.hivens.i18n.api.strings
 import dev.hivens.ui.press.clickable
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.icons.Symbol
@@ -29,7 +28,7 @@ import dev.hivens.ui.theme.NxColor
 
 /**
  * Vertical category nav for the two-column Settings layout. Renders
- * one row per [SettingsCategory]; the selected one takes the primary
+ * one row per [SettingsEntry]; the selected one takes the primary
  * fill, inactive rows sit on the section background tint and lift
  * slightly on hover. Click invokes [onSelect].
  *
@@ -38,21 +37,21 @@ import dev.hivens.ui.theme.NxColor
  */
 @Composable
 internal fun SettingsCategoryNav(
-    current: SettingsCategory,
-    onSelect: (SettingsCategory) -> Unit,
+    entries: List<SettingsEntry>,
+    current: SettingsEntry,
+    onSelect: (SettingsEntry) -> Unit,
     modifier: Modifier = Modifier,
     /** Takes the width it is given instead of a fixed column, for a window with no room beside it. */
     fill: Boolean = false,
 ) {
-    val s = strings(SettingsPageModule.ID)
     Column(
         modifier = modifier
             .then(if (fill) Modifier else Modifier.width(200.dp).padding(end = 12.dp))
             .fillMaxHeight(),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        SettingsCategory.entries.forEach { category ->
-            val isSelected = category == current
+        entries.forEach { entry ->
+            val isSelected = entry.id == current.id
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -61,13 +60,13 @@ internal fun SettingsCategoryNav(
                         if (isSelected) NxColor.lead().copy(alpha = 0.18f)
                         else NxColor.page.copy(alpha = 0.0f),
                     )
-                    .clickable { onSelect(category) }
+                    .clickable { onSelect(entry) }
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 NxNavRowContent(
-                    icon = category.icon,
-                    label = category.label(s),
+                    icon = entry.icon,
+                    label = entry.label(),
                     isSelected = isSelected,
                 )
             }
@@ -82,17 +81,17 @@ internal fun SettingsCategoryNav(
  */
 @Composable
 internal fun SettingsCategoryChips(
-    current: SettingsCategory,
-    onSelect: (SettingsCategory) -> Unit,
+    entries: List<SettingsEntry>,
+    current: SettingsEntry,
+    onSelect: (SettingsEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val s = strings(SettingsPageModule.ID)
     Row(
         modifier = modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        SettingsCategory.entries.forEach { category ->
-            val isSelected = category == current
+        entries.forEach { entry ->
+            val isSelected = entry.id == current.id
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
@@ -100,19 +99,19 @@ internal fun SettingsCategoryChips(
                         if (isSelected) NxColor.lead().copy(alpha = 0.22f)
                         else NxColor.wash(NxInk.quiet, 0.10f),
                     )
-                    .clickable { onSelect(category) }
+                    .clickable { onSelect(entry) }
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Symbol(
-                    category.icon,
+                    entry.icon,
                     contentDescription = null,
                     tint = if (isSelected) NxColor.lead() else NxInk.quiet,
                     size = 18.dp,
                 )
                 NxText(
-                    category.label(s),
+                    entry.label(),
                     style = NxType.labelLarge,
                     color = if (isSelected) NxColor.lead() else NxInk.main,
                     maxLines = 1,

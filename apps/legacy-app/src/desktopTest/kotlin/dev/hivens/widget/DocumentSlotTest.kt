@@ -7,7 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -180,12 +180,12 @@ class DocumentSlotTest {
         path: NodePath,
         seen: MutableList<Seen>,
         host: SingleSlotHost? = null,
-    ): ImageComposeScene {
+    ): TestScene {
         val decorator: WidgetDecorator = { at, _, _, instance, content ->
             seen += Seen(at, instance.instanceId)
             content()
         }
-        return ImageComposeScene(width = 200, height = 200, density = Density(1f)) {
+        return TestScene(width = 200, height = 200, density = Density(1f)) {
             CompositionLocalProvider(
                 LocalDocument provides document.value,
                 LocalWidgetRegistry provides registry,

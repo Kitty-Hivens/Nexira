@@ -41,6 +41,9 @@ internal class Pressables {
         areas = null
     }
 
+    /** The trees' semantics, the scene's own and one per layer over it. */
+    val trees: Collection<SemanticsOwner> get() = owners
+
     /** Whether anything at [x], [y] takes a press. */
     fun at(x: Float, y: Float): Boolean {
         val known = areas ?: collect().also { areas = it }
@@ -68,6 +71,8 @@ internal class Pressables {
             SemanticsActions.OnLongClick,
             SemanticsActions.SetText,
             SemanticsActions.SetProgress,
+            // A menu under which any press closes it, the bar of the window included.
+            SemanticsActions.Dismiss,
         )
     }
 }

@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -62,7 +62,7 @@ class NxCycleToggleRenderTest {
     @OptIn(ExperimentalComposeUiApi::class)
     private fun sheet(name: String, dark: Boolean) {
         val d = 3f
-        val scene = ImageComposeScene((260 * d).toInt(), (86 * d).toInt(), density = Density(d)) {
+        val scene = TestScene((260 * d).toInt(), (86 * d).toInt(), density = Density(d)) {
             NxThemed(TestTheme, dark = dark) {
                 Box(
                     Modifier.fillMaxSize().background(NxColor.page).padding(12.dp),

@@ -1,6 +1,6 @@
 ---
 title: Installation
-description: How to install Nexira on Windows, Linux and macOS.
+description: How to install Nexira on Windows, Linux, macOS and Android, and which versions of Minecraft it runs.
 ---
 
 Download the latest release from [GitHub Releases](https://github.com/Kitty-Hivens/Nexira/releases/latest).
@@ -21,9 +21,11 @@ Windows releases are not code signed yet. On a system with Smart App Control tur
 2. Extract anywhere
 3. Run `Nexira.exe`
 
+Packs, settings and updates go to `%LOCALAPPDATA%\Nexira` with this one too. To keep them beside it, set `NEXIRA_DATA_DIR`, see [below](#where-your-data-lives).
+
 **Windows on arm64 (beta)**
 
-Take `Nexira-*-Windows-arm64-Installer.exe` or `Nexira-*-Windows-arm64-Portable.zip` instead. The x64 files work there too, through the emulation Windows has, and slower.
+Take `Nexira-*-Windows-arm64-Installer.exe` or `Nexira-*-Windows-arm64-Portable.zip` . The x64 files work there too, through the emulation Windows has: slower, and with more of the old [versions of Minecraft](#which-minecraft-versions).
 
 ## Linux
 
@@ -35,7 +37,7 @@ chmod +x Nexira-x86_64.AppImage
 ./Nexira-x86_64.AppImage
 ```
 
-The launcher updates itself into its data directory and leaves this file as it is, so it keeps its name and location. A nightly kept in the same folder is a separate file, and the two never touch each other.
+The launcher updates itself into its data directory and leaves this file as it is, so it keeps its name and location. A nightly kept in the same folder is a separate file. Both work on the same data, one at a time.
 
 On a 64-bit ARM machine take `Nexira-aarch64.appimage` (beta, a nightly build is `Nexira-nightly-aarch64.appimage`). Its ending is in lower case on purpose, so that an older launcher does not take it for its own update.
 
@@ -53,9 +55,9 @@ sudo apt install libfuse2
 
 ## macOS
 
-1. Download `Nexira-*.dmg`
+1. Download `Nexira-*-aarch64.dmg`
 2. Open the DMG and drag the app to Applications
-3. On first launch, right-click → **Open** if macOS blocks it
+3. If macOS blocks the first start, allow it in **System Settings → Privacy & Security**. On older versions of macOS a right click → **Open** does the same
 
 :::note
 **Apple Silicon** -- native build, and the only macOS build.  
@@ -64,28 +66,39 @@ sudo apt install libfuse2
 
 ## Which Minecraft versions
 
-The launcher declares no oldest version of its own. It reads Mojang's version manifest and launches what that describes, so the list of versions is Mojang's rather than ours, and the Java each one needs is resolved per version: a loader's declaration wins over Mojang's, which wins over the launcher's fallback.
+The launcher declares no list of its own. It reads Mojang's version manifest and takes the libraries, the assets and the Java of a version from what that describes, so a new release is there as soon as Mojang publishes it. What starts depends on the machine:
 
-The real limit is the assets. From **1.7.3** Mojang publishes the asset index the launcher builds, hashed objects in a shared store, and everything from there to the newest release is complete.
+|                                          | up to 1.12.2                             | 1.13 to 1.18.2                      | 1.19 and newer |
+|------------------------------------------|------------------------------------------|-------------------------------------|----------------|
+| Windows and Linux, x64                   | yes                                      | yes                                 | yes            |
+| macOS (Apple Silicon) and Linux on arm64 | yes                                      | yes                                 | yes            |
+| Windows on arm64                         | 1.12.2 on Cleanroom, 1.7.10 on lwjgl3ify | yes, but for Forge on 1.13 and 1.14 | yes            |
+| Android                                  | 1.12.2 on Cleanroom, 1.7.10 on lwjgl3ify | from 1.14 on                        | up to 26.3     |
 
-Older versions ask for one of two other layouts, and the launcher builds neither. Checked against Mojang's manifest rather than inferred: 1.6 through 1.7.2 carry the `legacy` index marked `virtual`, whose files have to be written out by name before the game starts, and 1.5.2 and older carry the `pre-1.6` index marked `map_to_resources`, whose files go into the game directory itself. Those versions start, and they start without the sounds and the language files those layouts carry.
+- **On arm64** the versions from 1.13 to 1.18.2 get a newer graphics library (LWJGL 3.3) in place of their own, which was never built for it.
+- **On Windows on arm64** there is no Java 8, so what asks for it runs on Java 11. The versions up to 1.12.2 have no graphics library there either. The x64 build of the launcher starts those, through the emulation Windows has.
+- **Forge** installs from 1.6.1 on. Before that it had no installer, and the one for 1.5.2 asks for a file that is no longer published.
+- **Versions before 1.6** read their sounds out of the pack's own folder, so each such pack takes about 50 MB more.
 
-So 1.5 and 1.6 packs run in a degraded state rather than not at all, which is why LiteLoader, whose own range begins at 1.5, is offered.
+The Java of a version is the one its loader declares, then the one the author of the pack named, then Mojang's.
 
-1.7.10 is not a floor of ours. It is simply the oldest server the project runs, which is where that number came from.
 ## Android (beta)
 
 1. Download `Nexira-*-Android-arm64.apk` on the phone
 2. Open it and allow installing apps from that source when Android asks
 3. Install and open Nexira
 
-It needs Android 12 or newer on a 64-bit ARM phone. On the phone a game runs on LWJGL 3: Minecraft from 1.14 on, and 1.12.2 and 1.7.10 packs on Cleanroom or lwjgl3ify. Forge from 1.13 on and NeoForge are installed there by their own official installers, as on a desktop.
+It needs Android 12 or newer on a 64-bit ARM phone. On the phone a game runs on LWJGL 3: Minecraft from 1.14 to 26.3, and 1.12.2 and 1.7.10 packs on Cleanroom or lwjgl3ify. Forge from 1.14 on and NeoForge are installed there by their own official installers, as on a desktop. From 26.3 on Minecraft opens its window through SDL, and the launcher brings a build of it for the phone. In those versions links in the game do not open, and the game draws through OpenGL, not Vulkan. A gamepad does not work on the phone yet.
+
+The app does not look for a new version of itself: take the next one from the releases page and install it over this one. Modules from a jar do not load on a phone, and the interface cannot be rearranged there.
 
 ## First launch
 
-1. Log in with your SMARTYcraft credentials
-2. Select a server
-3. Hit **Play** -- the launcher syncs game files automatically on first run
+1. Press the player on the left panel and sign in. SMARTYcraft's servers take a SMARTYcraft account, and every other pack takes a Microsoft one
+2. Pick a pack: the first tile of **All packs** at the bottom of the home opens the catalogue, where the packs of SMARTYcraft's servers are under the source **Hivens**. The same tile brings a pack in from a file or makes one of your own
+3. Hit **Play**. The launcher fetches the game, its files and the Java it needs by itself
+
+A server's pack is kept as its server wants it: a mod you put into its `mods` folder yourself is taken out at the next start.
 
 ### Upgrading from Aura
 
@@ -99,6 +112,6 @@ Nexira no longer carries Aura's data over by itself. Versions up to 2.4.10 do: s
 | macOS    | `~/Library/Application Support/Nexira`                    |
 | Linux    | `$XDG_DATA_HOME/nexira` (default `~/.local/share/nexira`) |
 
-The install directory is separate -- `%LocalAppData%\Nexira\Programs` (Windows installer) or the AppImage location on Linux. User data (clients, settings, skin cache, crash reports, logs) lives at the paths above, and so do the launcher's own updates, in `app/`: the installed launcher starts the newest one from there, and goes back to the one before if it does not come up.
+The install directory is separate -- `%LocalAppData%\Nexira\Programs` (Windows installer) or the AppImage location on Linux. User data (clients, settings, skin cache, crash reports, logs) lives at the paths above, and so do the launcher's own updates, in `app/`: the installed launcher starts the newest one from there, and where that one does not come up, the version it was installed with, then the one before.
 
 To override the default location for any platform, set the `NEXIRA_DATA_DIR` environment variable to an absolute path before launching. Alternatively, **Settings → Advanced → Data directory → Move...** picks a new location through a native folder picker and applies the move on next start.

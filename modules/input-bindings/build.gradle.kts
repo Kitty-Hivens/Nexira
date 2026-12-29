@@ -43,6 +43,7 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 api(project(":kernel:widget-api"))
+                implementation(project(":modules:window-input-api"))
             }
         }
 

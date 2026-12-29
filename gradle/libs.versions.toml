@@ -32,9 +32,9 @@ ksp               = "2.3.16"
 agp               = "9.5.3"
 # Media3 (ExoPlayer): the Android engine behind PlaybackEngines. Google Maven,
 # Apache-2.0, no telemetry of its own.
-media3            = "1.11.1"
+media3            = "1.11.2"
 # Hosts the shared Compose UI inside an Activity (ComponentActivity.setContent).
-activityCompose   = "1.13.0"
+activityCompose   = "1.13.1"
 
 # ── Core libraries ───────────────────────────────────────────────────────────
 ktor              = "3.6.3"
@@ -100,7 +100,8 @@ jbsdiff           = "1.0"
 # longer held until the pump's poll interval expires -- opening the menu cost
 # ~1s per D-Bus round trip. Icon pixmaps marshal in one call instead of one
 # downcall per byte, and oversized icons are scaled before a backend sees them.
-libtray           = "0.4.0"
+# 0.5.0: the desktop decodes the icon, so the tray loads no AWT.
+libtray           = "0.5.0"
 
 # Pure-Panama desktop notifications (Kitty-Hivens/libnotify) -- freedesktop
 # Notifications over D-Bus on Linux, WinRT toast on Windows, NSUserNotification
@@ -110,7 +111,7 @@ libtray           = "0.4.0"
 # 0.1.2: private D-Bus connection -- same shared-bus message-theft fix as libtray.
 # 0.3.0: native-image metadata in the jar. On Linux an icon reaches the server as a
 # file through the image-path hint, so the server decodes it and AWT left the library.
-libnotify         = "0.3.0"
+libnotify         = "0.4.0"
 
 # Pure-Panama secret storage (Kitty-Hivens/libvault) -- OS keyring (Secret
 # Service / Credential Manager / Keychain) with an AES-256-GCM file fallback.
@@ -121,7 +122,7 @@ libnotify         = "0.3.0"
 # libvault keeps the desktop keyrings (found through ServiceLoader), libvault-android
 # adds the Android Keystore. Vault.open and SecretVault keep their names.
 # 0.4.x: native-image metadata in the libvault jar, generated from the bindings.
-libvault          = "0.4.1"
+libvault          = "0.4.2"
 
 # The launcher's side of the TouchController mod's protocol (LGPL-3.0): the mod
 # draws the on-screen controls and reads the fingers from this client.
@@ -129,8 +130,7 @@ touchcontrollerProxy = "0.0.9"
 
 # Media decode/playback (Kitty-Hivens/skinema) -- FFmpeg via Panama, frames
 # out as Skia images, fail-closed/drop-late, built for looping backgrounds.
-# Replaces the in-tree Skia-Codec animation path in CustomBackground and adds
-# video wallpapers. dev.hivens family, mavenCentral; decode-only LGPL FFmpeg +
+# Plays the music, the videos and the wallpapers that move. dev.hivens family, mavenCentral; decode-only LGPL FFmpeg +
 # libass ship in per-platform skinema-natives classifier jars.
 # 0.10.0 makes Compose 1.13 a FLOOR rather than a preference: skiko is
 # compileOnly there, so the copy that runs is the one Compose brings, and the
@@ -145,7 +145,9 @@ touchcontrollerProxy = "0.0.9"
 # survive, see the seek call sites in media/.../VideoPlayer.kt.
 #
 # 0.10.1 carries native-image metadata in skinema-core and changes no API.
-skinema           = "0.10.1"
+# 0.10.2 has one more kind of `MediaInput`, `Apart`, and draws from planes only where it is asked to, which nothing here does.
+# 0.10.3 reads the tags of an Ogg file and plays joined recordings to their end, with no change of API.
+skinema           = "0.10.3"
 
 # The natives are versioned as the FFmpeg build they carry plus a repack
 # revision, not as the library, and spelled exactly as upstream names the FFmpeg
@@ -169,7 +171,12 @@ skinemaNatives    = "9.1-1"
 # per-platform classifier to keep in step: what it needs is on the system or the
 # feature reports itself absent.
 # 0.4.0: native-image metadata in every jar, and the JavaSound fallback opens in an image.
-libsound          = "0.4.0"
+# 0.4.1, like the libtray, libnotify and libvault above: system libraries are opened through solibfinder, which finds
+# them on NixOS, where a name alone finds nothing.
+# 0.4.2: on PipeWire a stream plays at the volume its sink was given before it opened.
+# 0.5.0: on Windows the volume of a stream is its own and leaves the row of the application in the mixer alone. What is
+# compiled against an earlier one has to be compiled anew.
+libsound          = "0.5.0"
 
 # SDL3 through LWJGL (org.lwjgl:lwjgl-sdl), the window host's own binding. SDL is
 # the one library in the tree that answers a whole platform at once: window, events,
@@ -211,7 +218,7 @@ ktor-client-okhttp              = { group = "io.ktor", name = "ktor-client-okhtt
 ktor-client-content-negotiation = { group = "io.ktor", name = "ktor-client-content-negotiation",  version.ref = "ktor" }
 ktor-serialization-json         = { group = "io.ktor", name = "ktor-serialization-kotlinx-json",  version.ref = "ktor" }
 ktor-client-mock                = { group = "io.ktor", name = "ktor-client-mock",                 version.ref = "ktor" }
-# Self-signed certificates for the TLS-scoping test. Test scope only.
+# Self-signed certificates for the strict TLS test. Test scope only.
 okhttp-tls                      = { group = "com.squareup.okhttp3", name = "okhttp-tls",          version.ref = "okhttp" }
 
 skiko-awt                       = { group = "org.jetbrains.skiko", name = "skiko-awt",             version.ref = "skiko" }
@@ -322,3 +329,4 @@ versions                        = { id = "io.github.ben-manes.versions",        
 ksp                             = { id = "com.google.devtools.ksp",                   version.ref = "ksp" }
 android-kmp-library             = { id = "com.android.kotlin.multiplatform.library" }
 android-application             = { id = "com.android.application" }
+android-library                 = { id = "com.android.library" }

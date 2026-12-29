@@ -26,7 +26,6 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.nio.file.Path
-import java.util.Properties
 import java.util.TimeZone
 import java.util.UUID
 import java.util.concurrent.LinkedBlockingQueue
@@ -48,13 +47,14 @@ class AndroidGameHost(
         val home = javaHome(request.javaMajor) { onLog(it, LauncherLogType.INFO) }
             ?: throw PackPrepBlocked(LaunchError.Internal("android-java-${request.javaMajor}-unavailable"))
         onLog("Java ${request.javaMajor} from $home", LauncherLogType.INFO)
-        return AndroidRuntime(context.applicationContext, home)
+        return AndroidRuntime(context.applicationContext, home, request.javaMajor)
     }
 }
 
 private class AndroidRuntime(
     private val context: Context,
     private val home: Path,
+    override val javaMajor: Int,
 ) : PreparedRuntime {
 
     override val description: String get() = home.toString()
@@ -72,10 +72,9 @@ private class AndroidRuntime(
         val nativeDirs = launch.libraryDirectories().map(::File)
         fun nativeLibrary(name: String): File? = nativeDirs.map { File(it, name) }.firstOrNull { it.isFile }
         val host = nativeLibrary("libnxhost.so")
-        if (host != null) turnOffForgeSplash(launch, workDir)
         val touchController = if (host != null) TouchControllerLink.open(context) else null
         GameSession.touchControllerOpened(touchController)
-        val packOptions = launch.embeddedVmOptions()
+        val packOptions = (if (host != null) withoutSplash(launch, workDir) else launch).embeddedVmOptions()
         val spec = LaunchSpec(
             javaHome = home.toString(),
             // What this platform needs of the VM comes first, so what the pack passes wins
@@ -115,25 +114,16 @@ private class AndroidRuntime(
     }
 
     /**
-     * The splash of Forge on LWJGL 2 draws on its own thread through a second, hidden window, and GLFW here has the one
-     * window the surface is, so it cannot work on a phone whatever the pack says. Forge writes `enabled=true` into the
-     * file itself on every start, so the key is set again for every launch and the file's other keys are kept.
+     * A splash a loader draws on its own thread through a second, hidden window cannot work here, whatever the pack says:
+     * GLFW has the one window the surface is. So it is turned off for every launch, the way the loader says it is.
      *
      * A file that cannot be written is logged and the game starts anyway: the splash is the game's to fail on.
      */
-    private fun turnOffForgeSplash(launch: GameLaunch, workDir: Path) {
-        if (launch.mainClass !in FORGE_WITH_SPLASH) return
-        val splash = workDir.resolve("config").resolve("splash.properties").toFile()
-        try {
-            val properties = Properties()
-            if (splash.isFile) splash.inputStream().use { properties.load(it) }
-            if (properties.getProperty("enabled") == "false") return
-            properties.setProperty("enabled", "false")
-            splash.parentFile?.mkdirs()
-            splash.outputStream().use { properties.store(it, null) }
-        } catch (e: IOException) {
-            Log.w(TAG, "the Forge splash could not be turned off in $splash", e)
-        }
+    private fun withoutSplash(launch: GameLaunch, workDir: Path): GameLaunch = try {
+        launch.withoutSplash(workDir)
+    } catch (e: IOException) {
+        Log.w(TAG, "the loader's splash could not be turned off in $workDir", e)
+        launch
     }
 
     private fun windowGameOptions(packOptions: List<String>): List<String> = listOfNotNull(
@@ -177,8 +167,6 @@ private class AndroidRuntime(
             // this every texture lands in the one object that happens to be bound.
             "MOBILEGL_RELAXED_SEMANTICS" to "1",
         )
-        val FORGE_WITH_SPLASH = setOf("net.minecraft.launchwrapper.Launch", "top.outlands.foundation.boot.Foundation")
-
         private val COLLECTOR_FLAG = Regex("""-XX:\+Use[A-Za-z]+GC""")
 
         fun selectsCollector(option: String): Boolean = COLLECTOR_FLAG.matches(option)
@@ -200,7 +188,10 @@ private class ServiceLaunchHandle(
 ) : LaunchHandle {
 
     private val exit = CompletableDeferred<Int>()
-    private var service: Messenger? = null
+    @Volatile private var service: Messenger? = null
+
+    /** Whether the game was asked to end. Written before [service] is read, and read after START is sent. */
+    @Volatile private var ended = false
 
     // Not the main thread: a message carrying a line is handed to a stream a reader
     // drains at its own pace, and a full buffer must not stop the application.
@@ -224,7 +215,15 @@ private class ServiceLaunchHandle(
                 replyTo = client
                 data = Bundle().apply { putString(GameIpc.KEY_SPEC, specFile.absolutePath) }
             }
+            if (ended) {
+                val _ = runCatching { messenger.send(Message.obtain(null, GameIpc.MSG_TERMINATE)) }
+                return finish(STOPPED)
+            }
             messenger.send(start)
+            // Asked to end since the look above, the request went ahead of START, and a process that runs nothing ignores it.
+            if (ended) {
+                val _ = runCatching { messenger.send(Message.obtain(null, GameIpc.MSG_TERMINATE)) }
+            }
             GameSession.connected(messenger)
         }
 
@@ -265,6 +264,7 @@ private class ServiceLaunchHandle(
     }
 
     override fun terminate() {
+        ended = true
         val _ = runCatching { service?.send(Message.obtain(null, GameIpc.MSG_TERMINATE)) }
     }
 
@@ -276,6 +276,7 @@ private class ServiceLaunchHandle(
     private companion object {
         const val TAG = "NexiraHost"
         const val LOST = -1
+        const val STOPPED = 0
     }
 }
 

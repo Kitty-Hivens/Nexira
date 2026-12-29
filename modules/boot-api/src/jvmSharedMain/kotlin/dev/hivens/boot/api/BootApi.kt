@@ -10,8 +10,8 @@ import dev.hivens.scope.SourceKey
 /**
  * The boot screen's API: what a module compiles against to draw the screen the launcher boots behind.
  *
- * The host reads [BootKeys.Screen] before the boot, from the modules the document names, and draws the screen it
- * answers over the page while the launcher boots. A document that names no module answering it boots behind the bare
+ * The host reads [BootKeys.Screen] before the boot, from the modules compiled in, and draws the screen it
+ * answers over the page while the launcher boots. A build that carries no module answering it boots behind the bare
  * page. Answered before the boot, so only a module compiled into the application brings one.
  */
 object BootApi {

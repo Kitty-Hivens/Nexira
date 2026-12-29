@@ -7,8 +7,8 @@ plugins {
     alias(libs.plugins.android.kmp.library)
 }
 
-// What another module compiles against to read what the launcher is doing and act on it, and what the view
-// shown has selected. Answered by the host, which reads its activity registry through as these plain values.
+// What another module compiles against to read what the launcher is doing and act on it, to tell of its own work, and to
+// say what the view it draws has selected.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
@@ -30,6 +30,19 @@ kotlin {
     }
 
     sourceSets {
+        // The contribution sits here rather than in commonMain: the module contract is the JVM's, Android included.
+        val jvmSharedMain = create("jvmSharedMain") {
+            dependsOn(getByName("commonMain"))
+        }
+        getByName("jvmMain").dependsOn(jvmSharedMain)
+        getByName("androidMain").dependsOn(jvmSharedMain)
+
+        getByName("jvmSharedMain") {
+            dependencies {
+                api(project(":kernel:module-api"))
+            }
+        }
+
         getByName("commonMain") {
             dependencies {
                 api(project(":kernel:scope"))

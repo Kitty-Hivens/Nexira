@@ -1,7 +1,9 @@
 package dev.hivens.nexira.host
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
+import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.view.InputDevice
@@ -16,6 +18,7 @@ import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
+import android.window.OnBackInvokedDispatcher
 import kotlin.math.hypot
 
 /**
@@ -60,6 +63,7 @@ class GameActivity : Activity(), SurfaceHolder.Callback {
             }
         }
         setContentView(view)
+        takeBack()
         // Android 15 and later draw edge to edge by themselves, the older ones the app supports have to be told
         @Suppress("DEPRECATION")
         window.setDecorFitsSystemWindows(false)
@@ -67,6 +71,20 @@ class GameActivity : Activity(), SurfaceHolder.Callback {
         window.insetsController?.hide(WindowInsets.Type.systemBars())
         GameSession.screenUp(this)
         cursorMode = GameSession.cursorMode()
+    }
+
+    /**
+     * Back is Escape in the game. From Android 13 on it may reach the application by a callback alone, and 16 no longer
+     * sends the key: left to the system, back closes this screen and the game with it.
+     */
+    private fun takeBack() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { pressEscape() }
+    }
+
+    private fun pressEscape() {
+        GameSession.input(GameIpc.INPUT_KEY, a = KeyEvent.KEYCODE_ESCAPE, b = 1)
+        GameSession.input(GameIpc.INPUT_KEY, a = KeyEvent.KEYCODE_ESCAPE, b = 0)
     }
 
     override fun surfaceCreated(holder: SurfaceHolder) {
@@ -148,11 +166,17 @@ class GameActivity : Activity(), SurfaceHolder.Callback {
 
     private var imeWasVisible = false
 
+    // Android 12 has no callback for back, see takeBack.
+    @SuppressLint("GestureBackNavigation")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
             return super.dispatchKeyEvent(event)
         }
         val down = event.action == KeyEvent.ACTION_DOWN
+        if (event.keyCode == KeyEvent.KEYCODE_BACK) {
+            if (down && event.repeatCount == 0) pressEscape()
+            return true
+        }
         GameSession.input(GameIpc.INPUT_KEY, a = event.keyCode, b = if (down) 1 else 0, meta = event.metaState)
         if (down) {
             val character = event.unicodeChar

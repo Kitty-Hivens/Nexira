@@ -2,21 +2,19 @@ package dev.hivens.ui.widgets.modules
 
 import dev.hivens.files.AtomicFiles
 import dev.hivens.files.readUtf8
+import dev.hivens.files.setAside
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.CompositeWidgetRegistry
-import dev.hivens.module.api.ModuleSetting
 import dev.hivens.module.api.ModuleStrings
-import dev.hivens.widget.api.ParticleContribution
+import dev.hivens.widget.api.DerivedWidgets
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleEntry
 import dev.hivens.module.api.ModuleList
 import dev.hivens.module.api.nameOf
-import dev.hivens.widget.api.ScreenEffect
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.api.WidgetRegistry
 import dev.hivens.widget.api.widgets
 import dev.hivens.module.ModuleGraph
-import dev.hivens.module.ModuleWait
 import dev.hivens.widget.model.WidgetKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -30,6 +28,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
+import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.time.Duration.Companion.seconds
 
@@ -82,11 +81,7 @@ class WidgetModules(
         val disabled: Map<String, String> = emptyMap(),
         /** Module id to the widget kinds it brought the last time it loaded. */
         val known: Map<String, List<String>> = emptyMap(),
-        /**
-         * What the person set for each screen effect, as module id, slash, effect id, then the setting
-         * key, with [EFFECT_ENABLED] for whether the effect is on. Kept for a module that is off or gone,
-         * so it comes back set the way it was left.
-         */
+        /** What an earlier build set for the screen effects, left here for the module that carries it over. */
         val settings: Map<String, Map<String, String>> = emptyMap(),
     )
 
@@ -95,12 +90,13 @@ class WidgetModules(
         val registry: WidgetRegistry,
         val entries: List<ModuleEntry>,
         val contributions: List<Contributed<ModuleContribution>> = emptyList(),
-        /** The module each widget kind a module brought comes from, by kind: the namespace its names are looked up in. */
-        val widgetModules: Map<WidgetKind, String> = emptyMap(),
+        /**
+         * The modules whose words name each widget kind a module brought, by kind: the module it comes from, then the one
+         * that made it of what that module brought ([DerivedWidgets]).
+         */
+        val widgetModules: Map<WidgetKind, List<String>> = emptyMap(),
         /** The words each loaded module ships, by module id, for the language module. */
         val words: Map<String, ModuleStrings> = emptyMap(),
-        /** What the loaded modules do not run without, by the names they ask for it by. */
-        val requires: Set<String> = emptySet(),
         /** What each loaded module depends on, by module id: the names it asks for, which decide what of other modules it sees. */
         val dependsOn: Map<String, Set<String>> = emptyMap(),
         /** The modules of the folder by what they offer and require, which answers the jar that provides a name. */
@@ -112,18 +108,13 @@ class WidgetModules(
         /** The contributions of one kind, in the order the modules load. */
         inline fun <reified T : ModuleContribution> of(): List<Contributed<T>> =
             contributions.mapNotNull { c -> (c.item as? T)?.let { Contributed(c.moduleId, c.moduleName, it) } }
-
-        val effects: List<Contributed<ScreenEffect>> get() = of<ScreenEffect>()
     }
 
     /**
      * A contribution with the module that brought it. What it declares for a person to read is a
      * key into that module's words, looked up under [moduleId] as their namespace.
      */
-    class Contributed<out T : ModuleContribution>(val moduleId: String, val moduleName: String, val item: T) {
-        /** The key the person's choices for this contribution are stored under. */
-        val scope: String get() = "$moduleId/${item.id}"
-    }
+    class Contributed<out T : ModuleContribution>(val moduleId: String, val moduleName: String, val item: T)
 
     /** A module that crashed and was switched off, for the notice the shell shows once it is back up. */
     data class CrashNotice(val name: String, val failure: String)
@@ -132,14 +123,10 @@ class WidgetModules(
     private var live: List<LoadedModule> = emptyList()
     private val _state = MutableStateFlow(Snapshot(CompositeWidgetRegistry(listOf(builtIn) + compiled.map { it.widgets }), emptyList()))
     private val _crashNotice = MutableStateFlow<CrashNotice?>(null)
-    private val _settings = MutableStateFlow(saved.settings)
 
     val state: StateFlow<Snapshot> = _state.asStateFlow()
 
     override val entries: StateFlow<List<ModuleEntry>> = _state.map { it.entries }.stateIn(scope, SharingStarted.Eagerly, _state.value.entries)
-
-    /** What is set for each screen effect, by [Contributed.scope]. Read in the composition, so a change is drawn at once. */
-    val settings: StateFlow<Map<String, Map<String, String>>> = _settings.asStateFlow()
 
     /** Set when a module was switched off after crashing, until the shell has said so. */
     val crashNotice: StateFlow<CrashNotice?> = _crashNotice.asStateFlow()
@@ -190,27 +177,13 @@ class WidgetModules(
         reload()
     }
 
-    /** Stores one value of a screen effect, under [scope] and [key], and applies it without reading the folder again. */
-    fun setEffectSetting(scope: String, key: String, value: String) {
-        synchronized(lock) {
-            saved = saved.copy(settings = saved.settings + (scope to (saved.settings[scope].orEmpty() + (key to value))))
-            _settings.value = saved.settings
-            write()
-        }
-    }
-
-    /**
-     * Forgets a module whose jar is gone, its line in the list and its settings. Its
-     * widgets stay in the document until somebody removes them.
-     */
+    /** Forgets a module whose jar is gone, its line in the list. Its widgets stay in the document until somebody removes them. */
     override fun forget(id: String) {
         synchronized(lock) {
             saved = saved.copy(
                 known = saved.known - id,
                 disabled = saved.disabled - id,
-                settings = saved.settings.filterKeys { !it.startsWith("$id/") },
             )
-            _settings.value = saved.settings
             write()
         }
         reload()
@@ -250,14 +223,10 @@ class WidgetModules(
     }
 
     private fun snapshotOf(scan: ModuleScan): Snapshot {
-        // A module's particle fields are widgets of its own, so they join the registry beside its others.
-        val particleWidgets = scan.loaded.associate { module ->
-            module.id to ModuleParticleWidgets(module.contributions.filterIsInstance<ParticleContribution>().map {
-                Contributed(module.id, module.name, it)
-            })
-        }
-        val sources = listOf(builtIn) + compiled.map { it.widgets } + scan.loaded.flatMap { listOf(it.registry, particleWidgets.getValue(it.id)) }
-        val labels = listOf("built-in") + compiled.map { it.id } + scan.loaded.flatMap { listOf(it.id, "${it.id} particles") }
+        // What a compiled module makes of a jar's contributions is the jar's own, so it joins the registry beside the jar's.
+        val derived = scan.loaded.associate { module -> module.id to derivedOf(module) }
+        val sources = listOf(builtIn) + compiled.map { it.widgets } + scan.loaded.flatMap { module -> listOf(module.registry) + derived.getValue(module.id).map { it.second } }
+        val labels = listOf("built-in") + compiled.map { it.id } + scan.loaded.flatMap { module -> listOf(module.id) + derived.getValue(module.id).map { "${module.id} by ${it.first}" } }
         val composite = CompositeWidgetRegistry(sources)
         log.info("Widget registry: {} kinds from {} source(s) [{}]", composite.all().size, sources.size, labels.joinToString(", "))
         // A contribution that loses its id loses it silently otherwise: the widget
@@ -284,19 +253,36 @@ class WidgetModules(
         }
         // A kind a jar shadows is drawn by the compiled module that holds it, so it is named by that module too.
         val widgetModules = scan.loaded.flatMap { module ->
-            (module.registry.all().keys + particleWidgets.getValue(module.id).all().keys).map { it to module.id }
-        }.toMap() + compiled.flatMap { module -> module.widgets.all().keys.map { it to module.id } }.toMap()
+            module.registry.all().keys.map { it to listOf(module.id) } +
+                derived.getValue(module.id).flatMap { (maker, widgets) -> widgets.all().keys.map { it to listOf(module.id, maker) } }
+        }.toMap() + compiled.flatMap { module -> module.widgets.all().keys.map { it to listOf(module.id) } }.toMap()
         return Snapshot(
             registry      = composite,
             entries       = entries,
             contributions = contributions,
             widgetModules = widgetModules,
             words         = scan.loaded.associate { it.id to it.strings },
-            requires      = scan.loaded.flatMapTo(HashSet()) { it.requires },
-            dependsOn     = scan.loaded.associate { it.id to it.requires.toSet() },
+            dependsOn     = scan.loaded.associate { it.id to it.dependsOn },
             graph         = scan.graph,
         )
     }
+
+    /** What each compiled module makes of what [module] brings, by the id of the one that makes it. One that throws makes nothing. */
+    private fun derivedOf(module: LoadedModule): List<Pair<String, WidgetRegistry>> =
+        compiled.flatMap { maker ->
+            maker.contributions.filterIsInstance<DerivedWidgets>().mapNotNull { made ->
+                try {
+                    maker.id to made.widgetsOf(module.id, module.contributions)
+                } catch (e: Exception) {
+                    log.warn("The module '{}' could not make widgets of what '{}' brings", maker.id, module.id, e)
+                    null
+                } catch (e: LinkageError) {
+                    // A jar built against another version of an API it brings a part for. It costs that part and not the start.
+                    log.warn("What '{}' brings does not fit the module '{}'", module.id, maker.id, e)
+                    null
+                }
+            }
+        }
 
     private fun release(leaving: List<LoadedModule>) {
         if (leaving.isEmpty()) return
@@ -317,8 +303,13 @@ class WidgetModules(
     }
 
     private fun readSaved(): Saved =
-        runCatching { json.decodeFromString(Saved.serializer(), readUtf8(stateFile)) }
-            .getOrElse { Saved() }
+        if (!Files.exists(stateFile)) Saved() else runCatching { json.decodeFromString(Saved.serializer(), readUtf8(stateFile)) }.getOrElse {
+            // Written back at once, and with it would go what was switched off and why.
+            setAside(stateFile)
+                .onSuccess { kept -> log.error("{} could not be read and is kept as {}. Every module is on", stateFile, kept.fileName, it) }
+                .onFailure { failed -> log.error("{} could not be read, nor set aside: {}", stateFile, failed.toString(), it) }
+            Saved()
+        }
 
     private fun write() {
         runCatching { AtomicFiles.writeString(stateFile, json.encodeToString(Saved.serializer(), saved)) }
@@ -331,9 +322,6 @@ class WidgetModules(
          * it, so the name is its own.
          */
         const val DIRECTORY: String = "widgets"
-
-        /** The reserved key under an effect's scope for whether it is on, which no module can declare. */
-        const val EFFECT_ENABLED = ModuleSetting.RESERVED_ENABLED
 
         /** Long enough for the composition to have drawn a frame without the module. */
         val RELEASE_GRACE = 3.seconds

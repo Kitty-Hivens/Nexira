@@ -22,7 +22,7 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
     implementation(libs.kotlinx.serialization.json)
-    // Decode and playback. The same engine app's AudioPlayer uses, taken
+    // Decode and playback. The same engine the launcher plays with, taken
     // directly rather than through it -- a module reaching into the trunk for a
     // service would defeat the point of the exercise.
     implementation(libs.skinema.compose)
@@ -30,10 +30,7 @@ dependencies {
     ksp(project(":kernel:widget-processor"))
 
     testImplementation(kotlin("test"))
-    // Skiko natives for the current OS so an off-screen ImageComposeScene can
-    // make a Skia surface. Test-only: the published module carries no
-    // compose.desktop dependency.
-    testImplementation(compose.desktop.currentOs)
+    testImplementation(testFixtures(project(":host:toolkit-compose")))
 }
 
 // Its own registry object. Two modules emitting dev.hivens.widget.generated.

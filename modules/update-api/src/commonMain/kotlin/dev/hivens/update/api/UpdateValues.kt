@@ -38,6 +38,12 @@ sealed interface UpdatePhase {
     /** The version that runs is the newest the launcher may take. */
     data object UpToDate : UpdatePhase
 
+    /**
+     * [UpdateView.target] is newer and is not built for this computer, so there is nothing to fetch or start. The update
+     * goes on asking. Say so rather than nothing: the version that runs is not the newest.
+     */
+    data object NotBuiltHere : UpdatePhase
+
     /** Asking the release sources whether there is a newer release. */
     data object Checking : UpdatePhase
 
@@ -62,9 +68,19 @@ sealed interface UpdatePhase {
     /** The attempt failed for [reason]. [retrying] is whether the update tries again by itself, at [UpdateView.nextAttempt]. */
     data class Failed(val reason: String, val retrying: Boolean) : UpdatePhase
 
-    /** The set of [from] would not start, and the launcher went back to the one before it. */
+    /**
+     * The set of [from] would not start, for [reason] in the person's language, and the launcher went back to the one
+     * before it. It is not offered again: the phase lasts until there is another version or [UpdateKeys.Fetch] asks for this one.
+     */
     data class RolledBack(val from: String, val reason: String) : UpdatePhase
 }
+
+/**
+ * Which launcher runs: [set] names the set an update made, null for the launcher as it was installed. [installed] is the
+ * file name of the installed launcher, without its folder, which is the person's own, null where nothing says it, a build
+ * run from source or a phone.
+ */
+data class LauncherOrigin(val set: String? = null, val installed: String? = null)
 
 /** How pressing an update is, as the release says. */
 sealed interface UpdateUrgency {
@@ -86,11 +102,11 @@ data class LayerView(
     /** The layer's id, `runtime`, `libraries`, `app`, `modules`. */
     val id: String,
     val state: LayerState,
-    /** How many bytes come over the network for it: the patch where one is used, the whole archive otherwise, zero where it is kept. */
+    /** How many bytes come over the network for it, zero where it is kept. */
     val size: Long,
     /** How many of [size] have arrived. */
     val done: Long,
-    /** Whether it comes as a patch to the layer the running set holds, rather than whole. */
+    /** Whether only the files the running set lacks come, rather than the whole layer. */
     val patch: Boolean,
     /** The host it comes from, null while it fetches nothing. */
     val source: String? = null,

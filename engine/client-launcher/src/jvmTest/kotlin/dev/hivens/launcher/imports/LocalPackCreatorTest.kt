@@ -1,7 +1,7 @@
 package dev.hivens.launcher.imports
 
 import dev.hivens.launch.IJavaManager
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.launch.runtime.RuntimeProvisioner
@@ -32,7 +32,7 @@ class LocalPackCreatorTest {
 
     private fun tmp(name: String) = Files.createTempDirectory(name).also { sandboxes.add(it) }
 
-    private class FakeRepo : IPackRepository {
+    private class FakeRepo : PackRepository {
         val stored = mutableListOf<PackInstance>()
         private val flow = MutableStateFlow<List<PackInstance>>(emptyList())
         override fun observe(): StateFlow<List<PackInstance>> = flow
@@ -42,7 +42,7 @@ class LocalPackCreatorTest {
         override suspend fun delete(id: String) { stored.removeAll { it.id == id }; flow.value = stored.toList() }
     }
 
-    private fun creator(dataDir: Path, repo: IPackRepository, provisioner: RuntimeProvisioner = mockk(relaxed = true)): LocalPackCreator {
+    private fun creator(dataDir: Path, repo: PackRepository, provisioner: RuntimeProvisioner = mockk(relaxed = true)): LocalPackCreator {
         val java = mockk<IJavaManager>()
         every { java.detectJavaVersion(any()) } returns 21
         return LocalPackCreator(provisioner, java, repo, dataDir)
@@ -66,6 +66,14 @@ class LocalPackCreatorTest {
         assertEquals("fabric", instance.cachedManifest?.loaderName)
         assertEquals(1, repo.stored.size)
         coVerify(exactly = 1) { provisioner.ensureRuntime("1.20.1", "fabric", "0.16.0", any()) }
+    }
+
+    /** The id was the name with every letter that is not Latin made an underscore, one id for all names of a length. */
+    @Test
+    fun `two packs are never one pack by their reference, whatever they are called`() = runTest {
+        val creator = creator(tmp("data-ids"), FakeRepo())
+        val ids = listOf("Мой пак", "Ещё пак", "Ещё пак").map { creator.create(name = it, mcVersion = "1.20.1", loader = null).packRef.id }
+        assertEquals(3, ids.toSet().size, "$ids")
     }
 
     @Test

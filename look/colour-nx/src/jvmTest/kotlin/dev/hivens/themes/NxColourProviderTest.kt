@@ -5,7 +5,7 @@ import dev.hivens.look.colour.api.currentInk
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Density
@@ -164,7 +164,7 @@ class NxColourProviderTest {
 
                 // What nx-ui draws now over the provider's answers, with nothing set around it.
                 val drawn = LinkedHashMap<String, Any>()
-                val scene = ImageComposeScene(8, 8, Density(1f)) {
+                val scene = TestScene(8, 8, Density(1f)) {
                     CompositionLocalProvider(Colour.local provides answers) {
                         run {
                             drawn["main"] = NxInk.main
@@ -235,7 +235,7 @@ class NxColourProviderTest {
                 before["content"] = colours.inkMain
                 before["selection"] = colours.lead to colours.lead.copy(alpha = 0.4f)
                 val drawn = LinkedHashMap<String, Any>()
-                val scene = ImageComposeScene(8, 8, Density(1f)) {
+                val scene = TestScene(8, 8, Density(1f)) {
                     CompositionLocalProvider(Colour.local provides answers) {
                         drawn["content"] = currentInk()
                         NxSelectable {

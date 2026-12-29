@@ -1,6 +1,7 @@
 package dev.hivens.background.page
 
 import dev.hivens.widget.api.widgets
+import dev.hivens.background.api.WallpaperTrouble
 import dev.hivens.background.page.api.BackgroundPage
 import dev.hivens.background.page.api.BackgroundPageApi
 import dev.hivens.pages.api.ScreenContribution
@@ -17,7 +18,7 @@ class BackgroundPageModuleTest {
     @Test
     fun `the module brings the screen the pages draw the appearance page with, with a slot for the host's screen effects`() {
         val screen = assertNotNull(BackgroundPageModule.widgets.all().values.singleOrNull { it.kind.value == "screen.${BackgroundPage.Screen.value}" })
-        assertEquals(listOf("controls", "theme", "theme.link", "motion", "effects"), screen.slots.map { it.value })
+        assertEquals(listOf("controls", "theme", "theme.link", "effects"), screen.slots.map { it.value })
         assertFalse(screen.removable)
     }
 
@@ -43,9 +44,10 @@ class BackgroundPageModuleTest {
     }
 
     @Test
-    fun `the module's name, its screen and every widget it brings are named in every language it ships`() {
+    fun `the module's name, its screen, every widget it brings and every trouble of a wallpaper are named in every language it ships`() {
         val keys = listOf(BackgroundPageModule.name, "screen.background") +
-            BackgroundPageModule.widgets.all().values.filter { it.removable }.map { it.displayName }
+            BackgroundPageModule.widgets.all().values.filter { it.removable }.map { it.displayName } +
+            WallpaperTrouble.entries.map(::wordsOf)
         ModuleStrings.SHIPPED_LANGUAGES.forEach { tag ->
             val words = assertNotNull(BackgroundPageModule.strings.tables[tag], tag)
             keys.forEach { key -> assertTrue(words[key].orEmpty().isNotBlank(), "$key in $tag") }

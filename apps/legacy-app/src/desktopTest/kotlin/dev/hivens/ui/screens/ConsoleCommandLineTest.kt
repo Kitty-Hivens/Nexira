@@ -13,7 +13,6 @@ import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.themes.Themes
 import dev.hivens.ui.TypingScene
 import dev.hivens.ui.i18n.ShippedLanguageProvider
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.console.api.ConsoleSettings
 import dev.hivens.console.GameConsoleService
@@ -42,7 +41,7 @@ class ConsoleCommandLineTest {
         val services = testGraph { graph ->
         }
         try {
-            onEventThread {
+            run {
                 TypingScene(800, 400) {
                     HostGraph(services) {
                         ShippedLanguageProvider("en") {

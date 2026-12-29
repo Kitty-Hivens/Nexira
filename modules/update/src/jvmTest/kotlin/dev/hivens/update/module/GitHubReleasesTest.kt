@@ -3,6 +3,7 @@ package dev.hivens.update.module
 import dev.hivens.update.api.UpdateUrgency
 import kotlinx.coroutines.test.runTest
 import java.io.IOException
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -55,6 +56,16 @@ class GitHubReleasesTest {
     fun `a release with no set for this platform is no update`() = runTest {
         val found = feed(Answer(urlContains = "releases/latest", body = releaseJson("v2.5.1", set = false))).locate("2.5.0", platform, release)
         assertNull(found, "a release published before sets, or before this platform's build, is no update")
+    }
+
+    @Test
+    fun `a release that is built for others and not for this platform is told as one, once no build can still come`() = runTest {
+        fun feedOn(day: String) = GitHubReleases({ releaseJson("v2.5.1").replace("\"draft\"", "\"published_at\":\"2026-12-01T10:00:00Z\",\"draft\"") }, clock = { Instant.parse("${day}T10:00:01Z") })
+
+        val found = assertNotNull(feedOn("2026-12-03").locate("2.5.0", "macos-x64", release))
+        assertEquals("2.5.1" to false, found.version to found.builtHere)
+        assertNull(feedOn("2026-12-02").locate("2.5.0", "macos-x64", release), "the build may still be on its way")
+        assertNull(feedOn("2026-12-03").locate("2.5.1", "macos-x64", release), "nothing newer is out")
     }
 
     @Test

@@ -1,6 +1,6 @@
 """Lint's reports merge into one run that code scanning accepts and that points at the right lines.
 
-Run with `python3 -m unittest discover -s scripts/tests`, which the suite-lint workflow does.
+Run with `python3 -m unittest discover -s scripts/tests`, which the checks workflow does.
 """
 
 from __future__ import annotations

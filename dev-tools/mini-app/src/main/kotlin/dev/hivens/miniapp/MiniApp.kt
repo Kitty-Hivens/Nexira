@@ -5,7 +5,6 @@ import dev.hivens.app.windows.AppWindows
 import dev.hivens.clipboard.api.Clipboard
 import dev.hivens.cursor.api.Cursors
 import dev.hivens.draw.api.DrawTargets
-import dev.hivens.draw.api.DrawsWith
 import dev.hivens.platform.api.Platform
 import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.textinput.api.TextInput
@@ -13,7 +12,6 @@ import dev.hivens.toolkit.compose.ComposeToolkit
 import dev.hivens.toolkit.compose.ComposeUi
 import dev.hivens.window.api.WindowChrome
 import dev.hivens.window.api.WindowSpec
-import dev.hivens.window.api.WindowSurface
 import dev.hivens.window.api.Windows
 
 /**
@@ -29,11 +27,10 @@ import dev.hivens.window.api.Windows
 fun miniApp(title: String, minWidth: Int = 760, minHeight: Int = 560, content: @Composable () -> Unit) {
     // First, since it starts the windowing system as it is made and everything else stands on that.
     val platform = Platform.found
-    val targets = DrawTargets.found()
     AppWindows(
         platform = platform,
         windows = Windows.found,
-        targets = targets,
+        targets = DrawTargets.found(),
         toolkit = ComposeToolkit(platform, Cursors.found, Clipboard.found),
         typing = TextInput.found,
     ).run {
@@ -45,18 +42,9 @@ fun miniApp(title: String, minWidth: Int = 760, minHeight: Int = 560, content: @
                 minWidth = minWidth,
                 minHeight = minHeight,
                 chrome = WindowChrome.System,
-                surface = targets.drawsWith.surface,
                 visibility = WindowVisibility.Maximized,
             ),
             ComposeUi(content),
         )
     }
 }
-
-private val DrawsWith.surface: WindowSurface
-    get() = when (this) {
-        DrawsWith.Processor -> WindowSurface.None
-        DrawsWith.OpenGL -> WindowSurface.OpenGL
-        DrawsWith.Vulkan -> WindowSurface.Vulkan
-        DrawsWith.Metal -> WindowSurface.Metal
-    }

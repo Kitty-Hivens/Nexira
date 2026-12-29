@@ -1,14 +1,9 @@
 package dev.hivens.launcher.di
 
+import dev.hivens.packs.api.PackWorks
+import dev.hivens.packs.api.InstanceFolders
 import dev.hivens.app.information.api.AppInformation
-import dev.hivens.auth.AccountStore
-import dev.hivens.auth.AuthProvider
-import dev.hivens.auth.CredentialsManager
-import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.libvault.SecretVault
-import dev.hivens.auth.NameAuthProvider
-import dev.hivens.auth.microsoft.MsaAuthProvider
-import dev.hivens.auth.smartycraft.SmartyCraftAuthProvider
+import dev.hivens.accounts.sessions.api.GameSessions
 import dev.hivens.launch.ILauncherService
 import dev.hivens.launch.LauncherService
 import kotlinx.coroutines.flow.StateFlow
@@ -16,100 +11,61 @@ import dev.hivens.launch.LaunchState
 import dev.hivens.launch.LaunchDefaultsNow
 import dev.hivens.launch.LaunchStates
 import dev.hivens.launch.api.LaunchDefaults
-import dev.hivens.launcher.network.CertificateTrustGate
-import dev.hivens.launcher.network.CertificateTrustInterceptor
-import dev.hivens.launcher.network.JsonSslBypassStore
-import dev.hivens.launcher.network.MsaConfig
-import dev.hivens.launcher.network.MsaConfigLoader
-import dev.hivens.launcher.network.UpstreamSite
-import dev.hivens.auth.smartycraft.BridgeConfig
-import dev.hivens.auth.smartycraft.BridgeConfigLoader
-import dev.hivens.auth.smartycraft.SmartyCraftNews
-import dev.hivens.auth.smartycraft.SmartyCraftAppearances
-import dev.hivens.auth.smartycraft.SmartyCraftSite
-import dev.hivens.auth.smartycraft.SmartyCraftSkinUpload
-import dev.hivens.auth.smartycraft.SmartyCraftStandings
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.transfer.KeptDownloads
 import dev.hivens.transfer.TransferEngine
-import dev.hivens.auth.AccountAppearances
-import dev.hivens.auth.AppearancesByProvider
-import dev.hivens.auth.SkinUploaders
-import dev.hivens.auth.microsoft.MsaWardrobe
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.*
-import dev.hivens.auth.ICredentialStore
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.launcher.*
 import dev.hivens.launch.EarlyLoadingScreen
 import dev.hivens.launch.EnvironmentPreparer
-import dev.hivens.launch.AuthlibRedirect
 import dev.hivens.launch.GameCommandBuilder
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launch.LauncherController
+import dev.hivens.launch.GameHost
 import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launch.AgentExtractor
+import dev.hivens.launch.GameLogConfig
 import dev.hivens.launch.ProfilerProfileStore
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LauncherLoaderSetups
 import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launch.runtime.loader.LoaderSetups
-import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.core.api.dto.modrinth.ModrinthProject
 import dev.hivens.core.api.dto.modrinth.ModrinthSearchResponse
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
 import dev.hivens.cache.CacheConfig
 import dev.hivens.cache.read
 import dev.hivens.cache.StaleMode
-import dev.hivens.core.data.NewsPage
-import dev.hivens.core.data.ModuleId
 import dev.hivens.clock.Clock
 import dev.hivens.clock.SystemClock
 import dev.hivens.launcher.cache.CacheFactory
 import dev.hivens.launcher.PackImportService
-import dev.hivens.launcher.PackInstallCoordinator
-import dev.hivens.launcher.PackInstallService
-import dev.hivens.launcher.PackOperationService
 import dev.hivens.launcher.imports.LocalPackCreator
 import dev.hivens.launcher.curseforge.CurseForgeZipInstaller
 import dev.hivens.launcher.cache.ModrinthCaches
-import dev.hivens.launcher.cache.ModIconCaches
-import dev.hivens.launcher.cache.ModIconLookups
+import dev.hivens.launcher.cache.FileHashes
 import kotlinx.serialization.builtins.serializer
 import dev.hivens.launcher.cache.SmrtPackCaches
-import dev.hivens.core.io.IconProcessor
-import dev.hivens.core.security.SslBypassStore
-import dev.hivens.core.update.PackUpdater
-import dev.hivens.core.update.PackUpdateStatusHub
 import dev.hivens.launcher.instance.ContentInstaller
-import dev.hivens.launcher.instance.ContentScanCache
+import dev.hivens.pack.scan.ContentScanCache
 import dev.hivens.launcher.instance.InstalledIndex
 import dev.hivens.launcher.instance.InstallTargets
-import dev.hivens.launcher.instance.InstanceContentManager
-import dev.hivens.launcher.instance.InstanceContentScanner
+import dev.hivens.pack.content.InstanceContentManager
+import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.ModInstaller
 import dev.hivens.launcher.instance.ModAdvisory
-import dev.hivens.launcher.instance.InstanceSizeService
-import dev.hivens.launcher.instance.PackInstanceService
-import dev.hivens.launcher.news.CuratedNewsFeed
-import dev.hivens.launcher.news.SyndicationNewsFeed
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.launcher.smrt.SmrtSyncService
-import dev.hivens.launcher.smrt.ModStraySweep
-import dev.hivens.launcher.smrt.SyncStraySweep
-import dev.hivens.launcher.sources.FilePackArtMemory
-import dev.hivens.launcher.sources.PackArtResolver
-import dev.hivens.launcher.sources.RoutingPackUpdater
-import dev.hivens.launcher.sources.SourceWorks
-import dev.hivens.launcher.update.ApplyJournal
-import dev.hivens.launcher.update.ApplyRecovery
-import dev.hivens.launcher.update.PackAutoUpdateService
-import dev.hivens.launcher.update.PackSnapshotService
+import dev.hivens.pack.content.ModRoster
+import dev.hivens.pack.apply.ApplyJournal
+import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.launcher.update.PackUpdateService
-import dev.hivens.launcher.update.SnapshotRollback
 import io.ktor.client.*
 import io.ktor.client.engine.okhttp.*
 import io.ktor.client.plugins.*
@@ -124,22 +80,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Protocol as HttpProtocol
 import dev.hivens.services.Declarations
 import dev.hivens.services.Maker
-import java.net.Socket
 import java.nio.file.Path
-import java.security.KeyStore
-import java.security.SecureRandom
-import java.security.cert.X509Certificate
 import java.util.concurrent.TimeUnit
-import javax.net.ssl.HostnameVerifier
-import javax.net.ssl.HttpsURLConnection
-import javax.net.ssl.SSLContext
-import javax.net.ssl.SSLEngine
-import javax.net.ssl.SSLSocket
-import javax.net.ssl.SSLSocketFactory
-import javax.net.ssl.TrustManager
-import javax.net.ssl.TrustManagerFactory
-import javax.net.ssl.X509ExtendedTrustManager
-import javax.net.ssl.X509TrustManager
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
@@ -149,16 +91,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.slf4j.LoggerFactory
 import dev.hivens.launcher.SettingsService
-import dev.hivens.launcher.XodusPackRepository
 
 /**
- * Concurrent requests OkHttp will run against one host on the direct channel.
- * Matches the transfer engine's own ceiling; see the dispatcher note there.
+ * Concurrent requests OkHttp will run against one host. Matches the transfer engine's own ceiling, see the
+ * dispatcher note there.
  */
 private const val MAX_REQUESTS_PER_HOST = 8
 
+private const val CONNECT_TIMEOUT_SECONDS = 30L
+private const val READ_TIMEOUT_SECONDS = 300L
+
 /**
- * Network interaction: the two channels, the clients on them, the downloader and the protocol of the SmartyCraft host.
+ * What the launcher asks the network with: the one client and the downloader over it.
  */
 fun Declarations.network() {
 
@@ -180,78 +124,13 @@ fun Declarations.network() {
     }
 
     /**
-     * The hosts the user has agreed to reach on a refused certificate. Reads its
-     * file when it is built, so no caller can be handed one that has not loaded
-     * yet -- the ordering the bootstrap used to keep by hand, by initializing a
-     * global before anything could resolve a client.
+     * The one HTTP client, under everything the launcher asks. Strict TLS, and nothing relaxes it for any host.
      */
-    single<SslBypassStore> { JsonSslBypassStore(get<Path>().resolve("ssl-bypasses.json")) }
-
-    /**
-     * Where a refused certificate is parked for the shell to ask about. Held here
-     * rather than in the UI module because the transport is what discovers the
-     * refusal, and the launcher must not depend on the shell to report it.
-     */
-    single { CertificateTrustGate(get()) }
-
-    // ── Smartycraft channel ───────────────────────────────────────────────────
-    // Everything on `*.smartycraft.ru`. See the routing taxonomy in
-    // [HttpClientProvider]'s KDoc.
-
-    /**
-     * Smartycraft bypass client. Backs the explicit "connect anyway" user
-     * flow by being what the default [HttpClientProvider] and the Coil
-     * [Call.Factory] below hand out once a grant exists, so a caller that has
-     * just granted a bypass stays on the regular `authService` and reaches this
-     * transport on its next request. Only the registrations below, and the
-     * tests of this graph, ask for it by name.
-     *
-     * It is NOT a trust-nothing client: see [buildBypassScopedSsl]. Skipping
-     * verification is scoped to a host the user granted, so this client
-     * validates every other host exactly as the direct one does.
-     */
-    single {
-        val cfg: BridgeConfig = get()
-        val bypasses: SslBypassStore = get()
-        val (socketFactory, trustManager) = buildBypassScopedSsl(bypasses)
-
-        BypassHttp(
-            OkHttpClient.Builder()
-                .connectTimeout(cfg.connectTimeoutMs, TimeUnit.MILLISECONDS)
-                .readTimeout(cfg.readTimeoutMs, TimeUnit.MILLISECONDS)
-                .sslSocketFactory(socketFactory, trustManager)
-                .hostnameVerifier(bypassScopedHostnameVerifier(bypasses))
-                .build(),
-        )
-    }
-
-    // ── Direct channel ────────────────────────────────────────────────────────
-    // Strict TLS, no per-host exceptions. Carries every outbound call the
-    // launcher makes apart from the SSL-bypass escape hatch above.
-
-    /**
-     * Direct-channel client. Backs both the default [HttpClientProvider] and
-     * the [DirectChannel].
-     *
-     * SSL bypass is intentionally not honored here: the third-party CDNs
-     * we hit on this channel have rock-solid TLS, and silently widening the
-     * bypass to them just because the user accepted it for smartycraft.ru
-     * would be a needless trust expansion.
-     */
-    single {
-        val cfg: BridgeConfig = get()
-        val trustGate: CertificateTrustGate = get()
-        DirectHttp(OkHttpClient.Builder()
-            .connectTimeout(cfg.connectTimeoutMs, TimeUnit.MILLISECONDS)
-            .readTimeout(cfg.readTimeoutMs, TimeUnit.MILLISECONDS)
-            // A refused certificate on the smartycraft host becomes a question the
-            // shell can ask, from whichever read hit it. Before this, only the login
-            // form could ask -- so the roster and the news, neither of which needs a
-            // session, were unreadable until the user had signed in.
-            // The site's host and not the bridge's: the bridge carries a certificate that validates,
-            // and what the launcher still reads off the site directly is where a refused one turns up.
-            .addInterceptor(CertificateTrustInterceptor(trustGate) { SmartyCraftSite.HOST })
-            // HTTP/1.1 only. This channel carries the pack downloads, which are
+    single<OkHttpClient> {
+        OkHttpClient.Builder()
+            .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            // HTTP/1.1 only. This client carries the pack downloads, which are
             // fetched one file at a time, so multiplexing buys nothing while h2's
             // framing adds a failure mode we have seen in the wild: a middlebox on
             // a filtered route resets the stream mid-body with PROTOCOL_ERROR and
@@ -263,188 +142,41 @@ fun Declarations.network() {
             // it straight back -- the engine would never be able to use what it asked
             // for. The engine, not this number, decides how many actually run.
             .dispatcher(Dispatcher().apply { maxRequestsPerHost = MAX_REQUESTS_PER_HOST })
-            .build())
+            .build()
     }
 
-    /**
-     * Default (smartycraft) [HttpClientProvider] -- hands out the bypass
-     * client while a grant for the smartycraft host is live, the direct one
-     * otherwise. Reading the bypass set per request rather than at
-     * construction is what lets a grant made mid-session take effect on the
-     * next call instead of after a relaunch.
-     *
-     * This choice is routing, not enforcement: the bypass client scopes its
-     * own relaxation to granted hosts, so picking it for a request to some
-     * other host still validates that host normally.
-     */
-    single {
-        val bypasses: SslBypassStore = get()
-        val direct   = buildHttpClient(get<DirectHttp>().client,   get())
-        val insecure = buildHttpClient(get<BypassHttp>().client, get())
-        HttpClientProvider {
-            if (bypasses.isBypassed(SmartyCraftSite.HOST)) insecure else direct
-        }
-    }
+    /** The same client for whoever makes OkHttp calls of its own, the picture loader. */
+    single<Call.Factory> { get<OkHttpClient>() }
 
-    /**
-     * Direct-channel [HttpClientProvider], as a [DirectChannel]. Take this
-     * for any outbound call that must never inherit a bypass the user
-     * granted for the smartycraft host -- see routing notes in
-     * [HttpClientProvider].
-     */
-    //
     // Redirects are left to Ktor here. OkHttp follows them on its own unless told
     // not to, https to plaintext http included, and Ktor's handling, which refuses
-    // that downgrade, then never sees one. This channel fetches whatever a pack
+    // that downgrade, then never sees one. This client fetches whatever a pack
     // manifest names, so a redirect is one more address it did not choose. The
-    // OkHttp client itself keeps following them for Coil, which asks it directly.
+    // OkHttp client itself keeps following them for the pictures.
     single {
-        val direct = buildHttpClient(withoutOwnRedirects(get<DirectHttp>().client), get())
-        DirectChannel(HttpClientProvider { direct })
+        val client = buildHttpClient(withoutOwnRedirects(get<OkHttpClient>()), get())
+        HttpClientProvider { client }
     }
 
     /**
      * The one downloader. Every path that writes network bytes to disk goes
      * through it, so retry, resume, block-parallel transfer, verification and the
      * concurrency decision are the same wherever the bytes came from.
-     *
-     * Bound to the direct channel: the runtime CDNs, the mirror, the JDK hosts and
-     * GitHub all keep strict TLS, and none of them has any business inheriting an
-     * SSL bypass the user granted for the smartycraft host.
      */
-    single { TransferEngine(get<DirectChannel>().provider, kept = get()) }
+    single { TransferEngine(get<HttpClientProvider>(), kept = get()) }
 
     /** What installs that did not finish had downloaded. Tidied once a run, off the thread that asks for it. */
     single {
         KeptDownloads(get<Path>().resolve("downloads").resolve("kept"))
             .also { get<CoroutineScope>().launch(Dispatchers.IO) { it.prune() } }
     }
-
-    /**
-     * The same downloader on the smartycraft channel, for the bytes that come from
-     * the SC client distribution.
-     *
-     * Two instances rather than one because the channel decision is not the
-     * engine's to make: this one follows the bypass-aware provider, so a grant the
-     * user made for the smartycraft host applies to its transfers and to nothing
-     * else. They also each keep their own concurrency controller, which is right --
-     * they are measuring different hosts.
-     */
-    single { SmartyCraftTransfers(TransferEngine(get<HttpClientProvider>())) }
-
-    /**
-     * Smartycraft-routed `okhttp3.Call.Factory` for callers that consume the
-     * OkHttp call API directly (Coil's image fetcher today; no Ktor [HttpClient]
-     * adapter on its side). Mirrors the per-request channel decision the
-     * default smartycraft [HttpClientProvider] makes; both must agree, or
-     * Nexira's news strip and skin images would route differently from the
-     * auth / protocol traffic that uses [HttpClientProvider].
-     *
-     * Keeping the two implementations in one file makes the divergence
-     * surface concrete: any future change to the routing rule touches both
-     * adjacent registrations under one diff.
-     */
-    single<Call.Factory> {
-        val direct   = get<DirectHttp>().client
-        val insecure = get<BypassHttp>().client
-        val bypasses: SslBypassStore = get()
-        Call.Factory { request ->
-            // The request's own host, not the configured smartycraft one. This
-            // factory backs the process-wide Coil loader, so keying on a fixed
-            // host meant a grant for smartycraft also relaxed pack art from the
-            // mirror and Modrinth.
-            val client = if (bypasses.isBypassed(request.url.host)) insecure else direct
-            client.newCall(request)
-        }
-    }
-
-    // ── The bridge ──────────────────────────────────────────────────────────
-    // Everything about a SmartyCraft account is asked of the bridge, which speaks their protocol so
-    // the launcher does not: no hash of their jar, no signature, no status string, and nothing about
-    // the machine this runs on. It follows the bypass-aware provider, so the "connect anyway" retry
-    // needs no channel of its own, the grant being recorded before the retry runs.
-    //
-    // Where it answers is read from <dataDir>/server-config.json where there is one, defaults where
-    // there is not, and the nexira.conduit.baseurl property overrides the base for a second machine
-    // or a staging one.
-    single<BridgeConfig> {
-        BridgeConfigLoader(get()).load(get<Path>())
-    }
-
-    // Which application Microsoft sign-in goes out as, the launcher's own unless the file or the environment says another.
-    single<MsaConfig> {
-        MsaConfigLoader(get()).load(get<Path>())
-    }
-
-    // Two strings of the upstream for the shell: where a person reads, which is the site, and the
-    // host a certificate they let through is keyed by. Neither is where the launcher asks.
-    single { UpstreamSite(baseUrl = SmartyCraftSite.BASE, certificateHost = SmartyCraftSite.HOST) }
 }
 
 // ── App composition modules ─────────────────────────────────────────────────
-// The engine's services in intent-named parts, so the auth and mirror pieces have
-// clean seams and the inline assembly (LoaderRegistry, SmrtPackCaches, the
+// The engine's services in intent-named parts, so the mirror piece has a
+// clean seam and the inline assembly (LoaderRegistry, SmrtPackCaches, the
 // dashboard cache) lives in named factories below. All are declared together, so
 // which part a service is in does not affect resolution, only grouping.
-
-/**
- * Auth + credential storage seam. The load-bearing target of the client-auth
- * extraction: the credential manager and the SmartyCraft auth provider.
- */
-fun Declarations.auth() {
-    single { CredentialsManager(get(), get(), get<SecretVault>()) }
-    // Interface aliases for the launch-flow seam. LauncherController binds the
-    // I* slices; other consumers keep the concrete type. get<Concrete>() reuses
-    // the single instance rather than building a second.
-    single<ICredentialStore> { get<CredentialsManager>() }
-    single<AccountStore> { get<CredentialsManager>() }
-
-    // One instance, whatever channel it reaches the host on. It holds the session
-    // cache and the pending second-factor state, and a second instance for the
-    // bypassed channel kept its own copy of both: a code completed through one was
-    // unknown to the other, which the launch asked next. The channel is the
-    // protocol's choice per request, so the bypass never needed a provider.
-    single { SmartyCraftStandings() }
-    single<AuthProvider> {
-        SmartyCraftAuthProvider(get<HttpClientProvider>(), get<BridgeConfig>(), registerUrl = SmartyCraftSite.REGISTER, standings = get())
-    }
-
-    // The Microsoft provider + the registry the content
-    // router and launch gate consult. Microsoft is always constructible but only
-    // JOINS the registry -- and so surfaces in the login UI and activates its
-    // launch gate -- when a client id is configured. It uses the "direct" HTTP
-    // client so login.microsoftonline.com / xboxlive keep strict TLS whatever
-    // bypass the user granted for the SC host.
-    single { MsaAuthProvider(get<DirectChannel>().provider, get<MsaConfig>().clientId) }
-
-    // How the accounts look and what dresses them, each asked of the service that holds the account.
-    single { get<AccountStore>().let { kept -> MsaWardrobe(get<DirectChannel>().provider) { uuid -> kept.loadSession(MsaAuthProvider.PROVIDER_KEY, uuid) } } }
-    single<AccountAppearances> {
-        AppearancesByProvider(
-            mapOf(
-                get<AuthProvider>().id to SmartyCraftAppearances(get<HttpClientProvider>(), get<BridgeConfig>()),
-                MsaAuthProvider.PROVIDER_KEY to get<MsaWardrobe>(),
-            ),
-        )
-    }
-    single {
-        SkinUploaders(
-            mapOf(
-                get<AuthProvider>().id to SmartyCraftSkinUpload(get<HttpClientProvider>(), get<BridgeConfig>()),
-                MsaAuthProvider.PROVIDER_KEY to get<MsaWardrobe>(),
-            ),
-        )
-    }
-    single {
-        AuthProviderRegistry(
-            buildList {
-                add(get<AuthProvider>())
-                find<NameAuthProvider>()?.let(::add)
-                if (get<MsaConfig>().enabled) add(get<MsaAuthProvider>())
-            },
-        )
-    }
-}
 
 /**
  * Cross-cutting disk cache layer (TTL + stale-while-revalidate). CacheFactory
@@ -461,66 +193,39 @@ fun Declarations.cache() {
         val caches: CacheFactory = get()
         ContentScanCache({ caches.environment() }, "content-scan", get())
     }
-    // Icon processor is bound by the UI module (ImageIO lives outside the
-    // headless engine); a GUI-less assembly scans without one.
-    single { InstanceContentScanner(get(), find<IconProcessor>()) }
+    // The scanner bounds icons through the raster codec it finds itself, and an assembly without one keeps them as they are.
+    single { InstanceContentScanner(get()) }
     single { SmrtPackCaches.from(get()) }
     single { modrinthCaches() }
 }
 
 /**
- * Hivens mirror: pack client + sync, the Smarty -> open-smrt interop swap, the
- * SC-bound authlib swap, the pack installers, and the per-mod icon resolver.
+ * Hivens mirror: pack client and sync, the pack installers, and the digests of files.
  */
 fun Declarations.mirror() {
-    // Hivens Mirror sync. Uses the "direct" HttpClient because
-    // smrt.hivens.dev and Modrinth are public CDN-fronted endpoints
-    // that must not inherit an SSL bypass granted for the SC host.
-    // Always wired so toggling on at runtime requires no graph rebuild.
-    single { SmrtPackClient(get<DirectChannel>().provider, caches = get()) }
-    single<IMirrorPackClient> { get<SmrtPackClient>() }
-    single { ModrinthClient(get<DirectChannel>().provider, get(), caches = get()) }
-    // Per-file updates for an instance's own folders: checks Modrinth by hash and
+    // Hivens Mirror sync. Always wired so toggling on at runtime requires no graph rebuild.
+    single { SmrtPackClient(get<HttpClientProvider>(), caches = get()) }
+    single { ModrinthClient(get<HttpClientProvider>(), get(), caches = get()) }
+    // Per-file updates for an instance's own folders: asks the source it is handed by hash and
     // swaps jars in place. App-scoped, so a batch of forty survives leaving the tab
     // that started it.
-    single { InstanceContentUpdater(modrinth = get(), manager = InstanceContentManager(), scope = get(), work = get()) }
-    // What an instance holds by catalogue project, over the file-hash cache the
-    // icon lookups keep, so a folder that has not changed is not hashed again.
-    single { InstalledIndex(scanner = get(), modrinth = get(), hashOf = get<ModIconLookups>()::sha1) }
+    single { InstanceContentUpdater(transfers = get(), manager = InstanceContentManager(), scope = get(), work = get()) }
+    // Kept for a year on disk, since a file is itself for as long as its path, size and time are.
+    single { FileHashes(get<CacheFactory>().create("file-sha1", String.serializer(), CacheConfig(ttlMs = 365 * 24 * 60 * 60_000L, maxEntries = 4096))) }
+    // What an instance holds by project of a source, so a folder that has not changed is not hashed again.
+    single { InstalledIndex(scanner = get(), hashOf = get<FileHashes>()::sha1) }
     // Installing a mod means installing what it cannot run without: the browser
     // used to fetch the one jar that was clicked and leave the player to meet the
     // missing dependency on the loading screen.
-    single { ContentInstaller(modrinth = get(), index = get(), manager = InstanceContentManager(), work = get(), running = get()) }
-    single { ModInstaller(core = get(), index = get(), repository = get(), dataDir = get()) }
+    single { ContentInstaller(transfers = get(), index = get(), manager = InstanceContentManager(), work = get(), running = get()) }
+    single { ModInstaller(core = get(), index = get(), repository = get(), dataDir = get(), buildsFor = get<LoaderRegistry>()::buildsFor) }
     // Which packs a project found outside any pack could go into, for the install that asks.
-    single { InstallTargets(modrinth = get(), index = get(), repository = get(), dataDir = get()) }
-    single { SmrtSyncService(get(), get()) }
+    single { InstallTargets(index = get(), repository = get(), dataDir = get(), buildsFor = get<LoaderRegistry>()::buildsFor) }
+    single { SmrtSyncService(get(), get(), get<LoaderRegistry>()::carriedBy, get()) }
 
     // What a source lists, a pack's page and its builds are the source modules' own,
     // which the catalogue module takes as contributions. Nothing here lists them.
 
-    // What each source does to the packs it installs, by the id the records carry: the
-    // source modules bring it, and the host hands it in once they are taken. Until then
-    // every source is missing.
-    single { SourceWorks() }
-
-    // Resolves an installed instance's native cover from its source when the
-    // install didn't capture one (pre-field instances), so Library cards and the
-    // PackDetail hero show real art instead of the pixel placeholder.
-    single {
-        PackArtResolver(
-            sources = get(),
-            memory  = FilePackArtMemory(get<Path>().resolve("cache").resolve("pack-art.json"), get()),
-        )
-    }
-
-    // Install write side: hands a (pack, version) to the installer of the source it
-    // came from.
-    single { PackInstallCoordinator(sources = get()) }
-    // App-scoped owner of catalogue installs: runs the install on the shared
-    // process scope (get<CoroutineScope>()) so navigating away from Browse does
-    // not cancel a download mid-flight.
-    single { PackInstallService(runInstall = get<PackInstallCoordinator>()::install, scope = get(), kept = get()) }
     single {
         CurseForgeZipInstaller(
             json = get(),
@@ -535,36 +240,7 @@ fun Declarations.mirror() {
     // tab's Modrinth browser + local-jar add fill it in.
     single { LocalPackCreator(runtimeProvisioner = get(), javaManager = get(), repository = get(), dataDir = get()) }
 
-    single<IPackSyncService> { get<SmrtSyncService>() }
-
-    // SC-bound pack authlib swap. Default (smartycraft) channel: the patched jar
-    // is pulled from the SC client distribution, the same source the pack's own
-    // sync reads.
     single { PackInstaller(syncService = get(), runtimeProvisioner = get(), repository = get(), dataDir = get()) }
-    // Instance-level mutations that reach past the registry (full delete, detach,
-    // reattach). A detach keeps the cover the resolver already knows, and a reattach
-    // goes back through the updater of the source the pack was detached from.
-    single {
-        val art: PackArtResolver = get()
-        PackInstanceService(
-            repository = get(),
-            dataDir = get(),
-            running = get(),
-            work = get(),
-            snapshots = get(),
-            journal = get(),
-            sizes = get(),
-            knownArt = art::cached,
-            sources = get(),
-        )
-    }
-    // On-disk size of an instance, measured on the app scope and shared, so a
-    // surface that asks again does not re-walk a tree the size of a world save.
-    single { InstanceSizeService(dataDir = get(), scope = get(), clock = get()) }
-    // App-scoped owner of the operations that rewrite an installed instance
-    // (an update apply, a repair): one per instance, outliving the surface that
-    // started it -- see PackOperationService.
-    single { PackOperationService(scope = get(), sizes = get(), work = get()) }
     // Update write side: moves an installed mirror instance to another build
     // (forward update or version switch) via the reconcile engine. Concrete
     // SmrtPackClient for the summary/version-list poll the interface slice lacks.
@@ -573,8 +249,6 @@ fun Declarations.mirror() {
     // that must not start a game over files being rewritten.
     single { InstanceWorkRegistry() }
     single { ApplyJournal(dataDir = get(), json = get()) }
-    // Startup rollback for updates a hard crash interrupted (journal + snapshot).
-    single { ApplyRecovery(snapshotService = get(), repository = get(), journal = get(), dataDir = get(), work = get()) }
     single {
         val settings = get<ISettingsService>()
         val reading = find<ReadingLanguage>()
@@ -585,31 +259,12 @@ fun Declarations.mirror() {
             snapshotService = get(),
             journal = get(),
             dataDir = get(),
+            roster = get(),
             languages = { reading?.tags() ?: listOf(settings.getSettings().locale) },
         )
     }
-    // One PackUpdater above, routing to the updater of the source each instance came
-    // from. The UI injects the interface and knows nothing of the split, which is the
-    // point, since the alternative was every caller testing the origin itself. A pack
-    // whose source cannot be asked keeps its snapshots, rolled back with nothing from it.
-    single<PackUpdater> { RoutingPackUpdater(sources = get(), snapshots = SnapshotRollback(get(), get(), get())) }
-    // The strict `mods/` sweep a reattach holds a pack to, the same for every source.
-    single<ModStraySweep> { SyncStraySweep(get()) }
-    // Background auto-updater over installed mirror instances. Reads the current
-    // auto-update policy each pass via the settings service. Also bound as the
-    // status hub so UI badges and manual flows share one state.
-    single {
-        val settings = get<ISettingsService>()
-        val running = get<RunningPackSource>()
-        PackAutoUpdateService(
-            repository = get(),
-            updater = get<PackUpdater>(),
-            settingsProvider = { settings.getSettings() },
-            work = get(),
-            runningPackId = { running.runningPackInstanceId.value },
-        )
-    }
-    single<PackUpdateStatusHub> { get<PackAutoUpdateService>() }
+    // What a pack may have in `mods/`: one rule for the sync, the launch and a reattach, whatever the source.
+    single { ModRoster() }
     single {
         MrpackInstaller(
             transfers = get(),
@@ -620,27 +275,6 @@ fun Declarations.mirror() {
             dataDir = get(),
         )
     }
-
-    // Per-mod icon URL resolver for the Library PackDetail Content tab.
-    // Direct iconUrl wins; otherwise resolves a Modrinth project's icon
-    // via ModrinthClient. Results cached per project_id inside the
-    // resolver instance.
-    single {
-        val client: ModrinthClient = get()
-        ModIconLookups(
-            caches        = modIconCaches(),
-            versionByHash = { sha1 -> client.versionByHash(sha1) },
-            projectIcon   = { projectId -> client.resolveProject(projectId).iconUrl },
-        )
-    }
-    single {
-        val lookups: ModIconLookups = get()
-        ModIconResolver(
-            resolveProjectIcon = lookups::iconForProject,
-            resolveIconByHash  = lookups::iconForHash,
-            hashFile           = lookups::sha1,
-        )
-    }
 }
 
 /**
@@ -649,29 +283,21 @@ fun Declarations.mirror() {
  * loader library provisioning, and the adaptive-heap profiler.
  */
 fun Declarations.runtime() {
-    // Direct channel -- Maven Central LWJGL/JInput natives keep strict TLS.
     single { EnvironmentPreparer() }
-    single {
-        // Where the game sends what it asks at every join. The bridge carries those three pages, which
-        // is what makes joining work for somebody whose provider does not route to the server at all.
-        val bridge = get<BridgeConfig>()
-        GameCommandBuilder(AuthlibRedirect(launcherUrl = "${bridge.baseUrl}/launcher/", sessionHost = bridge.sslBypassHost))
-    }
+    single { GameCommandBuilder() }
 
     // Canonical runtime provisioner -- vanilla + loader libraries from the
-    // official Mojang/Forge CDNs into the shared roots. Direct channel: these
-    // CDNs keep strict TLS (same rationale as JavaManagerService).
+    // official Mojang/Forge CDNs into the shared roots.
     //
     // Which loader installs a pack's runtime is answered by the modules: the launch takes every loader they
     // bring and the host attaches the shelf of them here once they are up. The registry starts empty, so a
     // launcher assembled without the launch says plainly that it cannot install a loader.
     single { LoaderRegistry() }
-    // What each loader is opened with. The direct channel, since a loader reads its own upstream and not the
-    // server the launcher signs in to, and a runner only where this host can start a process: without one,
+    // What each loader is opened with, a runner only where this host can start a process: without one,
     // Forge from 1.13 and NeoForge say so instead of installing.
     single<LoaderSetups> {
         LauncherLoaderSetups(
-            clientProvider = get<DirectChannel>().provider,
+            clientProvider = get(),
             transfers = get(),
             json = get(),
             root = get<Path>().resolve("loader-cache"),
@@ -682,7 +308,7 @@ fun Declarations.runtime() {
         RuntimeProvisioner(
             librariesDir = get<PlatformPaths>().librariesDir,
             assetsDir = get<PlatformPaths>().assetsDir,
-            clientProvider = get<DirectChannel>().provider,
+            clientProvider = get(),
             transfers = get(),
             json = get(),
             loaderRegistry = get(),
@@ -695,6 +321,7 @@ fun Declarations.runtime() {
     // the per-instance derived-heap profile; extracts the agent jar to the data dir.
     single { ProfilerProfileStore(get()) }
     single { AgentExtractor(get<Path>()) }
+    single { GameLogConfig(get<Path>()) }
 }
 
 /**
@@ -708,19 +335,21 @@ fun Declarations.launchPipeline() {
      */
     single {
         LauncherController(
-            authService          = get(),
-            authProviderRegistry = get(),
-            credentialsManager   = get(),
+            // The accounts module's, found where one is brought in and at every launch, since it can be loaded again.
+            sessions             = { find<GameSessions>() },
             settingsService      = get(),
             launcherService      = get(),
             packRepository       = get(),
-            smrtPackClient       = get(),
-            smrtSyncService      = get(),
+            // The packs module's, found where one is brought in and at every question, since it can be loaded again.
+            works                = { origin -> find<PackWorks>()?.work(origin) },
+            roster               = get(),
+            carriedBy            = get<LoaderRegistry>()::carriedBy,
             dataDirectory        = get(),
             appScope             = get(),
             work                 = get(),
             // The launch module's own, found where one is brought in and at every launch, since it can be loaded again.
             launchDefaults       = { find<LaunchDefaultsNow>()?.invoke() ?: LaunchDefaults() },
+            findGame             = { process -> get<GameHost>().find(process) },
         )
     }
 
@@ -748,10 +377,11 @@ fun Declarations.launchPipeline() {
             runtimeProvisioner = get(),
             profilerStore      = get(),
             agentExtractor     = get(),
+            gameLogs           = get(),
             // Whoever reads the mods writes the line about what they are missing. The launch does not.
             sharedAssetsDir    = get<PlatformPaths>().assetsDir,
             sharedLibrariesDir = get<PlatformPaths>().librariesDir,
-            advisory           = ModAdvisory(get()),
+            advisory           = ModAdvisory(get<LoaderRegistry>()::modsFor, get()),
         )
     }
 }
@@ -762,15 +392,6 @@ fun Declarations.launchPipeline() {
  * layout-graph repositories -- the pieces every other module sits on.
  */
 fun Declarations.app(scope: CoroutineScope) {
-    /**
-     * Crash report generator + dialog presenter. Main.kt constructs its
-     * own instance before the services for the uncaught-exception handler; this
-     * declaration covers what comes after them (none today, but the
-     * dependency contract makes it injectable for future Composables
-     * that want to trigger a manual report).
-     */
-    single { CrashReporter(get()) }
-
     single<ISettingsService> {
         val dataDir: Path = get()
         SettingsService(get(), dataDir.resolve(SettingsService.FILE))
@@ -795,61 +416,21 @@ fun Declarations.app(scope: CoroutineScope) {
      */
     single<CoroutineScope> { scope }
 
-    // Puts back any fml.toml a session left changed because the launcher closed
+    // Puts back any loading screen config a session left changed because the launcher closed
     // before its game did. Once per start, off the boot path.
     single(eager = true) {
-        val instances = get<Path>().resolve("instances")
+        val instances = InstanceFolders.under(get<Path>())
         EarlyScreenRestore(
             get<CoroutineScope>().launch {
                 val n = EarlyLoadingScreen.restoreAll(instances)
-                if (n > 0) LoggerFactory.getLogger("EarlyLoadingScreen").info("Put back fml.toml in {} instance(s)", n)
+                if (n > 0) LoggerFactory.getLogger("EarlyLoadingScreen").info("Put back the loading screen config in {} instance(s)", n)
             },
         )
     }
 
-    // The news archive, read from the site's paginated index rather than from the
-    // dashboard payload -- which carries three entries and is why a widget asked
-    // for twenty showed three. Same channel as the rest of the smartycraft
-    // traffic; the dashboard stays the floor when the site cannot be read.
-    // The news, a page at a time, read by the bridge off whichever of their two sources answers.
-    // The launcher used to fetch a page of their site and scan its markup for this, which a player
-    // whose provider does not route to them could never do at all.
-    // Declared here rather than beside the channels, because a page is kept between reads and the
-    // cache factory lives at this level: the channel graph on its own has none, and the test that
-    // resolves every binding in it is what said so.
-    single { SmartyCraftNews(get<HttpClientProvider>(), get<BridgeConfig>(), newsCache()) }
-    single<INewsFeed> { get<SmartyCraftNews>() }
 
-    // The second channel: any RSS or Atom address the user names, or nothing at
-    // all while the field is empty -- no default feed ships and no request is made
-    // for this until one is set. Registered under its own concrete type rather
-    // than as a second INewsFeed so nothing resolves it by accident: a surface
-    // asking for "the news feed" still gets the launcher's own.
-    // The channel that needs nothing configured: a pool of lines bundled with the
-    // launcher, overridable at <dataDir>/news-curated.txt so it can grow without a
-    // rebuild. No request, ever.
-    single { CuratedNewsFeed(dataDir = get()) }
-
-    single {
-        val settings: ISettingsService = get()
-        SyndicationNewsFeed(
-            clientProvider = get<HttpClientProvider>(),
-            url = { settings.getSettings().altNewsFeedUrl },
-            cache = altNewsCache(),
-        )
-    }
-
-    // Pack registry on Xodus (<dataDir>/db): installed PackInstances persisted one
-    // entry per id so a mutation is an O(1) put, not a full-file rewrite. Migrates a
-    // legacy packs.json on first open (renamed to *.migrated). Empty -> empty list.
-    single<IPackRepository> {
-        val dataDir: Path = get()
-        XodusPackRepository(
-            dbDir = dataDir.resolve("db"),
-            legacyPacksFile = dataDir.resolve(XodusPackRepository.LEGACY_FILE),
-            json = get(),
-        )
-    }
+    // The records of installed packs, kept by whichever store the assembly brings.
+    single<PackRepository> { PackRepository.found }
 
 }
 
@@ -870,18 +451,6 @@ fun appScope(): CoroutineScope {
             },
     )
 }
-
-/** The direct channel's OkHttp client: strict TLS, no per-host exception. */
-class DirectHttp(val client: OkHttpClient)
-
-/** The bypass channel's OkHttp client, which skips verification only for a host the person granted a bypass. */
-class BypassHttp(val client: OkHttpClient)
-
-/** The direct channel as a [HttpClientProvider], for a call that must never inherit a bypass granted for the SmartyCraft host. */
-class DirectChannel(val provider: HttpClientProvider)
-
-/** The downloader on the SmartyCraft channel, which follows a bypass the person granted for that host. */
-class SmartyCraftTransfers(val engine: TransferEngine)
 
 /** The restore of the loading screens a session left changed, started once a run. */
 class EarlyScreenRestore(val job: Job)
@@ -935,59 +504,8 @@ private fun Maker.modrinthCaches(): ModrinthCaches {
     )
 }
 
-/**
- * Mod icon namespaces, kept on disk so a launch asks the network only about what
- * is new. A hash names one published file forever and a file is itself for as long
- * as its path, size and time are, so both are kept for a year. A project's icon can
- * change, so it is kept for a week and the old one is shown while it is asked again.
- */
-private fun Maker.modIconCaches(): ModIconCaches {
-    val f: CacheFactory = get()
-    val day = 24 * 60 * 60_000L
-    return ModIconCaches(
-        byHash = f.create("mod-icon-by-hash", String.serializer(), CacheConfig(ttlMs = 7 * day, maxEntries = 2048)),
-        byProject = f.create("mod-icon-by-project", String.serializer(), CacheConfig(ttlMs = 7 * day, maxEntries = 2048)),
-        fileHash = f.create("file-sha1", String.serializer(), CacheConfig(ttlMs = 365 * day, maxEntries = 4096)),
-    )
-}
-
-/**
- * In-memory news-page cache (single-flight + 10-min SWR), keyed by page number.
- * Scrolling back up a rail, or reopening it, reads what was already fetched
- * instead of asking upstream for a page it just had; a page that came back empty
- * is not stored, so a failed read retries rather than sticking.
- */
-private fun Maker.newsCache() =
-    get<CacheFactory>().createInMemory<NewsPage>(
-        "news",
-        CacheConfig(
-            ttlMs = 10 * 60_000L,
-            staleTtlMs = Long.MAX_VALUE,
-            maxEntries = 64,
-            shouldStore = { it.items.isNotEmpty() },
-        ),
-    )
-
-/**
- * The alternate channel's own cache, under its own name: the key inside is the
- * feed address, and two channels sharing one namespace would be one channel
- * answering for the other. Fewer entries because there is one document per
- * address rather than a page per scroll.
- */
-private fun Maker.altNewsCache() =
-    get<CacheFactory>().createInMemory<NewsPage>(
-        "news-alt",
-        CacheConfig(
-            ttlMs = 10 * 60_000L,
-            staleTtlMs = Long.MAX_VALUE,
-            maxEntries = 8,
-            shouldStore = { it.items.isNotEmpty() },
-        ),
-    )
-
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-/** Wraps the given [OkHttpClient] in a Ktor [HttpClient] with our shared timeouts, headers, and JSON content-negotiation. */
 /**
  * [client] with OkHttp's own redirect following off, so the Ktor client built on
  * it handles redirects itself. Shares [client]'s pool and dispatcher.
@@ -995,6 +513,7 @@ private fun Maker.altNewsCache() =
 internal fun withoutOwnRedirects(client: OkHttpClient): OkHttpClient =
     client.newBuilder().followRedirects(false).followSslRedirects(false).build()
 
+/** Wraps the given [OkHttpClient] in a Ktor [HttpClient] with our shared timeouts, headers, and JSON content-negotiation. */
 private fun buildHttpClient(okHttpInstance: OkHttpClient, json: Json): HttpClient =
     HttpClient(OkHttp) {
         engine { preconfigured = okHttpInstance }
@@ -1014,87 +533,3 @@ private fun buildHttpClient(okHttpInstance: OkHttpClient, json: Json): HttpClien
             contentType(ContentType.Application.Json)
         }
     }
-
-/**
- * TLS for the bypass channel, scoped to the host the connection is actually
- * being made to.
- *
- * A bypass is a grant for one host. Building a client that trusts everything
- * and then choosing that client by a rule elsewhere makes the choosing rule
- * the security boundary, and a rule in a DI lambda is a poor place for one:
- * the process-wide Coil loader shares this client, so a grant for the
- * SmartyCraft host used to turn certificate checking off for pack art from
- * the mirror and from Modrinth too.
- *
- * Here the peer's own name decides. Verification is skipped only while
- * [bypasses] holds a live grant for that exact host; every other host on
- * the same client gets full platform validation. Which client a call site
- * picks is then a routing detail, not a security decision.
- */
-private fun buildBypassScopedSsl(bypasses: SslBypassStore): Pair<SSLSocketFactory, X509TrustManager> {
-    val platform = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
-        .apply { init(null as KeyStore?) }
-        .trustManagers
-        .filterIsInstance<X509ExtendedTrustManager>()
-        .first()
-
-    // Custom on purpose: it hands every check to the platform's manager except for a
-    // host the person granted a bypass, matched by the peer's name, see above.
-    @Suppress("CustomX509TrustManager")
-    val trustManager = object : X509ExtendedTrustManager() {
-        override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String, socket: Socket?) {
-            if (granted(bypasses, peerHostOf(socket))) return
-            platform.checkServerTrusted(chain, authType, socket)
-        }
-
-        override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String, engine: SSLEngine?) {
-            if (granted(bypasses, engine?.peerHost)) return
-            platform.checkServerTrusted(chain, authType, engine)
-        }
-
-        /**
-         * The socket-less overload carries no peer identity, so there is no
-         * host to match a grant against. Validate for real rather than guess.
-         * OkHttp always takes one of the overloads above.
-         */
-        override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) =
-            platform.checkServerTrusted(chain, authType)
-
-        override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String, socket: Socket?) =
-            platform.checkClientTrusted(chain, authType, socket)
-
-        override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String, engine: SSLEngine?) =
-            platform.checkClientTrusted(chain, authType, engine)
-
-        override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) =
-            platform.checkClientTrusted(chain, authType)
-
-        override fun getAcceptedIssuers(): Array<X509Certificate> = platform.acceptedIssuers
-    }
-
-    val ctx = SSLContext.getInstance("TLS")
-    ctx.init(null, arrayOf<TrustManager>(trustManager), SecureRandom())
-    return ctx.socketFactory to trustManager
-}
-
-/** True when the user currently holds a bypass for [host]. Null host never matches. */
-private fun granted(bypasses: SslBypassStore, host: String?): Boolean =
-    host != null && bypasses.isBypassed(host)
-
-/**
- * Peer name for an in-progress handshake. `handshakeSession` is the JSSE hook
- * meant for exactly this window; `socket.inetAddress` is deliberately not used,
- * since it would resolve a name by reverse DNS and match a grant against
- * something the user never agreed to.
- */
-private fun peerHostOf(socket: Socket?): String? =
-    (socket as? SSLSocket)?.handshakeSession?.peerHost
-
-/**
- * Hostname verification for the bypass channel: skipped for a host under a
- * live grant, the platform check for everything else.
- */
-private fun bypassScopedHostnameVerifier(bypasses: SslBypassStore): HostnameVerifier {
-    val platform = HttpsURLConnection.getDefaultHostnameVerifier()
-    return HostnameVerifier { host, session -> granted(bypasses, host) || platform.verify(host, session) }
-}

@@ -33,6 +33,7 @@ import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_RESIZABLE
 import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_TRANSPARENT
 import org.lwjgl.sdl.SDLVideo.SDL_WINDOWPOS_UNDEFINED
 import org.lwjgl.sdl.SDLVideo.SDL_SetWindowPosition
+import org.lwjgl.sdl.SDLVideo.SDL_ShowWindow
 import org.lwjgl.sdl.SDLVideo.SDL_GL_SetAttribute
 import org.lwjgl.sdl.SDLVideo.SDL_GL_ALPHA_SIZE
 import org.lwjgl.sdl.SDLVideo.SDL_GL_STENCIL_SIZE
@@ -89,11 +90,15 @@ class SdlWindows @JvmOverloads constructor(
         check(platform.onMain()) { "a window is opened on the platform's thread, see Platform.main" }
         var flags = SDL_WINDOW_HIGH_PIXEL_DENSITY
         if (spec.allows.resizable) flags = flags or SDL_WINDOW_RESIZABLE
-        if (spec.chrome == WindowChrome.None) flags = flags or SDL_WINDOW_BORDERLESS
+        if (spec.chrome != WindowChrome.System) flags = flags or SDL_WINDOW_BORDERLESS
         if (spec.visibility == WindowVisibility.Maximized) flags = flags or SDL_WINDOW_MAXIMIZED
         // Opened already put away, rather than shown and hidden a moment later, which would flash. SDL draws a
         // window as soon as it is made unless it is told this at creation.
-        if (!spec.visible) flags = flags or SDL_WINDOW_HIDDEN
+        //
+        // On Windows a window with an icon is shown once it has it. The task bar takes the picture as the window
+        // appears and keeps it, so one given a moment later left the bar with the picture of `java.exe`.
+        val shownWithIcon = spec.visible && spec.icon != null && SDL_GetCurrentVideoDriver() == "windows"
+        if (!spec.visible || shownWithIcon) flags = flags or SDL_WINDOW_HIDDEN
         // Asked at creation, like the surface, because no windowing system adds it afterwards.
         if (spec.transparent) flags = flags or SDL_WINDOW_TRANSPARENT
         // The GL surface's own attributes belong here and not with whatever draws through it, however odd that
@@ -125,11 +130,12 @@ class SdlWindows @JvmOverloads constructor(
         if (spec.minWidth > 0 || spec.minHeight > 0) {
             SDL_SetWindowMinimumSize(pointer, spec.minWidth, spec.minHeight)
         }
-        val window = SdlWindow(platform, pointer, WindowHandle(SDL_GetWindowID(pointer).toLong()), spec.allows, declared) { closing ->
+        val window = SdlWindow(platform, pointer, WindowHandle(SDL_GetWindowID(pointer).toLong()), spec.allows, spec.chrome, declared) { closing ->
             byHandle.remove(closing.handle)
             _all.update { open -> open.filterNot { it === closing } }
         }
         spec.icon?.let(window::icon)
+        if (shownWithIcon) SDL_ShowWindow(pointer)
         byHandle[window.handle] = window
         _all.update { it + window }
         log.info("window {} opened, {}x{}, chrome {}", window.handle.id, spec.width, spec.height, spec.chrome)
@@ -140,11 +146,14 @@ class SdlWindows @JvmOverloads constructor(
     }
 }
 
-/** What the platform said about this window, folded into the state its holder watches. */
-internal fun MutableStateFlow<WindowState>.took(event: PlatformEvent) {
+/**
+ * What the platform said about this window, folded into the state its holder watches. No event carries the [density], so
+ * it is asked again with the two that can change it.
+ */
+internal fun MutableStateFlow<WindowState>.took(event: PlatformEvent, density: () -> Float) {
     update { state ->
         when (event) {
-            is PlatformEvent.Resized -> state.copy(width = event.width, height = event.height)
+            is PlatformEvent.Resized -> state.copy(width = event.width, height = event.height, density = density())
             is PlatformEvent.Moved -> state.copy(x = event.x, y = event.y)
             is PlatformEvent.FocusChanged -> state.copy(focused = event.focused)
             is PlatformEvent.StateChanged -> state.copy(visibility = event.state)
@@ -153,7 +162,7 @@ internal fun MutableStateFlow<WindowState>.took(event: PlatformEvent) {
             // Zero or less is the system not having said, never an answer, so what was known is kept. Written in as
             // it came, one such report left the state saying the window drew no pixels per logical unit, and
             // everything that divides by it then divides by zero.
-            is PlatformEvent.ScaleChanged -> if (event.scale > 0f) state.copy(scale = event.scale) else state
+            is PlatformEvent.ScaleChanged -> if (event.scale > 0f) state.copy(scale = event.scale, density = density()) else state
             else -> state
         }
     }

@@ -105,6 +105,12 @@ data class BrowseTarget(
 }
 
 /**
+ * A browse to open into the pack [packId], on [kind] where the pack takes it. Without one the search stays on the kind it
+ * is on where the pack takes that, and goes to the first the pack takes otherwise.
+ */
+data class BrowseAim(val packId: String, val kind: ProjectKind? = null)
+
+/**
  * What Browse is searching in one window, in what order, and where an install from it
  * goes. The search box, the results, the filter rail and the pack header all read this
  * and change it through the browse commands, so none of them needs another.
@@ -259,7 +265,7 @@ sealed interface SearchStatus {
     /** No module brought in brings a source that lists what is searched, so nobody was asked. */
     data object NoSource : SearchStatus
 
-    /** The search could not be run. [message] is the source's own words, null where there were none. */
+    /** The search could not be run. [message] is the machine's own words, for a log and not for a screen, null where there were none. */
     data class Failed(val message: String? = null) : SearchStatus
 }
 

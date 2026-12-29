@@ -1,15 +1,9 @@
 package dev.hivens.pack.ui.kit
 
+import dev.hivens.i18n.I18nEngine
 import dev.hivens.i18n.api.Strings
-import java.text.MessageFormat
-import java.util.Locale
+import dev.hivens.i18n.take
 
-/** The kit's own words in [language], read off its table as the language module would serve them. */
-internal fun kitStrings(language: String): Strings = object : Strings {
-    private val table = PackUiKitModule.strings.tables.getValue(language)
-    override val namespace = PackUiKitModule.ID
-    override val language = language
-    override val locale: Locale = Locale.forLanguageTag(language)
-    override fun text(key: String, vararg args: Any?): String = table[key]?.let { MessageFormat(it, locale).format(args) } ?: key
-    override fun has(key: String): Boolean = key in table
-}
+/** The kit's localized strings in [language], as the localization module serves them. */
+internal fun kitStrings(language: String): Strings =
+    I18nEngine(null, language).apply { take(PackUiKitModule.ID, PackUiKitModule.strings) }.current.value.strings(PackUiKitModule.ID)

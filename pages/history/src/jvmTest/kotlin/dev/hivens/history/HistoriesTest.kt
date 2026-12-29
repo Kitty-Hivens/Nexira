@@ -1,7 +1,7 @@
 package dev.hivens.history
 
 import dev.hivens.pages.api.Show
-import dev.hivens.widget.api.InterfaceRestarts
+import dev.hivens.recovery.api.InterfaceRestarts
 import dev.hivens.widget.model.CompositionName
 import dev.hivens.pages.api.ScreenId
 import kotlin.test.Test

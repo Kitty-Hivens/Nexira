@@ -2,15 +2,7 @@ package dev.hivens.http
 
 import io.ktor.client.HttpClient
 
-/**
- * Delegates to the appropriate [HttpClient] on every request. [selector]
- * returns a fresh client per access so the SSL-bypass toggle takes effect
- * on the next request without rebuilding the singleton.
- *
- * Two providers registered in `client-launcher/.../di/Modules.kt`:
- *   - default          -- Smartycraft channel, SSL-bypass-aware
- *   - named("direct")  -- everything else (GitHub, BellSoft, Maven Central, the mirror; strict TLS)
- */
+/** The [HttpClient] a request goes out on, asked for on every call. The launcher has one, a test hands its own. */
 class HttpClientProvider(private val selector: () -> HttpClient) {
     val current: HttpClient get() = selector()
 }

@@ -36,12 +36,16 @@ fun sourceName(origin: PackOrigin): String {
     // Absent without the catalogue module, and then no source is loaded.
     val declared = rememberScopedSource(CatalogueKeys.Sources).valueOrNull()?.firstOrNull { it.id == origin.id }
     return when {
-        origin == PackOrigin.Local -> "Local"
+        origin == PackOrigin.Local -> s.text("packSourceLocal")
         origin == PackOrigin.Smartycraft -> "SmartyCraft"
         declared == null -> s.text("packSourceMissing", origin.id)
         else -> strings(declared.module).text(declared.label)
     }
 }
+
+/** What a source is called by its id, the way the packs and catalogue APIs carry it. */
+@Composable
+fun sourceName(origin: String): String = sourceName(PackOrigin(origin))
 
 @Composable
 fun SourceBadge(source: SmrtSource, modifier: Modifier = Modifier) {

@@ -11,7 +11,7 @@ import dev.hivens.module.ApiVersion
  * does not serve that one (see [ApiVersion.serves]).
  */
 object AccountsApi {
-    /** What a manifest names this API by, and what a document names the module by to bring it in. */
+    /** What a manifest names this API by, and what a requirement names the module by. */
     const val ID: String = "nexira.accounts"
 
     /**
@@ -41,6 +41,16 @@ object AccountsApi {
      *
      * 5.0: [AccountView] has no balance and no clan. They are SmartyCraft's alone and have an API of their own,
      * `nexira.smartycraft`.
+     *
+     * 5.1: [AccountKeys.ShowAccounts].
+     *
+     * 6.0: [SecondFactorQuestion.error] is a [SignInError] rather than the provider's sentence, and a refused sign-in
+     * has a code for each reason a person can act on, [SignInError.WRONG_PASSWORD] among them. No provider is named: a
+     * sign-in is a command per kind, [AccountKeys.SignInPassword] and [AccountKeys.SignInDeviceCode], with the provider's
+     * key in its value. [AccountAppearances] is how an account looks, asked of its service.
+     * [AccountKeys.KeptInFile]. [AccountKeys.ShowSignIn] shows the sign-in with one provider, and [ProviderView.licensed]
+     * with [toPlayWith] says which one a game needs. Which provider fronts the launcher is no choice of its own any more, and its two keys are
+     * gone: [AccountKeys.PlayAs] says who plays.
      */
-    val VERSION: ApiVersion = ApiVersion(5, 0)
+    val VERSION: ApiVersion = ApiVersion(6, 0)
 }

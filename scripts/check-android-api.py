@@ -28,8 +28,14 @@ ROOT = Path(__file__).resolve().parent.parent
 # The minSdk of the modules.
 MINIMUM = 31
 
-# Source sets whose code runs on Android.
+# Source sets whose code runs on Android. A plain JVM module has "main", which runs there where the phone carries it.
 SHARED = ("commonMain", "jvmSharedMain", "androidMain")
+
+# The application the phone runs, from which what it carries is followed.
+PHONE = "apps/android-app"
+
+# Blocks of a multiplatform build file whose dependencies stay on the desktop or in tests.
+ELSEWHERE = re.compile(r'getByName\("(?:jvmMain|jvmTest|desktopMain|desktopTest|androidHostTest|commonTest)"\)\s*\{')
 
 # Owners Android is asked about. Anything else is a library and not the platform.
 PLATFORM = ("java/", "javax/", "sun/", "jdk/", "com/sun/", "android/")
@@ -43,6 +49,14 @@ GUARDED: dict[str, str] = {
         "figureProgram answers null before Android 13, and the figure is rasterized there",
     "engine/client-render3d/src/androidMain/kotlin/dev/hivens/ui/skin3d/FigureProgram.android.kt: android.graphics.BitmapShader.setFilterMode":
         "only the program above calls it",
+    "artifacts/server-address/src/main/kotlin/dev/hivens/server/address/ServerRecord.kt: javax.naming.NamingException":
+        "ServerRecord catches the LinkageError, and a server is asked at its address as it was typed",
+    "artifacts/server-address/src/main/kotlin/dev/hivens/server/address/ServerRecord.kt: javax.naming.directory.Attribute":
+        "ServerRecord catches the LinkageError, and a server is asked at its address as it was typed",
+    "artifacts/server-address/src/main/kotlin/dev/hivens/server/address/ServerRecord.kt: javax.naming.directory.Attributes":
+        "ServerRecord catches the LinkageError, and a server is asked at its address as it was typed",
+    "artifacts/server-address/src/main/kotlin/dev/hivens/server/address/ServerRecord.kt: javax.naming.directory.InitialDirContext":
+        "ServerRecord catches the LinkageError, and a server is asked at its address as it was typed",
 }
 
 
@@ -196,11 +210,37 @@ def faults(data: bytes, levels: Levels) -> list[str]:
     return sorted(found)
 
 
+def carried(root: Path) -> set[Path]:
+    """The modules the phone's application depends on, by the build files, tests and the desktop's own left out."""
+    seen: set[Path] = set()
+    left = [root / PHONE]
+    while left:
+        module = left.pop()
+        build = module / "build.gradle.kts"
+        if module in seen or not build.is_file():
+            continue
+        seen.add(module)
+        text = build.read_text(encoding="utf-8")
+        while m := ELSEWHERE.search(text):
+            depth, at = 1, m.end()
+            while depth and at < len(text):
+                depth += {"{": 1, "}": -1}.get(text[at], 0)
+                at += 1
+            text = text[:m.start()] + text[at:]
+        for line in text.splitlines():
+            if not re.match(r"\s*(?:implementation|api|runtimeOnly)\(", line):
+                continue
+            left += [root / path.strip(":").replace(":", "/") for path in re.findall(r'project\("(:[^"]+)"\)', line)]
+    return seen
+
+
 def classes_of(module: Path) -> dict[str, Path]:
     """The newest class file of each name the module's JVM and Android compilations left."""
     newest: dict[str, Path] = {}
-    for target in ("android", "jvm", "desktop"):
-        base = module / "build/classes/kotlin" / target / "main"
+    # A library for the phone alone is compiled by the Android plugin, which keeps its classes among its own files.
+    bases = [module / "build/classes/kotlin" / target for target in ("android/main", "jvm/main", "desktop/main", "main")]
+    bases += sorted((module / "build/intermediates/built_in_kotlinc").glob("*/compile*Kotlin/classes"))
+    for base in bases:
         for path in base.rglob("*.class") if base.is_dir() else ():
             rel = path.relative_to(base).as_posix()
             if rel not in newest or path.stat().st_mtime > newest[rel].stat().st_mtime:
@@ -220,9 +260,11 @@ def main() -> int:
     levels = Levels(table.read_text(encoding="utf-8"))
 
     read, found, stale = 0, set(), set()
+    phone = carried(ROOT)
     for module in source_dirs(ROOT):
+        sets = SHARED + (("main",) if module in phone and module != ROOT / PHONE else ())
         sources = {p.relative_to(module / "src" / s / "kotlin").as_posix(): p
-                   for s in SHARED for p in (module / "src" / s / "kotlin").rglob("*.kt")}
+                   for s in sets for p in (module / "src" / s / "kotlin").rglob("*.kt")}
         if not sources:
             continue
         looked: set[str] = set()

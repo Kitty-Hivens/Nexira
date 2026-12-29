@@ -75,6 +75,27 @@ kotlin {
     }
 }
 
+// A tweaker that runs in the game, which is Java 8 there, so it is compiled apart from the module and carried as a jar.
+// The declarations of launchwrapper it is compiled against stay out: the game has the real ones.
+val compileTweaker = tasks.register<JavaCompile>("compileTweaker") {
+    source("src/tweaker/java")
+    classpath = files()
+    destinationDirectory.set(layout.buildDirectory.dir("tweaker/classes"))
+    options.release.set(8)
+}
+val tweakerJar = tasks.register<Jar>("tweakerJar") {
+    from(compileTweaker) { include("dev/**") }
+    archiveFileName.set("forge-tweaker.jar")
+    destinationDirectory.set(layout.buildDirectory.dir("tweaker/jar"))
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
+}
+val bundleTweaker = tasks.register<Sync>("bundleTweaker") {
+    from(tweakerJar) { into("dev/hivens/loader/forge") }
+    into(layout.buildDirectory.dir("tweaker/resources"))
+}
+kotlin.sourceSets.named("jvmSharedMain") { resources.srcDir(bundleTweaker) }
+
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
 }

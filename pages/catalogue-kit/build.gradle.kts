@@ -55,8 +55,9 @@ kotlin {
                 implementation(project(":pages:catalogue-pack-page-api"))
                 implementation(project(":pages:project-page-api"))
                 implementation(project(":modules:i18n-api"))
-                // A version's channel, and the source a catalogue link is read as.
-                implementation(project(":engine:client-core"))
+                implementation(project(":modules:system-api"))
+                // The source a catalogue link is read as.
+                implementation(project(":engine:launch-api"))
                 implementation(project(":engine:client-launcher"))
                 implementation(project(":ui:nx-ui"))
                 implementation(project(":ui:ui-layers"))
@@ -74,7 +75,11 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.test)
                 // The window's browse a tag's search is asked of, and the library a search leaves behind.
                 implementation(project(":modules:catalogue"))
-                implementation(project(":pages:library-page-api"))
+                // The kit's parts drawn off screen, in one theme and the kit's own words.
+                implementation(project(":ui:nx-ui-testing"))
+                implementation(project(":look:colour-nx"))
+                implementation(project(":modules:i18n"))
+                implementation(compose.desktop.currentOs)
             }
         }
     }

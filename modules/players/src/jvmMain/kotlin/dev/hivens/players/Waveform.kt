@@ -5,7 +5,7 @@ import dev.hivens.skinema.audio.PcmFormat
 import dev.hivens.skinema.audio.PcmSink
 import dev.hivens.skinema.libav.MediaInput
 import dev.hivens.skinema.player.VideoPlayer
-import dev.hivens.ui.diag.SkinemaGate
+import dev.hivens.audio.skinema.SkinemaGate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -69,7 +69,7 @@ suspend fun computeWaveform(file: Path, buckets: Int = DEFAULT_BUCKETS): Wavefor
 }
 
 private object WaveformLog {
-    val log: Logger = LoggerFactory.getLogger("dev.hivens.ui.audio.Waveform")
+    val log: Logger = LoggerFactory.getLogger("dev.hivens.players.Waveform")
 }
 
 private suspend fun decodeEnvelope(file: Path, buckets: Int): Waveform? {
@@ -83,8 +83,7 @@ private suspend fun decodeEnvelope(file: Path, buckets: Int): Waveform? {
         WaveformLog.log.warn("Waveform open failed for {}", file, e)
         return null
     } catch (e: LinkageError) {
-        // The same narrow catch AudioPlayer makes, for the same reason: a
-        // natives bundle that will not load is a refusal, not a crash.
+        // A natives bundle that will not load is a refusal, not a crash.
         WaveformLog.log.warn("Waveform open failed for {}", file, e)
         return null
     }

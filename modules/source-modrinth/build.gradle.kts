@@ -56,6 +56,8 @@ kotlin {
                 implementation(project(":engine:launch"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-launcher"))
+                implementation(project(":engine:pack-apply"))
+                implementation(project(":engine:pack-content"))
                 implementation(libs.slf4j.api)
             }
         }
@@ -74,6 +76,8 @@ kotlin {
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.mockk)
                 implementation(project(":engine:client-core-testing"))
+                // What installs and updates a source's packs, run over the source under test.
+                implementation(project(":modules:packs"))
             }
         }
     }

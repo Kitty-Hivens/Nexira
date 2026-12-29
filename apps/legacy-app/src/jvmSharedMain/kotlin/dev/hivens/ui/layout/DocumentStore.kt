@@ -25,8 +25,7 @@ private val log = LoggerFactory.getLogger("dev.hivens.ui.layout.DocumentStore")
  * the standard one the launcher ships, [standardOf], where they have none.
  *
  * Having a file of one's own is expert mode, and nothing else marks it: the standard document is replaced by every
- * update, a document of one's own never is. The first edit makes one ([takeOwn]), a copy of the standard document with
- * its modules, so an update does not change the modules of a person who has edited either.
+ * update, a document of one's own never is. The first edit makes one ([takeOwn]), a copy of the standard document.
  *
  * A file this build cannot take as it is, written by a newer build or not a document at all, is left exactly as it
  * is: the standard document is drawn meanwhile, nothing is written, and the session says so. A document of a shape this
@@ -66,8 +65,8 @@ class DocumentStore(
     override val standard: Document get() = standardOf()
 
     /**
-     * Makes the document the person's own, a copy of the standard one with its modules, unless it is already. False
-     * where the file there is one this build does not write.
+     * Makes the document the person's own, a copy of the standard one, unless it is already. False where the file
+     * there is one this build does not write.
      */
     @Synchronized
     override fun takeOwn(): Boolean {
@@ -176,7 +175,7 @@ class DocumentStore(
 
         /**
          * The document a store over [file] would draw, read with nothing written, recorded or logged: for what has to
-         * know it before the store exists, the modules the boot window asks before the shell is up.
+         * know it before the store exists, the window the launcher boots in.
          */
         fun peek(file: Path, standard: () -> Document): Document {
             if (!Files.isRegularFile(file)) return standard()

@@ -8,7 +8,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -35,7 +35,7 @@ class CjkFaceReadTest {
         val drawn = AtomicReference<FontFamily?>()
         val interfaceFace = AtomicReference<FontFamily>()
         val drawing = thread(isDaemon = true) {
-            val scene = ImageComposeScene(200, 100) {
+            val scene = TestScene(200, 100) {
                 val list = rememberLazyListState()
                 val sans = nexiraSansFamily()
                 SideEffect { interfaceFace.set(sans) }
@@ -48,7 +48,8 @@ class CjkFaceReadTest {
                 LaunchedEffect(Unit) { list.scrollToItem(60) }
             }
             var at = 0L
-            val until = System.nanoTime() + 5_000_000_000L
+            // The loop ends as the face arrives, so only a machine too busy to read it sooner waits this long.
+            val until = System.nanoTime() + 60_000_000_000L
             while ((drawn.get() ?: interfaceFace.get()) === interfaceFace.get() && System.nanoTime() < until) {
                 at += 16_000_000L
                 scene.render(at).close()
@@ -56,7 +57,7 @@ class CjkFaceReadTest {
             }
             scene.close()
         }
-        drawing.join(20_000)
+        drawing.join(90_000)
         assertFalse(drawing.isAlive, "the thread that draws waits for the face")
         assertNotNull(drawn.get(), "the row was never scrolled to")
         assertNotSame(interfaceFace.get(), drawn.get(), "the face was never read")

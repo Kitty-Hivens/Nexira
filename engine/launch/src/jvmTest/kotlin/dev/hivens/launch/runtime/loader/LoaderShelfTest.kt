@@ -1,9 +1,12 @@
 package dev.hivens.launch.runtime.loader
 
 import dev.hivens.launch.api.loader.LoaderContribution
+import dev.hivens.launch.api.loader.LoaderLook
+import dev.hivens.launch.api.loader.LoaderMods
 import dev.hivens.launch.api.loader.LoaderProfile
 import dev.hivens.launch.api.loader.LoaderResolver
 import dev.hivens.launch.api.loader.LoaderSetup
+import dev.hivens.launch.api.loader.ScreenSwitch
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.TakenContribution
 import dev.hivens.services.LevelServices
@@ -13,6 +16,7 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -166,6 +170,70 @@ class LoaderShelfTest {
         // One name, two modules: the one that serves this version is the one offered, and only once.
         assertEquals(listOf("forge", "cleanroom"), shelf.choices("1.12.2").map { it.loader })
         assertEquals(listOf("mod.legacy", "mod.cleanroom"), shelf.choices("1.12.2").map { it.brought })
+    }
+
+    /** A loader the launcher has never heard of, with something to say on every question. */
+    private object Unheard : LoaderContribution {
+        override val id: String = "unheard"
+        override val label: String = "Unheard"
+        override val loader: String = "unheard"
+        override val alsoCalled: Set<String> = setOf("unheard-loader")
+        override val look: LoaderLook = LoaderLook(0xFF102030)
+
+        override fun mods(mcVersion: String): LoaderMods =
+            LoaderMods(builds = listOf("unheard", "fabric"), manifests = listOf("fabric"), satisfies = setOf("unheardloader"))
+
+        override fun loadingScreen(mcVersion: String): ScreenSwitch = ScreenSwitch.TomlKey("config/unheard.toml", "screen")
+
+        override fun open(services: LevelServices, setup: LoaderSetup): LoaderResolver = Named.Nothing
+    }
+
+    @Test
+    fun `what is peculiar to a loader is its own answer, and nothing is opened to hear it`() {
+        val (shelf, _) = shelf("mod.unheard" to Unheard)
+        val registry = LoaderRegistry(shelf)
+
+        assertEquals(Unheard.mods("1.21.1"), registry.modsFor("Unheard", "1.21.1"))
+        assertEquals(listOf("unheard", "fabric"), registry.buildsFor("unheard", "1.21.1"))
+        assertEquals(ScreenSwitch.TomlKey("config/unheard.toml", "screen"), registry.loadingScreenFor("unheard", "1.21.1"))
+        val listed = shelf.all().single()
+        assertEquals("Unheard", listed.label)
+        assertEquals(LoaderLook(0xFF102030), listed.look)
+    }
+
+    @Test
+    fun `a loader that says nothing has nothing peculiar to it`() {
+        val (shelf, _) = shelf("mod.plain" to Named("plain", "plain"))
+        val registry = LoaderRegistry(shelf)
+
+        assertEquals(LoaderMods(builds = listOf("plain")), registry.modsFor("plain", "1.21.1"))
+        assertNull(registry.loadingScreenFor("plain", "1.21.1"))
+        assertNull(shelf.all().single().look)
+    }
+
+    @Test
+    fun `vanilla runs no mods, an absent loader runs its own builds, and an unnamed one is asked for every manifest`() {
+        val (shelf, _) = shelf("mod.unheard" to Unheard)
+        val registry = LoaderRegistry(shelf)
+
+        assertEquals(emptyList(), registry.buildsFor("vanilla", "1.21.1"))
+        assertEquals(listOf("absent"), registry.buildsFor("Absent", "1.21.1"))
+        val unnamed = registry.modsFor(null, "1.21.1")
+        assertNull(unnamed.manifests)
+        assertEquals(setOf("unheardloader"), unnamed.satisfies)
+    }
+
+    @Test
+    fun `a format's name for a loader leads to the loader`() {
+        val (shelf, taken) = shelf("mod.unheard" to Unheard)
+        val registry = LoaderRegistry(shelf)
+
+        assertEquals("unheard", assertNotNull(registry.called("Unheard-Loader")).loader)
+        assertEquals("unheard", registry.called("unheard")?.loader)
+        assertNull(registry.called("fabric-loader"))
+
+        taken.value = emptyList()
+        assertNull(registry.called("unheard-loader"), "and leaves with its module")
     }
 
     /** What a shelf answers with where a test wants to tell two loaders apart. */

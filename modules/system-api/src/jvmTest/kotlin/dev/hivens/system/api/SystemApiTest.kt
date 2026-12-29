@@ -20,6 +20,8 @@ class SystemApiTest {
         assertEquals(HostSystemKeys.ACTIONS_ID, HostSystemKeys.Actions.id)
         assertEquals(HostSystemKeys.FACTS_ID, HostSystemKeys.Facts.id)
         assertEquals(HostSystemKeys.SCREEN_ID, HostSystemKeys.Screen.id)
+        assertEquals(HostSystemKeys.SCREENS_ID, HostSystemKeys.Screens.id)
+        assertEquals(ScopeLevel.App, HostSystemKeys.Screens.level)
         assertEquals(ScopeLevel.App, HostSystemKeys.Actions.level)
         assertEquals(ScopeLevel.App, HostSystemKeys.Facts.level)
         assertEquals(ScopeLevel.App, HostSystemKeys.Screen.level)

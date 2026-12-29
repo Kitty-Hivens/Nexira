@@ -1,6 +1,6 @@
 package dev.hivens.village
 
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import org.jetbrains.skia.Image
@@ -12,7 +12,6 @@ import dev.hivens.background.api.BackgroundFrame
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import java.time.LocalDateTime
-import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
@@ -36,9 +35,9 @@ class VillageRenderTest {
 
     private fun shoot(name: String, at: LocalDateTime) {
         var out: ByteArray? = null
-        SwingUtilities.invokeAndWait {
+        run {
             val stage = Stage()
-            val scene = ImageComposeScene(1920, 1080, density = Density(1f)) {
+            val scene = TestScene(1920, 1080, density = Density(1f)) {
                 VillageScene(BackgroundFrame(still = true), Modifier, stage) { at }
             }
             try {
@@ -89,9 +88,9 @@ class VillageRenderTest {
         val noon = LocalDateTime.of(2026, 7, 1, 13, 0)
         var before: Offset? = null
         var dragged: Offset? = null
-        SwingUtilities.invokeAndWait {
+        run {
             val stage = Stage()
-            val scene = ImageComposeScene(1920, 1080, density = Density(1f)) {
+            val scene = TestScene(1920, 1080, density = Density(1f)) {
                 VillageScene(BackgroundFrame(still = true), Modifier, stage) { noon }
             }
             try {

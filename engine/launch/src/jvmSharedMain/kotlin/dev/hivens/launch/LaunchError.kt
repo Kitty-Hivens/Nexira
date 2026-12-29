@@ -1,5 +1,7 @@
 package dev.hivens.launch
 
+import dev.hivens.packs.api.InstanceWork
+
 /**
  * Semantic reasons a launch can terminate with [LaunchState.Error].
  *
@@ -26,26 +28,39 @@ sealed class LaunchError {
 
     /**
      * Nobody builds the native half of the LWJGL this game runs on for the processor and the system here, so it
-     * could only die as it opens its window. A loader that moves the game onto LWJGL 3 is the way out.
+     * could only die as it opens its window. A loader that moves the game onto LWJGL 3 is the way out: [loaders] are
+     * the ones of this build that do for this version of the game, by id, empty where none does.
      */
-    data object NoNatives : LaunchError()
+    data class NoNatives(val loaders: List<String> = emptyList()) : LaunchError()
+
+    /**
+     * This host has the natives of LWJGL and among them none of the library the game opens its window with. A phone has
+     * one for GLFW, which Minecraft leaves for SDL in 26.3.
+     */
+    data object NoWindow : LaunchError()
 
     /** Offline mode launched without an installed client directory. */
     data object OfflineNoClient : LaunchError()
 
     /**
-     * 2FA account with an expired (or absent) cached manifest --
-     * re-login through the form is required.
+     * Nobody is signed in with the provider the pack needs. The UI renders a
+     * "sign in with <provider> to play this pack" hint out of [providerName],
+     * what the provider calls itself, and of [licence], whether what is wanted
+     * is a licence of the game. [signedInBefore] is an account that is here and
+     * wants its sign-in again, which the game may be played offline by.
      */
-    data object TwoFactorExpired : LaunchError()
+    data class MissingAuthProvider(
+        val providerKey: String,
+        val providerName: String = providerKey,
+        val licence: Boolean = false,
+        val signedInBefore: Boolean = false,
+    ) : LaunchError()
 
     /**
-     * Pack declares an auth requirement the user has no live session for. The
-     * UI renders a "sign in with <provider> to play this pack" hint -- distinct
-     * from [TwoFactorExpired] (where the cached session is unusable).
-     * [providerKey] is a stable identifier the UI maps to a localized name.
+     * The pack needs a sign-in this build has no provider for: [provider] by its id, or null for a licence of the game.
+     * Nobody can have signed in with it here, so the game is not played offline either.
      */
-    data class MissingAuthProvider(val providerKey: String) : LaunchError()
+    data class NoSuchProvider(val provider: String?) : LaunchError()
 
     /**
      * The instance is in the middle of [work] that rewrites its files. A game started

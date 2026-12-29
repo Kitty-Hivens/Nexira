@@ -1,6 +1,7 @@
 package dev.hivens.pages.api
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.serializer
 import kotlin.jvm.JvmInline
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -41,6 +42,15 @@ data class HistoryEntry(
     }
 }
 
+/** What the page of this entry says it is called ([PageKeys.SetName]), or null where it has not said. */
+val HistoryEntry.name: String? get() = PageName.read(values)
+
+/** Where a page's entry keeps its name. */
+internal val PageName: PageValue<String> = PageValue("page.name", String.serializer())
+
+/** This page called [name] from now on, to hand [PagesKeys.Rewrite]. For the module that answers [PageKeys.SetName]. */
+fun namedPage(name: String): Map<String, JsonElement?> = mapOf(PageName.of(name))
+
 /** [values] with every object's keys sorted, at any depth, so equal values read the same. */
 private fun ordered(values: Map<String, JsonElement>): JsonObject =
     JsonObject(values.entries.sortedBy { it.key }.associate { (id, value) -> id to ordered(value) })
@@ -58,8 +68,8 @@ private fun ordered(value: JsonElement): JsonElement = when (value) {
  * With [over] null it is put on top, and back returns to what was shown. Otherwise the history is cut back to the
  * screen [over] names, opened with no values, and it goes on top of that: a link of a rail shows its section over
  * home, so back from any section comes home and sections do not pile up. Where the history has no [over], it becomes
- * [over] and what is asked for. A screen shown over the page ([ScreenPresentation.Overlay]) goes on top whatever [over]
- * says, so closing it comes back to the page drawn under it.
+ * [over] and what is asked for. For a screen shown over the page ([ScreenPresentation.Overlay]) it is left null, or
+ * closing the screen comes to [over] and not to the page drawn under it.
  */
 @Serializable
 data class Show(

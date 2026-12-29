@@ -1,30 +1,30 @@
 package dev.hivens.source.modrinth
 
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.core.api.catalogue.CataloguePack
-import dev.hivens.core.api.catalogue.CataloguePackVersion
 import dev.hivens.launch.IJavaManager
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.BuildDownload
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.launch.InstanceWorkRegistry
-import dev.hivens.launcher.PackInstallCoordinator
-import dev.hivens.launcher.instance.InstanceSizeService
-import dev.hivens.launcher.instance.PackInstanceService
+import dev.hivens.packs.PackInstallCoordinator
+import dev.hivens.packs.instance.InstanceSizeService
+import dev.hivens.packs.instance.PackInstanceService
 import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launcher.smrt.SmrtSyncService
-import dev.hivens.launcher.smrt.SyncStraySweep
-import dev.hivens.launcher.sources.PackArtResolver
-import dev.hivens.launcher.sources.RoutingPackUpdater
-import dev.hivens.launcher.sources.SourceWorks
-import dev.hivens.launcher.update.ApplyJournal
+import dev.hivens.pack.content.ModRoster
+import dev.hivens.packs.sources.PackArtResolver
+import dev.hivens.packs.sources.RoutingPackUpdater
+import dev.hivens.packs.sources.SourceWorks
+import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.launcher.update.ArchivePackUpdater
-import dev.hivens.launcher.update.PackSnapshotService
-import dev.hivens.launcher.update.ReattachPreview
+import dev.hivens.pack.apply.PackSnapshotService
+import dev.hivens.packs.api.ReattachPreview
+import dev.hivens.packs.api.SourceBuild
 import dev.hivens.test.testTransferEngine
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -68,7 +68,7 @@ class ModrinthPackWorkTest {
     private fun tempDir(prefix: String): Path = Files.createTempDirectory(prefix).also { temps.add(it) }
     private fun sha1(b: ByteArray) = MessageDigest.getInstance("SHA-1").digest(b).joinToString("") { "%02x".format(it) }
 
-    private class Repo : IPackRepository {
+    private class Repo : PackRepository {
         val map = LinkedHashMap<String, PackInstance>()
         private val flow = MutableStateFlow<List<PackInstance>>(emptyList())
         override fun observe(): StateFlow<List<PackInstance>> = flow
@@ -85,7 +85,6 @@ class ModrinthPackWorkTest {
     }
 
     private val java = object : IJavaManager {
-        override suspend fun getJavaPath(version: String): Path = Path.of("/bin/java")
         override suspend fun getJavaPathForMajor(javaMajor: Int, onProgress: (String) -> Unit): Path = Path.of("/bin/java")
     }
 
@@ -153,7 +152,7 @@ class ModrinthPackWorkTest {
         private val snapshots = PackSnapshotService(dataDir, json)
         private val journal = ApplyJournal(dataDir, json)
         private val mrpack = MrpackInstaller(transfers, json, java, provisioner, repo, dataDir)
-        private val archives = ArchivePackUpdater(ModrinthArchiveFeed(modrinth), mrpack, repo, snapshots, journal, dataDir, SyncStraySweep(SmrtSyncService(modrinth, transfers)))
+        private val archives = ArchivePackUpdater(ModrinthArchiveFeed(modrinth), mrpack, repo, snapshots, journal, dataDir, ModRoster())
         val sources = SourceWorks.of(PackOrigin(ModrinthPackSource.ID) to ModrinthPackWork(modrinth, mrpack, archives))
         val installs = PackInstallCoordinator(sources)
         val updater = RoutingPackUpdater(sources)
@@ -188,8 +187,10 @@ class ModrinthPackWorkTest {
             listOf("GET $CDN/cool-1.jar", "GET $CDN/p1.mrpack"),
             h.askedBy {
                 installed = h.installs.install(
-                    CataloguePack(PackOrigin(ModrinthPackSource.ID), "proj", "P", "", iconUrl = "$CDN/icon.png"),
-                    CataloguePackVersion("v1id", "1.0.0", "1.0.0", downloadUrl = "$CDN/p1.mrpack", downloadSha1 = sha1(h.pack1), downloadSize = h.pack1.size.toLong()),
+                    SourceBuild(
+                        PackOrigin(ModrinthPackSource.ID), "proj", "P", "v1id", "1.0.0", iconUrl = "$CDN/icon.png",
+                        download = BuildDownload("$CDN/p1.mrpack", sha1(h.pack1), h.pack1.size.toLong()),
+                    ),
                 )
             },
             "install",

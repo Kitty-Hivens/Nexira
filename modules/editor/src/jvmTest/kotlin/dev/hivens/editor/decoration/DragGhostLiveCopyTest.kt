@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -82,7 +82,7 @@ class DragGhostLiveCopyTest {
         var mostAtOnce = 0
         var sawDrag = false
 
-        val scene = ImageComposeScene(width = 300, height = 300, density = Density(1f)) {
+        val scene = TestScene(width = 300, height = 300, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 Box(Modifier.fillMaxSize()) {
                     Column {
@@ -130,7 +130,7 @@ class DragGhostLiveCopyTest {
         val drag = DragController()
         val path = NodePath(composition, NodeRoot.Layout(ConfigId("home"), LayoutId("main")))
         val instance = WidgetInstance(Descriptor.kind, "i1", JsonObject(emptyMap()))
-        val scene = ImageComposeScene(width = 300, height = 300, density = Density(1f)) {
+        val scene = TestScene(width = 300, height = 300, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 Column {
                     EditableWidgetChrome(

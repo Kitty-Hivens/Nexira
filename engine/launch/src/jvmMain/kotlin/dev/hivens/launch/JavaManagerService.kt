@@ -46,17 +46,15 @@ class JavaManagerService(
      */
     private val downloadsDir: Path = runtimesDir.resolve(".downloads")
 
-    override suspend fun getJavaPath(version: String): Path =
-        getJavaPathForMajor(detectJavaVersion(version))
-
     override suspend fun getJavaPathForMajor(javaMajor: Int, onProgress: (String) -> Unit): Path = withContext(Dispatchers.IO) {
         val target = RuntimeTarget.current()
-        val targetDir = runtimesDir.resolve(runtimeFolderName(javaMajor, target))
+        val major = JdkCatalog.runsOn(javaMajor, target)
+        val targetDir = runtimesDir.resolve(runtimeFolderName(major, target))
         // One provisioning per runtime directory at a time, the same rule the loader
         // installer keeps. A stop during the unpack does not stop the unpack, it runs
         // to the end on IO, and a second Play started meanwhile deleted `.incoming`
         // under it or swapped the directory out from under the first.
-        installLock(targetDir).withLock { provision(javaMajor, target, targetDir, onProgress) }
+        installLock(targetDir).withLock { provision(major, target, targetDir, onProgress) }
     }
 
     override val majors: List<Int> get() = KEPT_MAJORS.filter { JdkCatalog.urls(it, RuntimeTarget.current()).isNotEmpty() }
@@ -64,7 +62,7 @@ class JavaManagerService(
     override suspend fun installed(): List<JavaRuntime> = withContext(Dispatchers.IO) {
         majors.mapNotNull { major ->
             val folder = folderOf(major)
-            val version = findJavaExecutable(folder)?.let(::versionOf) ?: return@mapNotNull null
+            val version = findJavaExecutable(folder)?.let(JavaBinary::versionOf) ?: return@mapNotNull null
             // A file may go while it is being counted, where one is being replaced.
             val bytes = runCatching { Files.walk(folder).use { all -> all.filter { Files.isRegularFile(it, LinkOption.NOFOLLOW_LINKS) }.mapToLong(Files::size).sum() } }
             JavaRuntime(major, version, folder, bytes.getOrDefault(0L))
@@ -92,12 +90,6 @@ class JavaManagerService(
     }
 
     private fun folderOf(major: Int): Path = runtimesDir.resolve(runtimeFolderName(major, RuntimeTarget.current()))
-
-    /** `JAVA_VERSION` out of the `release` file every JDK carries beside its `bin`. */
-    private fun versionOf(java: Path): String? = runCatching {
-        Files.readAllLines(java.parent.parent.resolve("release")).firstOrNull { it.startsWith("JAVA_VERSION=") }
-            ?.substringAfter('=')?.trim('"')?.takeIf { it.isNotBlank() }
-    }.getOrNull()
 
     private suspend fun provision(
         javaMajor: Int,
@@ -533,20 +525,11 @@ class JavaManagerService(
     internal fun getDownloadUrls(version: Int): List<String> =
         JdkCatalog.urls(version, RuntimeTarget.current())
 
-    /**
-     * Backwards-compatible alias: existing tests + callers that want
-     * just the primary URL keep working. New code should prefer
-     * [getDownloadUrls] so fallback is exercised.
-     */
-    internal fun getDownloadUrl(version: Int): String? = getBellSoftUrl(version)
-
-    internal fun getBellSoftUrl(version: Int): String? = BellSoftSource.url(version, RuntimeTarget.current())
-
     internal fun getAdoptiumUrl(version: Int): String? = AdoptiumSource.url(version, RuntimeTarget.current())
 
     companion object {
-        /** Every major a game has been declared to need, the oldest first. */
-        private val KEPT_MAJORS = listOf(8, 17, 21, 25)
+        /** Every major a game runs on somewhere, the oldest first. */
+        private val KEPT_MAJORS = listOf(8, 11, 17, 21, 25)
 
         /**
          * How long `java -version` gets. A cold start of a freshly written JDK

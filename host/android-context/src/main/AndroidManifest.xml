@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Holds the application's context for the providers found on the class path. Answers nothing. -->
+        <provider
+            android:name="dev.hivens.android.context.AppContext"
+            android:authorities="${applicationId}.dev.hivens.android.context"
+            android:exported="false" />
+    </application>
+</manifest>

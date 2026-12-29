@@ -1,25 +1,18 @@
 package dev.hivens.launch
 
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.launch.LauncherService.Companion.adaptiveApplies
 import dev.hivens.launch.LauncherService.Companion.baselineMemory
-import dev.hivens.launch.LauncherService.Companion.joinMechanismWarning
-import dev.hivens.launch.LauncherService.Companion.joinsBoundServer
+import dev.hivens.launch.LauncherService.Companion.carriesSession
 import dev.hivens.launch.LauncherService.Companion.normalizeMemory
-import dev.hivens.launch.api.loader.MavenCoord
-import dev.hivens.launch.runtime.loader.ResolvedLibrary
-import dev.hivens.launch.runtime.loader.ResolvedRuntime
-import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
  * Probe-lite scope: verifies the policies extracted from [LauncherService] into
- * its internal companion (memory tiering + the authlib swap). Both live as
+ * its internal companion (memory tiering, and which session joins a server). Both live as
  * companion functions specifically so tests can hit them without having to
  * construct the full collaborator graph or spawn a real process.
  */
@@ -72,35 +65,14 @@ class LauncherServiceTest {
 
     @Test
     fun `unpinned scales the Automatic baseline with the machine`() {
-        assertEquals(9830, baselineMemory(fixedMemory = false, profileMb = 4096, systemRamMb = 16384))
+        assertEquals(4915, baselineMemory(fixedMemory = false, profileMb = 4096, systemRamMb = 8192))
     }
 
-    // ── SC-bound authlib swap (the pure half of applySmrtBinding) ─────────────
-
-    private fun runtimeOf(libs: List<ResolvedLibrary>) = ResolvedRuntime(
-        libraries = libs,
-        clientJar = Path.of("/libs/client.jar"),
-        mainClass = "Main",
-        assetIndexId = "1.12",
-    )
-
-    private val lwjgl = ResolvedLibrary(MavenCoord("org.lwjgl", "lwjgl", "3.3.1"), Path.of("/libs/lwjgl.jar"))
-    private val authlib = ResolvedLibrary(MavenCoord("com.mojang", "authlib", "1.5.25"), Path.of("/libs/authlib-1.5.25.jar"))
-
     @Test
-    fun `an offline session does not join the bound server`() {
+    fun `only a session with a token joins a server`() {
         val online = SessionData(playerName = "p", accessToken = "t")
-        assertTrue(joinsBoundServer(scBound = true, session = online))
-        assertFalse(joinsBoundServer(scBound = true, session = online.copy(offline = true, accessToken = "")))
-        assertFalse(joinsBoundServer(scBound = false, session = online))
-    }
-
-    @Test
-    fun `an agent that was switched on but not produced still warns`() {
-        val agent = Path.of("agent.jar")
-        assertNotNull(joinMechanismWarning(joins = true, useNetworkAgent = true, agentJar = null))
-        assertNull(joinMechanismWarning(joins = true, useNetworkAgent = true, agentJar = agent))
-        assertNotNull(joinMechanismWarning(joins = true, useNetworkAgent = false, agentJar = null))
-        assertNull(joinMechanismWarning(joins = false, useNetworkAgent = false, agentJar = null))
+        assertTrue(carriesSession(online))
+        assertFalse(carriesSession(online.copy(offline = true)))
+        assertFalse(carriesSession(online.copy(accessToken = "")))
     }
 }

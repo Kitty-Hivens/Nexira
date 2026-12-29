@@ -44,6 +44,7 @@ kotlin {
             dependencies {
                 implementation(project(":artifacts:transfers"))
                 implementation(project(":artifacts:http"))
+                implementation(project(":artifacts:cache"))
                 api(project(":modules:catalogue-api"))
                 api(project(":kernel:module-api"))
                 api(project(":kernel:module-model"))
@@ -52,6 +53,10 @@ kotlin {
                 implementation(project(":engine:launch"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-launcher"))
+                implementation(project(":engine:pack-content"))
+                implementation(project(":engine:pack-scan"))
+                // The addresses of pictures are kept on disk.
+                implementation(libs.kotlinx.serialization.json)
                 implementation(libs.slf4j.api)
             }
         }
@@ -60,8 +65,6 @@ kotlin {
             dependencies {
                 implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
-                // The tests read the catalogue's own answers from fixtures.
-                implementation(libs.kotlinx.serialization.json)
                 // An offline catalogue client is stood up over the engine's HTTP type.
                 implementation(libs.ktor.client.core)
                 // A source of the test's own installs and updates over a mock engine.
@@ -71,6 +74,8 @@ kotlin {
                 // A runtime the tests ask for leaves its libc at the default, which names the type.
                 implementation(project(":artifacts:machine"))
                 implementation(project(":engine:client-core-testing"))
+                // What installs and updates a source's packs, run over the source under test.
+                implementation(project(":modules:packs"))
             }
         }
     }

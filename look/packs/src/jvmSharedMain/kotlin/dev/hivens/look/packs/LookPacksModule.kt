@@ -8,8 +8,7 @@ import dev.hivens.module.api.ModuleStrings
 import dev.hivens.module.ApiVersion
 
 /**
- * The packs that ship, as the application carries them: compiled in, and read by the look manager
- * whether a document names this module or not. Only a module compiled in may bring the default pack,
+ * The packs that ship, as the application carries them: compiled in, and read by the look manager. Only a module compiled in may bring the default pack,
  * which is why it lives here and in no jar.
  */
 object LookPacksModule : CompiledModule {
@@ -34,8 +33,8 @@ object NexiraPack : LookPack {
     override val label: String = "packs.nexira"
 
     // By id, as a pack knows no axis and no provider: every axis that exists, each answered by the nx family
-    // but the icons, which are Google's.
+    // but the corners, which are the rounded ones, and the icons, which are Google's.
     override val providers: Map<String, String> =
-        listOf("colour", "motion", "shape", "stroke", "surface", "timing", "feedback", "type", "cursor").associateWith { "nx" } +
-            ("icon" to "google-rounded")
+        listOf("colour", "motion", "stroke", "surface", "timing", "feedback", "type", "cursor", "sound").associateWith { "nx" } +
+            mapOf("shape" to "rounded", "icon" to "google-rounded")
 }

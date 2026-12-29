@@ -3,6 +3,7 @@ package dev.hivens.window
 import dev.hivens.files.AtomicFiles
 import dev.hivens.files.readUtf8
 import dev.hivens.platform.api.ScreenRect
+import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.window.api.Window
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -16,6 +17,7 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.math.roundToInt
 
 /**
  * How the window was left: filling the screen or not, and the frame it had the last time it was not, which is where
@@ -127,7 +129,8 @@ internal fun fitToScreens(frame: ScreenRect, workAreas: List<ScreenRect>): Scree
  * A move, a resize or a change of state only restarts a wait of [SETTLE_MS]. The record is taken once the window has
  * stopped changing: entering and leaving the maximised state reports sizes that belong to neither, and on some
  * systems before the state itself has flipped, so a frame taken at the event could store the maximised rectangle as
- * the normal one. A window that is minimised, or off the desktop in a tray, never gives its frame as the normal one.
+ * the normal one. A window that is minimised or fullscreen, or off the desktop in a tray, never gives its frame as the
+ * normal one.
  *
  * Suspends for as long as it records, and writes once more on the way out, because the process may be gone before
  * anything else runs.
@@ -135,21 +138,27 @@ internal fun fitToScreens(frame: ScreenRect, workAreas: List<ScreenRect>): Scree
 class WindowSessionRecorder(private val window: Window, initialNormal: ScreenRect?, private val write: (SavedWindow) -> Unit) {
 
     private var normal: ScreenRect? = initialNormal
+    private var maximized = false
 
     /** The record as the window is now, or null before it has had a normal frame at all. */
     fun snapshot(): SavedWindow? {
         val now = window.state.value
-        if (!now.maximized && !now.minimized && now.visible && now.width > 0 && now.height > 0) {
+        // The full screen and the taskbar are somewhere a window goes for a while, so how it stood before is what it is left as.
+        if (now.visibility != WindowVisibility.Fullscreen && now.visibility != WindowVisibility.Minimized) maximized = now.maximized
+        if (now.visibility == WindowVisibility.Normal && now.visible && now.width > 0 && now.height > 0) {
             // The size a window REPORTS is pixels, and what is recorded here is the frame it stood in on the
             // desktop, which is the desktop's own units: it is compared against work areas and handed back as the
             // size to open at, and both of those live in that space. The two are one number on an ordinary screen.
             // On a dense one they are not, and recording pixels meant every start asked for a window the screen's
             // scale larger than the one before, so it grew each time until a work area stopped it. Measured at
             // scale 2, where a window left at 640 by 400 came back asking for 1280 by 800.
-            val scale = now.scale.takeIf { it > 0f } ?: 1f
-            normal = ScreenRect(now.x, now.y, (now.width / scale).toInt(), (now.height / scale).toInt())
+            //
+            // The density and not the scale: Windows and X11 count their desktop in pixels at every scale, and
+            // dividing by 1.5 there made the window smaller at every start.
+            val density = now.density.takeIf { it > 0f } ?: 1f
+            normal = ScreenRect(now.x, now.y, (now.width / density).roundToInt(), (now.height / density).roundToInt())
         }
-        return normal?.let { SavedWindow.of(now.maximized, it) }
+        return normal?.let { SavedWindow.of(maximized, it) }
     }
 
     /** Records until cancelled, then writes what the window was last. */
@@ -180,7 +189,7 @@ class WindowSessionRecorder(private val window: Window, initialNormal: ScreenRec
         val y: Int,
         val width: Int,
         val height: Int,
-        val visibility: dev.hivens.platform.api.WindowVisibility,
+        val visibility: WindowVisibility,
         val visible: Boolean,
     )
 

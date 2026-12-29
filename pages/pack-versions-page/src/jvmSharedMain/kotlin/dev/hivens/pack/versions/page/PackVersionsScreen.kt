@@ -1,5 +1,23 @@
 package dev.hivens.pack.versions.page
 
+import dev.hivens.packs.api.BuildChanges
+import dev.hivens.packs.api.BuildEntry
+import dev.hivens.packs.api.BuildReader
+import dev.hivens.packs.api.EntryChange
+import androidx.compose.runtime.rememberUpdatedState
+import dev.hivens.pack.content.ContentKind
+import dev.hivens.pack.content.folderName
+import dev.hivens.pack.ui.kit.BuildsOnScreen
+import dev.hivens.pack.ui.kit.PackOperationLine
+import dev.hivens.packs.api.PackKeys
+import dev.hivens.packs.api.PackOperationKind
+import dev.hivens.packs.api.PackOperationView
+import dev.hivens.packs.api.RollbackRequest
+import dev.hivens.packs.api.SwitchRequest
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.LocalInOverlay
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
@@ -13,6 +31,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -44,32 +63,25 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.hivens.core.api.dto.smrt.SmrtBuildDiff
-import dev.hivens.core.update.PackBuild
-import dev.hivens.core.api.dto.smrt.SmrtModEntry
-import dev.hivens.core.api.interfaces.IMirrorPackClient
+import dev.hivens.catalogue.api.ProjectFile
+import dev.hivens.catalogue.api.ProjectIcons
+import dev.hivens.catalogue.api.ProjectRef
+import dev.hivens.catalogue.api.ProjectTypes
+import dev.hivens.catalogue.api.VersionChannel
+import dev.hivens.packs.api.PackBuild
 import dev.hivens.packs.api.PackInstance
-import dev.hivens.core.smrt.DiffEntry
-import dev.hivens.core.smrt.DiffKind
-import dev.hivens.core.smrt.ModIconResolver
-import dev.hivens.core.smrt.PackVersionDiff
-import dev.hivens.core.smrt.groupRebuildRuns
-import dev.hivens.core.update.PackSnapshot
-import dev.hivens.core.update.PackUpdateStatus
-import dev.hivens.core.update.PackUpdater
-import dev.hivens.core.update.UpdateCheck
-import dev.hivens.core.update.UpdateOutcome
+import dev.hivens.packs.api.PackSnapshot
+import dev.hivens.packs.api.PackUpdater
+import dev.hivens.packs.api.UpdateCheck
+import dev.hivens.packs.api.latest
 import dev.hivens.i18n.api.Strings
-import dev.hivens.launcher.PackOperation
-import dev.hivens.launcher.PackOperationKind
-import dev.hivens.launcher.PackOperationPhase
 import dev.hivens.pack.ui.kit.ChannelChip
 import dev.hivens.ui.nx.DestructiveConfirmDialog
 import dev.hivens.ui.nx.ReleaseNotes
 import dev.hivens.pack.ui.kit.formatBuildTime
 import dev.hivens.pack.ui.kit.formatBuildTimestamp
-import dev.hivens.pack.ui.kit.label
-import dev.hivens.pack.ui.kit.text
+import dev.hivens.pack.ui.kit.installedBuildOf
+import dev.hivens.pack.ui.kit.loaderNames
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.CenteredProgress
@@ -83,19 +95,19 @@ import dev.hivens.ui.nx.NxDiffRowKind
 import dev.hivens.ui.nx.NxIconButton
 import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
-import dev.hivens.ui.nx.NxProgressBar
 import dev.hivens.ui.nx.NxRow
 import dev.hivens.ui.nx.NxSection
 import dev.hivens.ui.nx.NxSteadyText
+import dev.hivens.ui.nx.NxSwap
 import dev.hivens.ui.nx.NxVerticalScrollbar
 import dev.hivens.pack.ui.kit.rememberRunningPackGuard
 import dev.hivens.ui.press.clickable
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
+import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.OnFill
 import dev.hivens.ui.theme.Status
 import dev.hivens.pack.ui.kit.humanSize
-import dev.hivens.pack.ui.kit.shortNameList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
@@ -108,11 +120,11 @@ import dev.hivens.ui.theme.NxColor
 private enum class DiffBase { Previous, Installed }
 
 /**
- * Full-screen version manager for a mirror pack instance: the retained build
- * list on the left (channel, date, counts; label-only rebuild runs collapsed),
- * the selected build's changelog on the right -- a client-side manifest diff
- * against the previous build or the installed one -- plus the switch action
- * gated by the compat preview, and the instance's restore points.
+ * Full-screen version manager for a pack of a source: the retained build
+ * list on the left (channel, date, counts, label-only rebuild runs collapsed),
+ * the selected build's changelog on the right with what it changed since the
+ * previous build or the installed one, the switch action gated by the compat
+ * preview, and the instance's restore points.
  */
 @Composable
 fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
@@ -120,10 +132,7 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
     val engine = packVersionsEngine()
     val repo = engine.repo
     val updater = engine.updater
-    val mirror = engine.mirror
-    val icons = engine.modIcons
-    val hub = engine.hub
-    val operations = engine.operations
+    val icons = engine.projectIcons
     val s = strings(PackVersionsPageModule.ID)
 
     // Follows the registry rather than reading it once: an apply started in the
@@ -131,13 +140,19 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
     // the auto-update pass at startup. Both used to leave the "current" marker,
     // the switch banner and the restore points describing the build before them.
     val instances by remember { repo.observe() }.collectAsState()
-    val inFlight by operations.operations.collectAsState()
+    // A check asked for in the settings changes nothing here and holds nothing up.
+    val operation = rememberScopedSource(PackKeys.Operations).valueOrNull()?.get(instanceId)?.takeIf { it.kind != PackOperationKind.Check }
+    val switchTo = rememberScopedCommand(PackKeys.SwitchPack)
+    val rollBack = rememberScopedCommand(PackKeys.RollbackPack)
+    val forget = rememberUpdatedState(rememberScopedCommand(PackKeys.DismissOperation))
     val pack = instances.firstOrNull { it.id == instanceId }
+
+    BuildsOnScreen(instanceId)
 
     // A finished outcome is read here and nowhere else once the screen goes; a
     // running operation is left alone, since leaving is not what ends it.
     DisposableEffect(instanceId) {
-        onDispose { operations.dismiss(instanceId) }
+        onDispose { forget.value?.invoke(instanceId) }
     }
 
     if (pack == null) {
@@ -147,8 +162,7 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
         CenteredProgress(Modifier.fillMaxSize())
         return
     }
-    val installedVersion = pack.pinnedPackVersion ?: pack.packRef.version
-    val operation = inFlight[instanceId]
+    val installedVersion = pack.installedVersion
     val busy = operation?.isRunning == true
 
     var builds by remember(pack.id) { mutableStateOf<List<PackBuild>?>(null) }
@@ -157,41 +171,11 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
     var selected by remember(pack.id) { mutableStateOf<PackBuild?>(null) }
     var snapshots by remember(pack.id) { mutableStateOf<List<PackSnapshot>>(emptyList()) }
     var confirmTarget by remember(pack.id) { mutableStateOf<UpdateCheck.Available?>(null) }
+    var confirmRestore by remember(pack.id) { mutableStateOf<PackSnapshot?>(null) }
 
     // A switch and a rollback both rewrite the instance on disk. Warned about,
     // not blocked, when that instance is the one currently playing.
     val runningGuard = rememberRunningPackGuard(pack.id)
-
-    // Both rewrite the whole instance and outlive this screen: Back, the corner
-    // close and a click on a breadcrumb all dispose it, and on the composition's
-    // scope every one of those cancelled the apply mid-flight -- the rollback put
-    // the files back and the user was left with a switch that silently did not
-    // happen. Same owner the settings window's apply already uses.
-    fun doSwitch(targetVersion: String) {
-        operations.start(pack, PackOperationKind.Update) { progress ->
-            val fresh = repo.get(pack.id) ?: pack
-            val outcome = updater.applyUpdate(fresh, targetVersion) { current, total, path ->
-                progress(current, total, path.substringAfterLast('/'))
-            }
-            // The user just handled this instance's version by hand: clear any
-            // stale Pending so the ambient badges agree with reality.
-            hub.report(pack.id, PackUpdateStatus.UpToDate)
-            // The build that ended up installed, which is not the asked-for one
-            // when the apply found it already in place.
-            PackOperationPhase.Updated((outcome as? UpdateOutcome.Applied)?.toVersion ?: targetVersion)
-        }
-    }
-
-    fun doRestore(snapshotId: String) {
-        operations.start(pack, PackOperationKind.Update) { _ ->
-            val fresh = repo.get(pack.id) ?: pack
-            val restored = updater.rollback(fresh, snapshotId)
-            hub.report(pack.id, PackUpdateStatus.UpToDate)
-            PackOperationPhase.Updated(
-                restored.pinnedPackVersion ?: restored.packRef.version ?: snapshotId,
-            )
-        }
-    }
 
     // Re-listed when the installed build changes and when an operation ends: an
     // apply writes a restore point and the retention sweep drops the oldest, and
@@ -242,7 +226,7 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
                     builds           = builds,
                     loadFailed       = loadFailed,
                     installedKey     = installedBuild?.key,
-                    latestKey        = builds?.firstOrNull()?.key,
+                    latestKey        = builds?.latest()?.key,
                     selected         = selected,
                     onSelect         = { selected = it },
                     onRetry          = { loadTick++ },
@@ -250,7 +234,7 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
                 )
                 Spacer(Modifier.width(20.dp))
                 Column(
-                    modifier            = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    modifier            = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = FloatingRoom),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     val sel = selected
@@ -261,17 +245,16 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
                             build            = sel,
                             installedKey     = installedBuild?.key,
                             installedVersion = installedVersion,
-                            describesContents = updater.describesBuildContents(pack),
                             clearOfClose     = framed,
                             updater          = updater,
-                            mirror           = mirror,
+                            reader           = engine.readerOf(pack),
                             icons            = icons,
                             busy             = busy,
                             onSwitch         = { preview ->
                                 if (preview.compat.isSafe) {
                                     // The identity, as the confirm path already does:
                                     // the build applied must be the row's own.
-                                    runningGuard.run { doSwitch(sel.key) }
+                                    runningGuard.run { switchTo?.invoke(SwitchRequest(pack.id, sel.key)) }
                                 } else {
                                     confirmTarget = preview
                                 }
@@ -281,7 +264,7 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
                             SnapshotsSection(
                                 snapshots = snapshots,
                                 busy      = busy,
-                                onRestore = { snap -> runningGuard.run { doRestore(snap.id) } },
+                                onRestore = { snap -> confirmRestore = snap },
                             )
                         }
                     } else if (builds != null && builds!!.isEmpty() && !loadFailed) {
@@ -294,15 +277,14 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
     }
 
     confirmTarget?.let { preview ->
-        // The plan is absent for a source that cannot describe the change without
-        // being handed the pack; the confirmation then names the versions only.
-        val planLines = preview.plan?.let { plan ->
-            "\n" + s.text("packVersionsPlanCounts", plan.toAdd.size, plan.toUpdate.size, plan.toDelete.size) +
-                if (plan.conflicts.isNotEmpty()) "\n" + s.text("packVersionsConflicts", plan.conflicts.size) else ""
-        }.orEmpty()
+        val added by produceState(emptyList<String>(), pack.id, preview) {
+            value = withContext(Dispatchers.IO) {
+                runCatching { addedMods(pack.folderIn(engine.paths.dataDir), engine.roster) }.getOrDefault(emptyList())
+            }
+        }
         DestructiveConfirmDialog(
             title        = s.text("packVersionsConfirmTitle"),
-            body         = s.text("packVersionsConfirmBody", installedVersion ?: "?", preview.toVersion) + planLines,
+            body         = switchWords(preview, installedBuild, builds?.firstOrNull { it.key == preview.targetKey }, added, loaderNames(), s),
             confirmLabel = s.text("packVersionSwitch"),
             dismissLabel = s.text("editorCancel"),
             onConfirm    = {
@@ -313,9 +295,21 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
                 // Two gates in sequence, because they answer different questions:
                 // this one asked whether a structural change is wanted at all, the
                 // next asks whether it is wanted right now, mid-session.
-                runningGuard.run { doSwitch(target) }
+                runningGuard.run { switchTo?.invoke(SwitchRequest(pack.id, target)) }
             },
             onDismiss    = { confirmTarget = null },
+        )
+    }
+
+    // Asked of every restore: it drops whatever was done to the pack's files since, where a safe switch keeps it.
+    confirmRestore?.let { snap ->
+        DestructiveConfirmDialog(
+            title        = s.text("packVersionRestoreTitle"),
+            body         = s.text("packVersionRestoreBody", snap.whenTaken(), installedVersion ?: "?", snap.fromVersion ?: "?"),
+            confirmLabel = s.text("packVersionRestore"),
+            dismissLabel = s.text("editorCancel"),
+            onConfirm    = { runningGuard.run { rollBack?.invoke(RollbackRequest(pack.id, snap.id)) } },
+            onDismiss    = { confirmRestore = null },
         )
     }
 
@@ -387,7 +381,7 @@ private fun BuildListPane(
             val hover = remember { MutableInteractionSource() }
             val hovered by hover.collectIsHoveredAsState()
             Box(modifier.hoverable(hover)) {
-                LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = FloatingRoom), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     runs.forEach { run ->
                         val head = run.first()
                         // Identity, not label: a Modrinth pack publishes one version
@@ -480,7 +474,7 @@ private fun BuildRow(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                ChannelChip(build.channel)
+                ChannelChip(build.channel())
                 if (isInstalled) NxMetaChip(s.text("packVersionCurrentTag"), tone = NxMetaChipTone.Success)
                 else if (isLatest) NxMetaChip(s.text("packVersionsLatestTag"), tone = NxMetaChipTone.Surface)
             }
@@ -528,11 +522,10 @@ private fun BuildDetailPane(
     build: PackBuild,
     installedKey: String?,
     installedVersion: String?,
-    describesContents: Boolean,
     clearOfClose: Boolean,
     updater: PackUpdater,
-    mirror: IMirrorPackClient,
-    icons: ModIconResolver,
+    reader: BuildReader?,
+    icons: ProjectIcons?,
     busy: Boolean,
     onSwitch: (UpdateCheck.Available) -> Unit,
 ) {
@@ -564,7 +557,7 @@ private fun BuildDetailPane(
                 overflow   = TextOverflow.Ellipsis,
                 modifier   = Modifier.weight(1f, fill = false),
             )
-            ChannelChip(build.channel)
+            ChannelChip(build.channel())
             if (isInstalled) NxMetaChip(s.text("packVersionCurrentTag"), tone = NxMetaChipTone.Success)
         }
         formatBuildTimestamp(build.datePublished)?.let {
@@ -578,43 +571,46 @@ private fun BuildDetailPane(
             }
         }
 
-        when {
-            isInstalled -> Unit
-            preview == null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NxSpinner(color = NxColor.wash(NxColor.lead(), 0.5f), strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
-            }
-            preview is UpdateCheck.Available -> {
-                val p = preview as UpdateCheck.Available
-                CalloutBanner(
-                    // Without a plan the banner leads with the version instead of
-                    // a file tally, rather than showing a tally of nothing.
-                    title = p.plan
-                        ?.let { s.text("packVersionsPlanCounts", it.toAdd.size, it.toUpdate.size, it.toDelete.size) }
-                        ?: s.text("packVersionsSwitchTo"),
-                    body  = (if (p.compat.isSafe) s.text("packVersionSafe") else s.text("packVersionNeedsCare")) +
-                        (p.plan?.takeIf { it.conflicts.isNotEmpty() }?.let { "\n" + s.text("packVersionsConflicts", it.conflicts.size) }.orEmpty()),
-                    tone  = if (p.compat.isSafe) CalloutTone.Info else CalloutTone.Warning,
-                ) {
-                    Row {
-                        NxButton(
-                            label   = s.text("packVersionsSwitchTo"),
-                            onClick = { onSwitch(p) },
-                            enabled = !busy,
-                            compact = true,
-                        )
-                    }
-                }
-            }
-        }
+        if (!isInstalled) SwitchPreview(preview, busy, onSwitch)
 
-        // Asked of the source, not attempted and reported when it fails: the
-        // mirror's manifest endpoint knows nothing about a pack from anywhere
-        // else, and the 404 it answers with reached the player as their pack
-        // having failed.
-        if (describesContents) {
-            DiffSection(pack, builds, build, installedKey, installedVersion, mirror, icons)
+        // Offered where the source says what its builds contain, and not tried and
+        // reported as a failure of the pack where it does not.
+        if (reader != null) {
+            DiffSection(pack, builds, build, installedKey, installedVersion, reader, icons)
         } else {
             NxText(s.text("packVersionsNoDiffSource"), style = NxType.bodySmall, color = NxInk.quiet)
+        }
+    }
+}
+
+/** What a switch to the build would do. It opens in the place of the spinner it is read behind. */
+@Composable
+internal fun SwitchPreview(preview: UpdateCheck?, busy: Boolean, onSwitch: (UpdateCheck.Available) -> Unit) {
+    val s = strings(PackVersionsPageModule.ID)
+    NxSwap(preview, role = Motion.reveal) { p ->
+        when (p) {
+            null -> NxSpinner(color = NxColor.wash(NxColor.lead(), 0.5f), strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+            is UpdateCheck.Available -> CalloutBanner(
+                // Without a plan the banner leads with the version instead of
+                // a file tally, rather than showing a tally of nothing.
+                title = p.plan
+                    ?.let { s.text("packVersionsPlanCounts", it.toAdd.size, it.toUpdate.size, it.toDelete.size) }
+                    ?: s.text("packVersionsSwitchTo"),
+                body  = (if (p.compat.isSafe) s.text("packVersionSafe") else s.text("packVersionNeedsCare")) +
+                    (p.plan?.takeIf { it.conflicts.isNotEmpty() }?.let { "\n" + s.text("packVersionsConflicts", it.conflicts.size) }.orEmpty()),
+                tone  = if (p.compat.isSafe) CalloutTone.Info else CalloutTone.Warning,
+            ) {
+                Row {
+                    NxButton(
+                        label   = s.text("packVersionsSwitchTo"),
+                        onClick = { onSwitch(p) },
+                        // On its way out it is of the build that was picked before.
+                        enabled = !busy && p == preview,
+                        compact = true,
+                    )
+                }
+            }
+            UpdateCheck.UpToDate -> Unit
         }
     }
 }
@@ -626,8 +622,8 @@ private fun DiffSection(
     build: PackBuild,
     installedKey: String?,
     installedVersion: String?,
-    mirror: IMirrorPackClient,
-    icons: ModIconResolver,
+    reader: BuildReader,
+    icons: ProjectIcons?,
 ) {
     val s = strings(PackVersionsPageModule.ID)
     var base by remember(build.key) { mutableStateOf(DiffBase.Previous) }
@@ -643,9 +639,9 @@ private fun DiffSection(
     }
 
     val isInstalled = build.key == installedKey
-    val baseVersion = when (base) {
-        DiffBase.Previous -> previous?.versionNumber
-        DiffBase.Installed -> installedVersion
+    val baseBuild = when (base) {
+        DiffBase.Previous -> previous?.key
+        DiffBase.Installed -> installedKey ?: installedVersion
     }
 
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -660,30 +656,19 @@ private fun DiffSection(
     when {
         base == DiffBase.Previous && previous == null ->
             NxText(s.text("packVersionsFirstBuild"), style = NxType.bodySmall, color = NxInk.quiet)
-        baseVersion == null ->
+        baseBuild == null ->
             NxText(s.text("packVersionsFirstBuild"), style = NxType.bodySmall, color = NxInk.quiet)
-        baseVersion == build.versionNumber ->
+        baseBuild == build.key ->
             NxText(s.text("packVersionsIdentical"), style = NxType.bodySmall, color = NxInk.quiet)
         else -> {
-            val diff by produceState<Result<Pair<PackVersionDiff, SmrtBuildDiff?>>?>(null, build.versionNumber, baseVersion) {
+            val diff by produceState<Result<BuildChanges>?>(null, build.key, baseBuild) {
                 value = null
                 // A cancellation is passed on rather than shown. Picking another build
                 // while this one loads cancels the producer, and the state outlives the
                 // key change, so a caught cancellation came back as a red "failed:
                 // cancelled" over the next build until its own diff arrived.
                 value = try {
-                    Result.success(withContext(Dispatchers.IO) {
-                        val fromManifest = mirror.fetchManifestVersion(pack.packRef.id, baseVersion)
-                        val toManifest = mirror.fetchManifestVersion(pack.packRef.id, build.versionNumber)
-                        val computed = PackVersionDiff.compute(fromManifest, toManifest)
-                        // Registry-enriched labels are display sugar: the mirror's diff
-                        // endpoint knows real mod versions the manifests do not carry.
-                        // Its absence (older mirror, offline race) costs only the labels.
-                        val enriched = runCatching {
-                            mirror.fetchDiff(pack.packRef.id, baseVersion, build.versionNumber)
-                        }.getOrNull()
-                        computed to enriched
-                    })
+                    Result.success(withContext(Dispatchers.IO) { reader.changes(pack.packRef.id, from = baseBuild, to = build.key) })
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -693,7 +678,7 @@ private fun DiffSection(
             when (val result = diff) {
                 null -> NxSpinner(color = NxColor.wash(NxColor.lead(), 0.5f), strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
                 else -> result.fold(
-                    onSuccess = { (computed, enriched) -> DiffBody(computed, enriched, icons) },
+                    onSuccess = { DiffBody(it, icons) },
                     onFailure = {
                         CalloutBanner(body = s.text("packVersionsFailed", it.message ?: it.toString()), tone = CalloutTone.Error)
                     },
@@ -704,20 +689,9 @@ private fun DiffSection(
 }
 
 @Composable
-private fun DiffBody(diff: PackVersionDiff, enriched: SmrtBuildDiff?, icons: ModIconResolver) {
+private fun DiffBody(changes: BuildChanges, icons: ProjectIcons?) {
     val s = strings(PackVersionsPageModule.ID)
-    val labels = remember(enriched) { DiffLabels.from(enriched) }
-
-    if (diff.identicalContent && diff.minecraft == null && diff.loader == null && diff.java == null) {
-        NxText(s.text("packVersionsIdentical"), style = NxType.bodySmall, color = NxInk.quiet)
-        return
-    }
-
-    val packChanges = listOfNotNull(
-        diff.minecraft?.let { "Minecraft: ${it.from} → ${it.to}" },
-        diff.loader?.let { "${it.from} → ${it.to}" },
-        diff.java?.let { "Java: ${it.from} → ${it.to}" },
-    )
+    val packChanges = runtimeChanges(changes)
     if (packChanges.isNotEmpty()) {
         NxSection(s.text("packVersionsSectionPack")) {
             packChanges.forEach { line ->
@@ -726,125 +700,106 @@ private fun DiffBody(diff: PackVersionDiff, enriched: SmrtBuildDiff?, icons: Mod
         }
     }
 
-    if (diff.identicalContent) {
+    if (changes.entries.isEmpty()) {
         NxText(s.text("packVersionsIdentical"), style = NxType.bodySmall, color = NxInk.quiet)
         return
     }
 
-    if (diff.mods.isNotEmpty()) {
+    val (mods, files) = changes.entries.partition { it.entry.isMod }
+    if (mods.isNotEmpty()) {
         NxSection(s.text("packVersionsSectionMods")) {
-            DiffGroup(diff.mods, labels, icons)
+            DiffGroup(mods, icons)
         }
     }
-    if (diff.assets.isNotEmpty()) {
+    if (files.isNotEmpty()) {
         NxSection(s.text("packVersionsSectionAssets")) {
-            diff.assets.forEach { entry ->
-                val subject = entry.to ?: entry.from
-                NxDiffRow(
-                    kind     = entry.kind.toRowKind(),
-                    title    = subject?.dest ?: "?",
-                    trailing = sizeLabel(entry.from?.sizeBytes, entry.to?.sizeBytes, s),
-                )
-            }
+            files.forEach { NxDiffRow(kind = it.rowKind(), title = it.entry.path, trailing = it.sizes(s)) }
         }
     }
 }
 
-@Composable
-private fun DiffGroup(entries: List<DiffEntry<SmrtModEntry>>, labels: DiffLabels, icons: ModIconResolver) {
-    val s = strings(PackVersionsPageModule.ID)
-    val added = entries.filter { it.kind == DiffKind.Added }
-    val updated = entries.filter { it.kind == DiffKind.Updated }
-    val removed = entries.filter { it.kind == DiffKind.Removed }
-
-    @Composable
-    fun header(text: String) =
-        NxText(text, style = NxType.labelMedium, fontWeight = FontWeight.Bold, color = NxInk.quiet)
-
-    if (added.isNotEmpty()) {
-        header(s.text("packVersionsAdded", added.size))
-        added.forEach { ModDiffRow(it, labels, icons) }
-    }
-    if (updated.isNotEmpty()) {
-        header(s.text("packVersionsUpdated", updated.size))
-        updated.forEach { ModDiffRow(it, labels, icons) }
-    }
-    if (removed.isNotEmpty()) {
-        header(s.text("packVersionsRemoved", removed.size))
-        removed.forEach { ModDiffRow(it, labels, icons) }
-    }
-}
-
-@Composable
-private fun ModDiffRow(entry: DiffEntry<SmrtModEntry>, labels: DiffLabels, icons: ModIconResolver) {
-    val s = strings(PackVersionsPageModule.ID)
-    val subject = entry.to ?: entry.from ?: return
-    val title = subject.display?.name?.takeIf { it.isNotBlank() } ?: subject.filename
-    // The mirror's registry labels beat anything derivable from the manifests:
-    // real mod versions for updates, a version tag for adds/removes. Filename
-    // details stay the fallback when the diff endpoint had nothing.
-    val subtitle = labels.subtitleFor(entry)
-        ?: when (entry.kind) {
-            DiffKind.Updated -> entry.from?.filename?.takeIf { it != entry.to?.filename }?.let { "$it → ${entry.to?.filename}" }
-                ?: subject.filename.takeIf { it != title }
-            else -> subject.filename.takeIf { it != title }
-        }
-    NxDiffRow(
-        kind     = entry.kind.toRowKind(),
-        title    = title,
-        subtitle = subtitle,
-        trailing = sizeLabel(entry.from?.sizeBytes, entry.to?.sizeBytes, s),
-        leading  = { ModDiffIcon(subject, icons) },
+/** What the two builds run on where that differs, a line for each. */
+internal fun runtimeChanges(changes: BuildChanges): List<String> {
+    val from = changes.ranOn ?: return emptyList()
+    val to = changes.runsOn ?: return emptyList()
+    fun line(name: String, before: String, after: String) = "$name$before → $after".takeIf { before != after }
+    return listOfNotNull(
+        line("Minecraft: ", from.minecraftVersion, to.minecraftVersion),
+        line("", "${from.loaderName} ${from.loaderVersion}", "${to.loaderName} ${to.loaderVersion}"),
+        line("Java: ", "${from.javaMajor}", "${to.javaMajor}"),
     )
 }
 
-/** Filename-keyed version labels lifted from the mirror's diff endpoint; empty when it was unavailable. */
-private class DiffLabels(
-    private val updated: Map<String, Pair<String?, String?>>,
-    private val singleSided: Map<String, String>,
-) {
-    fun subtitleFor(entry: DiffEntry<SmrtModEntry>): String? {
-        val filename = (entry.to ?: entry.from)?.filename ?: return null
-        return when (entry.kind) {
-            DiffKind.Updated -> updated[filename]?.let { (from, to) ->
-                if (from != null && to != null) "$from → $to" else from ?: to
-            }
-            DiffKind.Added, DiffKind.Removed -> singleSided[filename]
-        }
-    }
-
-    companion object {
-        fun from(diff: SmrtBuildDiff?): DiffLabels {
-            if (diff == null) return DiffLabels(emptyMap(), emptyMap())
-            val updated = diff.modsUpdated.associate { it.filename to (it.versionFrom to it.versionTo) }
-            val single = buildMap {
-                diff.modsAdded.forEach { entry -> entry.version?.let { put(entry.filename, it) } }
-                diff.modsRemoved.forEach { entry -> entry.version?.let { put(entry.filename, it) } }
-            }
-            return DiffLabels(updated, single)
-        }
+@Composable
+private fun DiffGroup(changes: List<EntryChange>, icons: ProjectIcons?) {
+    val s = strings(PackVersionsPageModule.ID)
+    listOf(
+        "packVersionsAdded" to changes.filterIsInstance<EntryChange.Added>(),
+        "packVersionsUpdated" to changes.filterIsInstance<EntryChange.Updated>(),
+        "packVersionsRemoved" to changes.filterIsInstance<EntryChange.Removed>(),
+    ).forEach { (title, group) ->
+        if (group.isEmpty()) return@forEach
+        NxText(s.text(title, group.size), style = NxType.labelMedium, fontWeight = FontWeight.Bold, color = NxInk.quiet)
+        group.forEach { ModDiffRow(it, icons) }
     }
 }
 
 @Composable
-private fun ModDiffIcon(entry: SmrtModEntry, icons: ModIconResolver) {
+private fun ModDiffRow(change: EntryChange, icons: ProjectIcons?) {
+    val s = strings(PackVersionsPageModule.ID)
+    NxDiffRow(
+        kind     = change.rowKind(),
+        title    = change.entry.label,
+        subtitle = change.detail(),
+        trailing = change.sizes(s),
+        leading  = { ModDiffIcon(change.entry, icons) },
+    )
+}
+
+/** The versions where the source knows them, and the names of the files where they say more than the title. */
+internal fun EntryChange.detail(): String? {
+    val before = (this as? EntryChange.Updated)?.from
+    val versions = listOfNotNull(before?.version, entry.version)
+    return when {
+        versions.isNotEmpty() -> versions.joinToString(" → ")
+        before != null && before.fileName != entry.fileName -> "${before.fileName} → ${entry.fileName}"
+        else -> entry.fileName.takeIf { it != entry.label }
+    }
+}
+
+@Composable
+private fun ModDiffIcon(entry: BuildEntry, icons: ProjectIcons?) {
     // Seeded with what the process already knows, so a warm resolver draws the
     // icon in this frame rather than a letter in this one and the icon in the next.
-    val url by produceState<String?>(icons.cached(entry), entry.filename) {
+    val url by produceState(entry.pictureAtHand(icons), entry.path) {
         // The rows are emitted positionally, so one composition serves a different
         // entry when the compared versions change -- and produceState does not
         // re-apply its initial value on a key change. Without this reset the state
         // still held the previous mod's resolved icon, and the guard below then
         // skipped resolving, leaving that icon next to this mod's name for good.
-        value = icons.cached(entry)
-        if (value == null) value = runCatching { icons.resolve(entry) }.getOrNull()
+        value = entry.pictureAtHand(icons)
+        if (value == null) value = runCatching { icons?.of(entry.published()) }.getOrNull()
     }
     // The kit's own mark: the picture over the plane a picture stands on, and the thing's
     // initials where it has none. Written out by hand here, it was a letter of its own size
     // on a plate of its own, and a fetch that failed left the same letter as a mod that has
     // no icon at all.
-    Picture(url, entry.display?.name ?: entry.filename, Modifier.size(24.dp).clip(NxShapes.mark))
+    Picture(url, entry.label, Modifier.size(24.dp).clip(NxShapes.mark))
 }
+
+/** The picture of this that needs no asking: the one the build names, or the answer its source gave before. */
+private fun BuildEntry.pictureAtHand(icons: ProjectIcons?): String? = iconUrl?.takeIf { it.isNotBlank() } ?: icons?.known(published())
+
+/** This as the catalogue looks for its project. What lies in no folder of packs is looked for as a mod. */
+internal fun BuildEntry.published(): ProjectFile = ProjectFile(
+    type = when (path.substringBefore('/')) {
+        ContentKind.ResourcePack.folderName() -> ProjectTypes.RESOURCE_PACK
+        ContentKind.ShaderPack.folderName() -> ProjectTypes.SHADER
+        else -> ProjectTypes.MOD
+    },
+    sha1 = sha1,
+    project = project?.let { ProjectRef(it.source, it.id) },
+)
 
 // ─── Snapshots ───────────────────────────────────────────────────────────────
 
@@ -857,10 +812,7 @@ private fun SnapshotsSection(
     val s = strings(PackVersionsPageModule.ID)
     NxSection(s.text("packVersionSnapshots")) {
         snapshots.forEach { snap ->
-            val whenLabel = runCatching {
-                formatBuildTime(Instant.ofEpochMilli(snap.createdAtEpoch))
-            }.getOrDefault(snap.id)
-            NxRow(title = whenLabel, subtitle = snap.fromVersion) {
+            NxRow(title = snap.whenTaken(), subtitle = snap.fromVersion) {
                 NxButton(
                     label   = s.text("packVersionRestore"),
                     onClick = { onRestore(snap) },
@@ -884,88 +836,34 @@ private fun SnapshotsSection(
  * started it -- an apply begun in the settings window carries on underneath.
  */
 @Composable
-private fun StatusRow(operation: PackOperation?) {
-    val s = strings(PackVersionsPageModule.ID)
+private fun StatusRow(operation: PackOperationView?) {
     Box(Modifier.fillMaxWidth().height(34.dp).padding(top = 8.dp), contentAlignment = Alignment.CenterStart) {
-        when (val phase = operation?.phase) {
-            null -> Unit
-            is PackOperationPhase.Running -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val measured = phase.total > 0
-                NxProgressBar(if (measured) phase.current.toFloat() / phase.total else null, Modifier.width(160.dp))
-                if (measured) {
-                    NxText(
-                        text  = s.text("packVersionsApplying", phase.current, phase.total, phase.path),
-                        style = NxType.labelSmall,
-                        color = NxInk.quiet,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            is PackOperationPhase.Updated -> NxText(
-                // Said the way the settings sheet says it, so one outcome reads the same on both.
-                text  = if (operation.kind == PackOperationKind.Reattach) s.text("packSettingsReattached", phase.version) else s.text("packVersionsApplied", phase.version),
-                style = NxType.labelSmall,
-                color = NxColor.status(Status.Success),
-            )
-            // Green is for a repair that resolved everything it looked at. One that
-            // could not is reported as such here too, or the same run reads as a
-            // success on this screen and as a shortfall on the settings one.
-            is PackOperationPhase.Repaired -> NxText(
-                text     = if (phase.failed.isEmpty()) {
-                    s.text("packSettingsRepairDone", phase.checked, phase.repaired)
-                } else {
-                    s.text("packSettingsRepairIncomplete", 
-                        phase.checked,
-                        phase.repaired,
-                        phase.failed.size,
-                        shortNameList(phase.failed),
-                    )
-                },
-                style    = NxType.labelSmall,
-                color    = if (phase.failed.isEmpty()) NxColor.status(Status.Success) else NxColor.status(Status.Warning),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            is PackOperationPhase.Failed -> NxText(
-                text     = s.text("packVersionsFailed", phase.message),
-                style    = NxType.labelSmall,
-                color    = NxColor.status(Status.Error),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            is PackOperationPhase.Refused -> NxText(
-                text     = s.text("packOperationRefused", phase.work.label(s)),
-                style    = NxType.labelSmall,
-                color    = NxColor.status(Status.Error),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            PackOperationPhase.PreviewStale -> NxText(
-                text     = s.text("packSettingsReattachStale"),
-                style    = NxType.labelSmall,
-                color    = NxColor.status(Status.Error),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            is PackOperationPhase.SourceRefused -> NxText(
-                text     = phase.text(s),
-                style    = NxType.labelSmall,
-                color    = NxColor.status(Status.Error),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        if (operation != null) PackOperationLine(operation)
     }
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-private fun DiffKind.toRowKind(): NxDiffRowKind = when (this) {
-    DiffKind.Added   -> NxDiffRowKind.Added
-    DiffKind.Removed -> NxDiffRowKind.Removed
-    DiffKind.Updated -> NxDiffRowKind.Updated
+private fun PackSnapshot.whenTaken(): String = runCatching { formatBuildTime(Instant.ofEpochMilli(createdAtEpoch)) }.getOrDefault(id)
+
+/** The release channel the build's source labels it with. */
+private fun PackBuild.channel(): VersionChannel = VersionChannel.of(versionType, versionNumber)
+
+private fun EntryChange.rowKind(): NxDiffRowKind = when (this) {
+    is EntryChange.Added   -> NxDiffRowKind.Added
+    is EntryChange.Removed -> NxDiffRowKind.Removed
+    is EntryChange.Updated -> NxDiffRowKind.Updated
 }
+
+private fun EntryChange.sizes(s: Strings): String? = sizeLabel(
+    fromBytes = when (this) {
+        is EntryChange.Updated -> from.size
+        is EntryChange.Removed -> entry.size
+        is EntryChange.Added -> null
+    },
+    toBytes = if (this is EntryChange.Removed) null else entry.size,
+    s = s,
+)
 
 private fun sizeLabel(fromBytes: Long?, toBytes: Long?, s: Strings): String? = when {
     fromBytes != null && toBytes != null && fromBytes != toBytes -> "${humanSize(fromBytes, s)} → ${humanSize(toBytes, s)}"

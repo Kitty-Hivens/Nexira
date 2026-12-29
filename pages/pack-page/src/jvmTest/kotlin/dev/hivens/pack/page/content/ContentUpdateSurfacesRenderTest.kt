@@ -1,5 +1,7 @@
 package dev.hivens.pack.page.content
 
+import dev.hivens.pack.content.ContentKind
+import dev.hivens.pack.content.ContentRef
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -10,18 +12,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import dev.hivens.core.api.dto.modrinth.ModrinthFile
-import dev.hivens.core.api.dto.modrinth.ModrinthHashes
-import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.launcher.content.ContentKind
-import dev.hivens.launcher.instance.ContentRef
-import dev.hivens.launcher.instance.InstalledContent
+import dev.hivens.catalogue.api.BuildContent
+import dev.hivens.catalogue.api.BuildFile
+import dev.hivens.catalogue.api.ProjectBuild
+import dev.hivens.pack.scan.InstalledContent
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.ModUpdate
 import dev.hivens.themes.Themes
@@ -96,7 +96,7 @@ class ContentUpdateSurfacesRenderTest {
         type: String,
         published: String,
         notes: String? = null,
-    ) = ModrinthVersion(
+    ) = ProjectBuild(
         id            = id,
         projectId     = "YL57xq9U",
         name          = number,
@@ -106,9 +106,10 @@ class ContentUpdateSurfacesRenderTest {
         loaders       = listOf("neoforge"),
         datePublished = published,
         changelog     = notes,
+        content       = setOf(BuildContent.Mod),
         files         = listOf(
-            ModrinthFile(
-                hashes   = ModrinthHashes(sha1 = id.padEnd(40, '0')),
+            BuildFile(
+                sha1     = id.padEnd(40, '0'),
                 url      = "https://example.invalid/$number.jar",
                 filename = "iris-neoforge-$number.jar",
                 primary  = true,
@@ -264,7 +265,7 @@ class ContentUpdateSurfacesRenderTest {
                 icon          = null,
                 busyVersionId = null,
                 mcVersion     = "1.21.1",
-                loader        = "neoforge",
+                runs          = listOf("neoforge"),
                 onPick        = {},
                 onDismiss     = {},
             )
@@ -283,7 +284,7 @@ class ContentUpdateSurfacesRenderTest {
     ): BufferedImage {
         val out = Path.of("build/render", name)
         Files.createDirectories(out.parent)
-        val scene = ImageComposeScene(width, height, density = density) {
+        val scene = TestScene(width, height, density = density) {
             NxThemed(Themes.default, dark = true) { content() }
         }
         val png = try {

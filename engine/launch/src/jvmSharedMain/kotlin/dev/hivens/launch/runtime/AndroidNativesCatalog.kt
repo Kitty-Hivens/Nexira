@@ -18,7 +18,7 @@ data class AndroidNativesAsset(
 
 /**
  * The natives a phone is given for one LWJGL release: the libraries LWJGL itself builds for that release, and the ones
- * the host adds (the host core, the stand-in for GLFW, the GL layer), which are the same in every release.
+ * the host adds (the host core, the stand-ins for GLFW and SDL, the GL layer, the shader compilers).
  *
  * The digests are pinned here, in the launcher, for the reason the Java builds' are: a phone cannot run what it
  * unpacked to find out whether it works, and a checksum fetched from the host that serves the archive proves nothing
@@ -53,8 +53,11 @@ class AndroidNativesCatalog(releases: List<AndroidNativesRelease>) {
     companion object {
         private const val RELEASES = "https://github.com/Kitty-Hivens/nexira-android-lwjgl/releases/download"
 
-        /** Where an archive of the release for [lwjglVersion] is published, named the way the build scripts name it. */
-        fun assetUrl(lwjglVersion: String, name: String): String = "$RELEASES/lwjgl-$lwjglVersion/$name"
+        /**
+         * Where an archive of [release] is published. That is the LWJGL version, with `-r2` and so on behind it where the
+         * natives of one version were released again: the archives of the first stay what launchers already out expect.
+         */
+        fun assetUrl(release: String, name: String): String = "$RELEASES/lwjgl-$release/$name"
 
         val PINNED = AndroidNativesCatalog(ANDROID_NATIVES_PINS)
     }

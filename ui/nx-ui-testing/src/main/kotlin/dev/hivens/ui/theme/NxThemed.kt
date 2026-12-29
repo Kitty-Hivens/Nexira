@@ -14,21 +14,20 @@ import dev.hivens.themes.api.ThemePreview
  * look around answers.
  *
  * Every other axis is drawn as the look around answers it, and where none is around as the [PreviewLook]
- * on the class path answers it, with decorative movement held still by [reduceMotion].
+ * on the class path answers it.
  */
 @Composable
 fun NxThemed(
     theme: Theme,
     dark: Boolean = true,
     interfaceText: String? = null,
-    reduceMotion: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val preview = if (LocalLookProvision.current === LookProvision.NONE) PreviewLook.found else null
     if (preview == null) {
         ThemePreview(theme, dark) { Bridged(interfaceText, content) }
     } else {
-        preview.Provide(dark, reduceMotion) { ThemePreview(theme, dark) { Bridged(interfaceText, content) } }
+        preview.Provide(dark) { ThemePreview(theme, dark) { Bridged(interfaceText, content) } }
     }
 }
 

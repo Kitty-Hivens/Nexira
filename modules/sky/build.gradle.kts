@@ -46,6 +46,7 @@ kotlin {
                 // sound APIs the sky asks of.
                 api(project(":ui:pixel-ui"))
                 // The places it leads to come from whatever modules bring them, through the places API.
+                implementation(project(":kernel:widget-api"))
                 implementation(project(":modules:places-api"))
                 implementation(libs.compose.foundation)
             }
@@ -53,6 +54,7 @@ kotlin {
 
         getByName("jvmTest") {
             dependencies {
+                implementation(project.dependencies.testFixtures(project(":host:toolkit-compose")))
                 implementation(kotlin("test"))
                 // The sky drawn off screen to a picture, which needs Skia for this machine.
                 implementation(compose.desktop.currentOs)

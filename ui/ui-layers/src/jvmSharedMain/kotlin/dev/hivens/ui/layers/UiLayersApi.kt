@@ -26,7 +26,7 @@ import dev.hivens.module.ApiVersion
  * loader refuses it where this launcher carries a version that does not serve that one.
  */
 object UiLayersApi {
-    /** What a manifest names this API by, and what a document names the module by to bring it in. */
+    /** What a manifest names this API by, and what a requirement names the module by. */
     const val ID: String = "nexira.ui.layers"
 
     /**

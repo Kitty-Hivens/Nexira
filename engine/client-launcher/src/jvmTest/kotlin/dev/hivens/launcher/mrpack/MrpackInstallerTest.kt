@@ -1,14 +1,20 @@
 package dev.hivens.launcher.mrpack
 
+import java.io.IOException
+import dev.hivens.launch.api.loader.LoaderChoice
+import dev.hivens.launch.api.loader.LoaderResolver
+import dev.hivens.launch.runtime.loader.LoadersBrought
+import dev.hivens.pack.content.InstanceState
+import dev.hivens.pack.content.PackFileRecord
+import dev.hivens.pack.content.ResourcePackChoice
 import dev.hivens.test.testTransferEngine
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.launch.IJavaManager
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderRegistry
-import dev.hivens.launcher.record.PackFileRecord
 import dev.hivens.launcher.sources.EngineSources
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -52,7 +58,7 @@ class MrpackInstallerTest {
 
     private fun sha1(b: ByteArray) = MessageDigest.getInstance("SHA-1").digest(b).joinToString("") { "%02x".format(it) }
 
-    private class FakeRepository : IPackRepository {
+    private class FakeRepository : PackRepository {
         val stored = mutableListOf<PackInstance>()
         override fun observe(): StateFlow<List<PackInstance>> = MutableStateFlow(stored)
         override suspend fun list(): List<PackInstance> = stored
@@ -62,25 +68,33 @@ class MrpackInstallerTest {
     }
 
     private val fakeJava = object : IJavaManager {
-        override suspend fun getJavaPath(version: String): Path = Path.of("/bin/java")
         override suspend fun getJavaPathForMajor(javaMajor: Int, onProgress: (String) -> Unit): Path = Path.of("/bin/java")
     }
 
     // -- pure helpers ---------------------------------------------------------
 
+    /** Two loaders as modules bring them, one of which the format calls by another name. */
+    private val brought = object : LoadersBrought {
+        override fun resolver(loader: String, mcVersion: String): LoaderResolver? = null
+        override fun choices(mcVersion: String): List<LoaderChoice> = all()
+        override fun all(): List<LoaderChoice> = listOf(
+            LoaderChoice("neoforge", "NeoForge", "test"),
+            LoaderChoice("unheard", "Unheard", "test", alsoCalled = setOf("unheard-loader")),
+        )
+    }
+
     private fun bareInstaller(): MrpackInstaller {
         val dead = HttpClientProvider { HttpClient(MockEngine { respond("", HttpStatusCode.NotFound) }) }
-        val provisioner = RuntimeProvisioner(tempDir("libs"), tempDir("assets"), dead, testTransferEngine(dead), json)
+        val provisioner = RuntimeProvisioner(tempDir("libs"), tempDir("assets"), dead, testTransferEngine(dead), json, loaderRegistry = LoaderRegistry(brought))
         return MrpackInstaller(testTransferEngine(dead), json, fakeJava, provisioner, FakeRepository(), tempDir("data"))
     }
 
     @Test
-    fun `resolveLoader maps modrinth dependency keys to registry ids`() {
+    fun `resolveLoader asks the loaders brought in which of them a dependency names`() {
         val it = bareInstaller()
         assertEquals("neoforge" to "21.1.1", it.resolveLoader(mapOf("minecraft" to "1.21.1", "neoforge" to "21.1.1")))
-        assertEquals("forge" to "47.2.0", it.resolveLoader(mapOf("forge" to "47.2.0")))
-        assertEquals("fabric" to "0.16.0", it.resolveLoader(mapOf("fabric-loader" to "0.16.0")))
-        assertEquals("quilt" to "0.26.0", it.resolveLoader(mapOf("quilt-loader" to "0.26.0")))
+        assertEquals("unheard" to "0.16.0", it.resolveLoader(mapOf("minecraft" to "1.21.1", "unheard-loader" to "0.16.0")))
+        assertEquals("absent-loader" to "1.0", it.resolveLoader(mapOf("minecraft" to "1.21.1", "absent-loader" to "1.0")), "refused by name, never taken for vanilla")
         assertEquals(null to "", it.resolveLoader(mapOf("minecraft" to "1.20.1")))
     }
 
@@ -153,8 +167,14 @@ class MrpackInstallerTest {
         val repo = FakeRepository()
         val installer = MrpackInstaller(testTransferEngine(provider), json, fakeJava, provisioner, repo, dataDir)
 
-        val instance = installer.install(buildMrpack())
+        val steps = mutableListOf<Triple<Int, Int, String>>()
+        val instance = installer.install(buildMrpack(), progress = { current, total, name -> steps += Triple(current, total, name) })
 
+        assertEquals(
+            setOf("config/foo.txt", "options.txt"),
+            steps.filter { it.second == 2 }.map { it.third }.toSet() intersect setOf("config/foo.txt", "options.txt"),
+            "the files the archive carries are counted as they are written",
+        )
         assertEquals(PackOrigin.Local, instance.packRef.origin)
         assertEquals("Test Pack", instance.displayName)
         assertEquals("1.20.1", instance.cachedManifest?.minecraftVersion)
@@ -184,8 +204,11 @@ class MrpackInstallerTest {
         val instance = installer.install(
             buildMrpack(),
             source = MrpackSource(EngineSources.Modrinth, id = "AABBCCDD", version = "1.5.0"),
+            title = "Simply Optimized",
         )
 
+        assertEquals("Simply Optimized", instance.displayName, "by its project, and not by what the archive calls the build")
+        assertTrue(instance.instanceDirName.startsWith("Simply Optimized-"), instance.instanceDirName)
         assertEquals(EngineSources.Modrinth, instance.packRef.origin, "Modrinth install is tracked, not Local")
         assertEquals("AABBCCDD", instance.packRef.id, "pack id is the Modrinth project id")
         assertEquals("1.5.0", instance.packRef.version)
@@ -485,6 +508,68 @@ class MrpackInstallerTest {
         assertEquals(recordBefore, clientDir.resolve(PackFileRecord.FILE_NAME).readText())
     }
 
+    /** A version that ships [packs] among its overrides, and the game's options where [options] is given. */
+    private fun buildPackOfPacks(packs: Map<String, String>, options: String?): Path {
+        val file = Files.createTempFile("test-rp", ".mrpack").also { tempDirs.add(it) }
+        ZipOutputStream(Files.newOutputStream(file)).use { zos ->
+            fun entry(name: String, text: String) {
+                zos.putNextEntry(ZipEntry(name)); zos.write(text.toByteArray()); zos.closeEntry()
+            }
+            entry("modrinth.index.json", """{"formatVersion":1,"game":"minecraft","versionId":"1","name":"Test Pack","dependencies":{"minecraft":"1.20.1"},"files":[]}""")
+            packs.forEach { (name, text) -> entry("overrides/resourcepacks/$name", text) }
+            options?.let { entry("overrides/options.txt", it) }
+        }
+        return file
+    }
+
+    private val bothOn = "fov:0.0\nresourcePacks:[\"vanilla\",\"file/a.zip\",\"file/b.zip\"]\n"
+
+    /** Updates from a version that selects both to one with [options], over what the player selected, and gives what is there after. */
+    private suspend fun optionsAfter(options: String?): String {
+        val dataDir = tempDir("data")
+        val installer = updatableInstaller(dataDir)
+        val packs = mapOf("a.zip" to "A", "b.zip" to "B")
+        val instance = installer.install(buildPackOfPacks(packs, bothOn))
+        val clientDir = dataDir.resolve("instances").resolve(instance.instanceDirName)
+        Files.writeString(clientDir.resolve("options.txt"), "fov:0.5\nresourcePacks:[\"vanilla\"]\n")
+        // Twice, since the second goes by what the first one wrote down.
+        installer.update(instance, buildPackOfPacks(packs, bothOn))
+        installer.update(instance, buildPackOfPacks(packs, options))
+        return clientDir.resolve("options.txt").readText()
+    }
+
+    @Test
+    fun `a version that changes other options leaves the player's selection`() = runTest {
+        assertEquals("fov:1.0\nresourcePacks:[\"vanilla\"]\n", optionsAfter(bothOn.replace("fov:0.0", "fov:1.0")))
+    }
+
+    @Test
+    fun `a version that selects other packs has its own selection`() = runTest {
+        val onlyA = "fov:0.0\nresourcePacks:[\"vanilla\",\"file/a.zip\"]\n"
+        assertEquals(onlyA, optionsAfter(onlyA))
+    }
+
+    /** An author who moves the options into a mod of defaults ships the file no longer. It was deleted with the player's keys in it. */
+    @Test
+    fun `a version that ships no options any more leaves the player's`() = runTest {
+        assertEquals("fov:0.5\nresourcePacks:[\"vanilla\"]\n", optionsAfter(null))
+    }
+
+    @Test
+    fun `an instance from before the selection was kept keeps the player's and records the version's`() = runTest {
+        val dataDir = tempDir("data")
+        val installer = updatableInstaller(dataDir)
+        val instance = installer.install(buildPackOfPacks(mapOf("a.zip" to "A"), "fov:0.0\n"))
+        val clientDir = dataDir.resolve("instances").resolve(instance.instanceDirName)
+        Files.delete(clientDir.resolve(InstanceState.RESOURCE_PACKS))
+        Files.writeString(clientDir.resolve("options.txt"), "resourcePacks:[]\n")
+
+        installer.update(instance, buildPackOfPacks(mapOf("a.zip" to "A"), bothOn))
+
+        assertEquals("fov:0.0\nresourcePacks:[]\n", clientDir.resolve("options.txt").readText())
+        assertEquals(listOf("vanilla", "a.zip", "b.zip"), ResourcePackChoice.ofBuild(clientDir))
+    }
+
     /** An installer whose engine serves [archive] at [ARCHIVE_URL], beside the vanilla runtime. */
     private fun urlInstaller(archive: ByteArray, repo: FakeRepository, dataDir: Path): MrpackInstaller {
         val base = engine()
@@ -551,6 +636,78 @@ class MrpackInstallerTest {
             bareInstaller().archivePaths(buildMrpack()),
             "not the client-unsupported file and not the server override",
         )
+    }
+
+    // -- what is the player's ------------------------------------------------
+
+    /** An archive of overrides alone. */
+    private fun overridesPack(version: String, vararg entries: Pair<String, String>, files: String = ""): Path {
+        val file = Files.createTempFile("test-o", ".mrpack").also { tempDirs.add(it) }
+        ZipOutputStream(Files.newOutputStream(file)).use { zos ->
+            zos.putNextEntry(ZipEntry("modrinth.index.json"))
+            zos.write("""{"formatVersion":1,"game":"minecraft","versionId":"$version","name":"Test Pack","dependencies":{"minecraft":"1.20.1"},"files":[$files]}""".toByteArray())
+            zos.closeEntry()
+            entries.forEach { (path, text) ->
+                zos.putNextEntry(ZipEntry("overrides/$path")); zos.write(text.toByteArray()); zos.closeEntry()
+            }
+        }
+        return file
+    }
+
+    @Test
+    fun `an update leaves the worlds and the servers of the player`() = runTest {
+        val dataDir = tempDir("data")
+        val installer = updatableInstaller(dataDir)
+        val installed = installer.install(overridesPack("1", "saves/Hub/level.dat" to "WORLD", "saves/Old/level.dat" to "OLD", "servers.dat" to "S1"))
+        val clientDir = dataDir.resolve("instances").resolve(installed.instanceDirName)
+        Files.writeString(clientDir.resolve("saves/Hub/level.dat"), "played a while")
+        Files.writeString(clientDir.resolve("servers.dat"), "mine and theirs")
+
+        val second = installer.update(installed, overridesPack("2", "saves/Hub/level.dat" to "WORLD 2", "saves/New/level.dat" to "NEW", "servers.dat" to "S2"))
+
+        assertEquals("played a while", clientDir.resolve("saves/Hub/level.dat").readText())
+        assertEquals("OLD", clientDir.resolve("saves/Old/level.dat").readText(), "a world the pack stopped shipping stays")
+        assertEquals("NEW", clientDir.resolve("saves/New/level.dat").readText())
+        assertEquals("mine and theirs", clientDir.resolve("servers.dat").readText())
+        assertEquals(setOf("saves/New/level.dat"), PackFileRecord.read(clientDir).keys, "what is the player's is not on record as placed")
+
+        installer.update(second, overridesPack("3", "config/a.txt" to "A"))
+        assertEquals("mine and theirs", clientDir.resolve("servers.dat").readText())
+        assertEquals("NEW", clientDir.resolve("saves/New/level.dat").readText())
+    }
+
+    @Test
+    fun `a list of servers nobody touched is brought up to date`() = runTest {
+        val dataDir = tempDir("data")
+        val installer = updatableInstaller(dataDir)
+        val installed = installer.install(overridesPack("1", "servers.dat" to "S1"))
+
+        installer.update(installed, overridesPack("2", "servers.dat" to "S2"))
+
+        assertEquals("S2", dataDir.resolve("instances").resolve(installed.instanceDirName).resolve("servers.dat").readText())
+    }
+
+    /** A link stands in for a disk that takes two spellings of a name for one file, where this one does not. */
+    @Test
+    fun `a file renamed by its letters alone is not retired after it was placed`() = runTest {
+        val dataDir = tempDir("data")
+        val installer = updatableInstaller(dataDir)
+        val installed = installer.install(overridesPack("1", "config/a.txt" to "OLD"))
+        val clientDir = dataDir.resolve("instances").resolve(installed.instanceDirName)
+        if (!Files.exists(clientDir.resolve("Config"))) Files.createSymbolicLink(clientDir.resolve("Config"), clientDir.resolve("config"))
+
+        installer.update(installed, overridesPack("2", "Config/a.txt" to "NEW"))
+
+        assertEquals("NEW", clientDir.resolve("Config/a.txt").readText())
+    }
+
+    @Test
+    fun `an address that is not https is never asked`() = runTest {
+        val entry = """{"path":"mods/cool.jar","hashes":{"sha1":"${sha1(modBytes)}"},"downloads":["http://192.168.0.1/cool.jar"],"fileSize":${modBytes.size}}"""
+        served.clear()
+        val refused = assertFailsWith<IOException> { updatableInstaller(tempDir("data")).install(overridesPack("1", files = entry)) }
+        assertTrue("https" in refused.message.orEmpty(), refused.message)
+        assertTrue(served.none { it.startsWith("http://") }, "$served")
     }
 
     private companion object {

@@ -32,7 +32,7 @@ internal object PointerMenu : ContextMenuRepresentation {
             onDismissRequest = { state.status = ContextMenuState.Status.Closed },
         ) {
             for (item in shown.items) {
-                NxMenuItem(item.label) {
+                NxMenuItem(item.label, enabled = item.enabled) {
                     state.status = ContextMenuState.Status.Closed
                     item.onClick()
                 }

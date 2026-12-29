@@ -78,9 +78,9 @@ class LauncherFilesTest {
     }
 
     @Test
-    fun `the host's files from before the modules are handed over to read, and only those`() {
-        assertEquals(data.resolve("customization.json"), files.carried("customization.json"))
-        assertNull(files.carried("settings.json"))
+    fun `the host's file from before the modules is handed over to read, and only that`() {
+        assertEquals(data.resolve("widget-modules.json"), files.carried("widget-modules.json"))
+        assertNull(files.carried("customization.json"))
     }
 
     @Test

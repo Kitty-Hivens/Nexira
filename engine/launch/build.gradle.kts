@@ -56,15 +56,20 @@ kotlin {
                 api(project(":engine:launch-api"))
                 implementation(project(":kernel:scope"))
 
+                implementation(project(":artifacts:action-ring"))
                 api(project(":engine:client-core"))
+                // The rule `mods/` is held to before a bound launch. api: the controller takes it in its constructor.
+                api(project(":engine:pack-content"))
                 implementation(project(":artifacts:files"))
                 implementation(project(":artifacts:http"))
                 implementation(project(":artifacts:transfers"))
                 implementation(project(":artifacts:machine"))
                 implementation(project(":artifacts:jvm-args"))
                 implementation(project(":artifacts:redaction"))
+                // Where a server stands that an older game is told to go to.
+                implementation(project(":artifacts:server-address"))
                 // A launch bound to a server mints its session right before the spawn, so it asks the sign-in.
-                implementation(project(":engine:client-auth"))
+                implementation(project(":modules:account-sessions-api"))
 
                 implementation(libs.slf4j.api)
                 // Every line of one launch carries its own tag across each dispatcher hop, so a log can be sliced

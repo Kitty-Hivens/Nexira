@@ -1,7 +1,8 @@
 package dev.hivens.core.api.dto.smrt
 
-import dev.hivens.packs.api.PackAuthRequirement
-import dev.hivens.core.update.VersionChannel
+import dev.hivens.pack.content.OffName
+import dev.hivens.packs.api.SignInNeed
+import dev.hivens.catalogue.api.VersionChannel
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -46,16 +47,9 @@ data class SmrtPackManifest(
     val loader: SmrtLoader,
     val java: SmrtJava,
     /**
-     * Auth provider the pack requires the user to be signed in with
-     * before launch. Absent for a pack that wants a licence alone; present
-     * (today only `smartycraft`) for packs bound to a specific game
-     * server. The launcher uses this to (a) gate Play on the right
-     * sign-in and (b) refresh the session right before spawn so a
-     * cold mod-load does not age the token out. A future
-     * `kind` value the client does not recognise decodes to null
-     * (see [SmrtAuthLenientSerializer]) -- the launcher then wants
-     * a licence for the pack rather than failing the whole
-     * manifest parse.
+     * Whose account the pack is played as, absent for one that wants a licence alone. A block that
+     * cannot be read leaves the pack wanting a licence rather than failing the whole manifest
+     * (see [SmrtAuthLenientSerializer]).
      */
     @Serializable(with = SmrtAuthLenientSerializer::class)
     val auth: SmrtAuth? = null,
@@ -67,45 +61,26 @@ data class SmrtPackManifest(
 }
 
 /**
- * Wire shape of the optional `auth` block on a pack manifest.
- * Discriminated by `kind` so the mirror can add provider variants
- * (mojang / elyby / one_of) without breaking older clients --
- * `ignoreUnknownKeys` on the decoder lets a future field land
- * additively.
+ * Wire shape of the optional `auth` block on a pack manifest. [kind] is an open vocabulary: a licence
+ * of the game by either of two names, or the provider of the accounts the pack is played as.
  */
 @Serializable
-@OptIn(ExperimentalSerializationApi::class)
-@JsonClassDiscriminator("kind")
-sealed class SmrtAuth {
-    @Serializable
-    @SerialName("smartycraft")
-    data class Smartycraft(
-        /** SC server id the join + auth bind to (e.g. `Industrial`). */
-        @SerialName("server_id") val serverId: String,
-    ) : SmrtAuth()
-}
+data class SmrtAuth(
+    val kind: String,
+    /** The server the mirror still names on older packs. Read by nobody here: a session opens every server of a provider. */
+    @SerialName("server_id") val serverId: String? = null,
+)
 
 /**
- * Bridge the wire-shape [SmrtAuth] to the domain
- * [PackAuthRequirement] the launcher consumes. New provider variants
- * land here as the mirror grows additional `kind` values.
+ * What [SmrtAuth] asks of the launcher, or null for a licence, which a pack that names nobody wants as well. A provider the
+ * build does not carry does not start the pack.
  */
-fun SmrtAuth.toDomain(): PackAuthRequirement = when (this) {
-    is SmrtAuth.Smartycraft -> PackAuthRequirement.SmartyCraft(serverId)
-}
+fun SmrtAuth.toDomain(): SignInNeed? = if (kind in LICENCES) null else SignInNeed(kind)
 
-/**
- * Wire decoder that accepts the known [SmrtAuth] variants and silently
- * folds any other `kind` value (or a malformed payload) to null --
- * forward-compat for mirror manifests that gain `mojang` / `elyby` /
- * other providers before the client learns them. Without this the
- * default sealed-class serializer would throw on unknown discriminator
- * and abort the entire [SmrtPackManifest] decode, breaking browse +
- * install for older clients.
- *
- * Encoding stays on the standard sealed path so writing a known
- * requirement round-trips byte-identically.
- */
+/** The mirror's own words for a pack played on a licence, and for one that takes a licence beside another account. */
+private val LICENCES = setOf("", "microsoft", "both")
+
+/** Reads a block of a shape this client cannot make sense of as none, so that it does not cost the pack its manifest. */
 object SmrtAuthLenientSerializer : KSerializer<SmrtAuth?> {
     private val delegate = SmrtAuth.serializer().nullable
     private val log = LoggerFactory.getLogger(SmrtAuthLenientSerializer::class.java)
@@ -115,20 +90,10 @@ object SmrtAuthLenientSerializer : KSerializer<SmrtAuth?> {
         val jsonDecoder = decoder as? JsonDecoder ?: return delegate.deserialize(decoder)
         val element = jsonDecoder.decodeJsonElement()
         if (element is JsonNull) return null
-        val obj = element as? JsonObject ?: return null
-        val kind = obj["kind"]?.jsonPrimitive?.contentOrNull
-        return when (kind) {
-            // Same reading as the unknown kind, and for the same reason as in
-            // [SmrtSourceLenientSerializer]: a block this client cannot make sense
-            // of leaves the pack wanting a licence rather than unopenable. The launcher
-            // then asks for another sign-in than the mirror wanted, so it is logged
-            // at a level somebody reads.
-            "smartycraft" -> runCatching {
-                jsonDecoder.json.decodeFromJsonElement(SmrtAuth.Smartycraft.serializer(), obj)
-            }.onFailure { log.warn("smrt manifest: a {} auth block did not decode, the pack is read as one that wants a licence", kind, it) }
-                .getOrNull()
-            else          -> null
-        }
+        // The launcher then asks for another sign-in than the mirror wanted, so it is logged at a level somebody reads.
+        return runCatching { jsonDecoder.json.decodeFromJsonElement(SmrtAuth.serializer(), element) }
+            .onFailure { log.warn("smrt manifest: an auth block did not decode, the pack is read as one that wants a licence", it) }
+            .getOrNull()
     }
 
     override fun serialize(encoder: Encoder, value: SmrtAuth?) {
@@ -212,23 +177,9 @@ data class SmrtAssetEntry(
     val source: SmrtSource,
     val display: SmrtDisplay? = null,
 ) {
-    /**
-     * Whether the player may switch this asset off: one the curator did not mark
-     * required, in a folder the game reads packs from, where a `.disabled` name
-     * keeps the file and stops the game listing it. A config is placed whatever its
-     * flag says, since there is no off for a file the game reads by its path.
-     */
-    val toggleable: Boolean
-        get() = !required && hasOffName
-
-    /**
-     * Whether this asset can sit under a `.disabled` name at all, required or not.
-     * A required one is never put there by the launcher, but it can be found there:
-     * switched off while it was optional, or by hand before it was the pack's to
-     * guard. Every path that places it has to move it back.
-     */
+    /** Whether this asset is a pack the game lists, which an earlier launcher could leave under a `.disabled` name. */
     val hasOffName: Boolean
-        get() = isPackArchive(dest)
+        get() = OffName.isPackArchive(dest)
 
     /**
      * The key the player's choice about this asset is kept under, the way
@@ -252,20 +203,6 @@ data class SmrtAssetEntry(
         get() = ASSET_KEY_PREFIX + dest
 
     companion object {
-        /** The folders an asset can be switched off in, see [toggleable]. */
-        val TOGGLEABLE_ASSET_DIRS = listOf("resourcepacks/", "shaderpacks/")
-
-        /**
-         * Whether [dest] is a pack the game lists as one entry: a `.zip` directly in
-         * one of [TOGGLEABLE_ASSET_DIRS]. A file a level further down is part of a
-         * pack shipped unpacked, and a sibling such as OptiFine's `X.zip.txt` is the
-         * settings of one, so an off name on either breaks the pack it belongs to
-         * rather than switching anything off.
-         */
-        fun isPackArchive(dest: String): Boolean = TOGGLEABLE_ASSET_DIRS.any { dir ->
-            dest.startsWith(dir) && '/' !in dest.removePrefix(dir) && dest.endsWith(".zip", ignoreCase = true)
-        }
-
         /** What sets an asset's [stableKey] apart from a mod's. */
         const val ASSET_KEY_PREFIX = "asset:"
     }
@@ -394,7 +331,7 @@ object SmrtSourceLenientSerializer : KSerializer<SmrtSource> {
  * sensible defaults derived from filename / dest when absent.
  *
  * [role], [requires] and [incompatibleWith] are read by the optional-content
- * rules (dev.hivens.core.data.OptionalContentRules): enabling a mod turns on what
+ * rules (dev.hivens.packs.api.BuildContents.switched): enabling a mod turns on what
  * it requires and turns off its role-mates and declared incompatibilities, and
  * a selection that breaks them is shown on the mod's row. They are not drawn as
  * a tree or as grouped pickers. All additive: a manifest without them parses

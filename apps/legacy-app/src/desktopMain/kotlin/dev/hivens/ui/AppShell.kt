@@ -3,32 +3,28 @@
 
 package dev.hivens.ui
 
+import dev.hivens.window.input.api.WindowInputs
 import dev.hivens.notices.api.NotifAction
+import dev.hivens.notices.api.NoticeCall
+import dev.hivens.notices.api.NoticesKeys
 import dev.hivens.ui.host.hostService
 import dev.hivens.ui.host.HostGraph
 import dev.hivens.ui.theme.ProvideInterfaceText
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.toArgb
 import coil3.disk.directory
 import dev.hivens.app.information.api.AppInformation
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.data.ModuleId
 import java.nio.file.Path
 import dev.hivens.update.sets.WholeFileUpdateLeftovers
 import dev.hivens.stores.NewerBuildData
-import dev.hivens.packs.api.PackOrigin
 import dev.hivens.stores.ReadOnlyReason
 import dev.hivens.stores.ReadOnlyStore
-import dev.hivens.auth.SessionData
-import dev.hivens.core.diag.ActionRing
+import dev.hivens.actions.ActionRing
 import dev.hivens.launch.LaunchState
 import dev.hivens.i18n.api.LocalTranslator
 import dev.hivens.i18n.api.Strings
@@ -42,11 +38,6 @@ import dev.hivens.tray.bringBack
 import dev.hivens.tray.TrayStrings
 import dev.hivens.ui.bootstrap.ShellStartup
 import dev.hivens.ui.bootstrap.StartupPolicy
-import dev.hivens.ui.chrome.LocalChromeClose
-import dev.hivens.ui.chrome.LocalFrameRegions
-import dev.hivens.ui.chrome.LocalWindow
-import dev.hivens.ui.chrome.LocalWindowHide
-import dev.hivens.ui.chrome.ProvideDesktopWindowFrame
 import dev.hivens.ui.chrome.EscapeAsBack
 import dev.hivens.ui.chrome.inputEventOf
 import dev.hivens.ui.chrome.unclaimedPresses
@@ -56,37 +47,29 @@ import dev.hivens.ui.chrome.size
 import dev.hivens.ui.components.QuitGate
 import dev.hivens.ui.components.QuitWithGameHost
 import dev.hivens.ui.console.ConsoleCommands
-import dev.hivens.ui.customization.CustomizationStore
-import dev.hivens.ui.customization.LocalCustomization
 import dev.hivens.ui.debug.DebugOverlay
 import dev.hivens.ui.debug.DebugOverlayState
 import dev.hivens.ui.debug.IdentitySlotChromeModifier
 import dev.hivens.ui.debug.IdentityWidgetDecorator
-import dev.hivens.ui.diag.SkinemaGate
+import dev.hivens.audio.skinema.SkinemaGate
 import dev.hivens.ui.diag.UiRecoverySignal
 import dev.hivens.ui.generated.resources.Res
 import dev.hivens.ui.host.CompositionWindows
 import dev.hivens.ui.host.DesktopWindowBackend
 import dev.hivens.ui.host.HostedWindow
 import dev.hivens.ui.host.KernelLocals
-import dev.hivens.ui.host.MainWindowNavigation
-import dev.hivens.ui.host.WindowCommand
 import dev.hivens.ui.host.WindowId
 import dev.hivens.ui.host.WindowOwner
 import dev.hivens.ui.host.WindowRegistry
 import dev.hivens.ui.i18n.nexiraStrings
 import dev.hivens.ui.layers.LayerHost
 import dev.hivens.ui.layers.rememberWindowLayers
-import dev.hivens.ui.legacy.RetiredClientsGate
 import dev.hivens.ui.logic.PostLaunchGate
 import dev.hivens.ui.logic.PostLaunchMove
 import dev.hivens.ui.navigation.LauncherConfigs
 import dev.hivens.notices.api.Kind
-import dev.hivens.ui.notifications.NotificationCenter
 import dev.hivens.notices.api.Severity
-import dev.hivens.pack.page.settings.PackSettingsCategory
 import dev.hivens.ui.system.SystemNotifier
-import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.ThemeRevealHost
 import dev.hivens.ui.theme.rememberThemeReveal
 import dev.hivens.console.api.ConsoleKeys
@@ -96,22 +79,18 @@ import dev.hivens.widget.api.LocalSlotChromeModifier
 import dev.hivens.widget.api.LocalWidgetDecorator
 import dev.hivens.widget.api.WidgetRegistry
 import dev.hivens.scope.LevelScope
-import dev.hivens.widget.api.WindowInputs
 import dev.hivens.widget.model.Frame
 import dev.hivens.platform.api.Platform
 import dev.hivens.platform.api.WindowVisibility
-import dev.hivens.window.FrameRegions
 import dev.hivens.window.OpeningFrame
 import dev.hivens.window.WindowSessionRecorder
 import dev.hivens.window.keepMinimumSize
-import dev.hivens.window.minimized
 import dev.hivens.window.unminimize
 import dev.hivens.window.api.Window
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -122,13 +101,6 @@ import org.slf4j.LoggerFactory
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-
-// Windows Application User Model ID for toast routing (libnotify / SystemNotifier).
-// Matches the macOS bundleID for a single cross-platform identity; ignored on
-// Linux. Windows shows a toast only for an AUMID an installed shortcut carries:
-// the installer's shortcuts carry this one (setup.iss), and the portable build,
-// which has no shortcut, gets no toasts while Windows still reports them shown.
-private const val NEXIRA_APP_ID = "dev.hivens.nexira"
 
 // ─── App Shell ───────────────────────────────────────────────────────────────
 
@@ -148,16 +120,14 @@ private const val NEXIRA_APP_ID = "dev.hivens.nexira"
 fun AppShellContent(
     boot: LauncherBootstrap.Result,
     window: Window,
-    regions: FrameRegions,
     chrome: WindowChromeHooks,
     opening: OpeningFrame,
     frame: Frame,
-    ownFrame: Boolean,
     look: ShellLook,
     quitApp: () -> Unit,
 ) {
     HostGraph(boot.graph) {
-        ShellContent(boot, window, regions, chrome, opening, frame, ownFrame, look, quitApp)
+        ShellContent(boot, window, chrome, opening, frame, look, quitApp)
     }
 }
 
@@ -166,11 +136,9 @@ fun AppShellContent(
 private fun ShellContent(
     boot: LauncherBootstrap.Result,
     window: Window,
-    regions: FrameRegions,
     chrome: WindowChromeHooks,
     opening: OpeningFrame,
     frame: Frame,
-    ownFrame: Boolean,
     look: ShellLook,
     quitApp: () -> Unit,
 ) {
@@ -200,7 +168,7 @@ private fun ShellContent(
     // could not be made. A shell made again after a crash reload gives them another
     // try before anything in it reads them.
     remember(appLevel) { appLevel.retryFailed() }
-    val packRepository: IPackRepository = hostService()
+    val packRepository: PackRepository = hostService()
     // Shared process-lifetime scope (createdAtStart in appModule; canceled
     // by AppCoroutineScopeHook on JVM shutdown). Same instance backs
     // LauncherController.appScope and any other fire-and-forget work.
@@ -208,7 +176,7 @@ private fun ShellContent(
 
     val settings = remember { settingsService.getSettings() }
 
-    // The host's console commands, declared in ConsoleCommands, added to the console where the document brings it in,
+    // The host's console commands, declared in ConsoleCommands, added to the console where the build carries it,
     // for as long as this shell is up. The UI-debug toggle is among them only on a build that has the overlay (F9 stays
     // the primary way in). Asking for the console is also what starts it writing the launches, as the shell comes up and
     // before anything can be launched.
@@ -295,7 +263,7 @@ private fun ShellContent(
 
     // How the launcher looks and speaks is the modules'. The shell draws in the look the manager
     // answers and with the words the language module answers at the app level, and with its
-    // fallbacks where the document brings no such module (see ShellLookValues). What decides the
+    // fallbacks where the build carries no such module (see ShellLookValues). What decides the
     // look, the system's colour scheme among it, the modules read themselves.
     val words = appLevel.read(ShellLookValues.Words)
 
@@ -411,10 +379,10 @@ private fun ShellContent(
             withContext(Dispatchers.IO) { WholeFileUpdateLeftovers.tidy(dataDir) }
         }
 
-        val notificationCenter: NotificationCenter = hostService()
+        val notices = remember(appLevel) { appLevel.find(NoticesKeys.Board)?.state?.value }
         LaunchedEffect(Unit) {
             if (UiRecoverySignal.consumeRecovered()) {
-                notificationCenter.push(
+                notices?.push(
                     sourceKey = "ui-recovery",
                     sender    = AppInformation.found.name,
                     iconUrl   = null,
@@ -449,7 +417,7 @@ private fun ShellContent(
             // for whichever half the reader has.
             affected.groupBy({ it.first }, { it.second }).forEach { (reason, names) ->
                 val named = names.joinToString(", ")
-                notificationCenter.push(
+                notices?.push(
                     sourceKey = "storage-read-only-${reason.name.lowercase()}",
                     sender    = AppInformation.found.name,
                     iconUrl   = null,
@@ -471,7 +439,7 @@ private fun ShellContent(
         val crashNotice by widgetModules.crashNotice.collectAsState()
         LaunchedEffect(crashNotice) {
             val notice = crashNotice ?: return@LaunchedEffect
-            notificationCenter.push(
+            notices?.push(
                 sourceKey = "widget-module-crash",
                 sender    = AppInformation.found.name,
                 iconUrl   = null,
@@ -489,13 +457,12 @@ private fun ShellContent(
         // nothing until asked. The check lists one directory and stops at the first
         // entry -- measuring gigabytes is the surface's job, when it is opened.
         val retiredClients: RetiredClientScanner = hostService()
-        val retiredGate: RetiredClientsGate = hostService()
         LaunchedEffect(Unit) {
             val count = withContext(Dispatchers.IO) {
                 if (retiredClients.anyLeftBehind()) retiredClients.count() else 0
             }
             if (count == 0) return@LaunchedEffect
-            notificationCenter.push(
+            notices?.push(
                 sourceKey = "retired-clients",
                 sender    = AppInformation.found.name,
                 iconUrl   = null,
@@ -504,18 +471,10 @@ private fun ShellContent(
                 title     = s.text("retiredTitle"),
                 body      = s.text("retiredNoticeBody", count),
                 actions   = listOf(
-                    NotifAction(
-                        id = "retired-clients-open",
-                        label = s.text("retiredNoticeAction"),
-                        onClick = { retiredGate.show() },
-                    ),
+                    NotifAction(s.text("retiredNoticeAction"), NoticeCall(ShowRetiredClients.id)),
                 ),
             )
         }
-        // What a build before the rail's own selection left in the customization file,
-        // provided as [LocalCustomization]: the left rail's defaults of its selection.
-        val customizations: CustomizationStore = hostService()
-        val customization = customizations.settings
 
         // Localized tray labels, derived from the active locale's strings.
         // Strings is a data class, so its structural equality lets the
@@ -546,7 +505,9 @@ private fun ShellContent(
                 },
                 bringUpNotifier = { icon ->
                     withContext(Dispatchers.IO) {
-                        SystemNotifier.init(appName = AppInformation.found.name, appId = NEXIRA_APP_ID, iconBytes = icon)
+                        // Windows shows a notice only for an id that an installed shortcut carries, which is the
+                        // installer's (setup.iss). The portable build has no shortcut and gets none.
+                        SystemNotifier.init(appName = AppInformation.found.name, appId = AppInformation.found.id, iconBytes = icon)
                     }
                 },
                 // Off the composition dispatcher: Res.readBytes is suspend but never
@@ -601,12 +562,11 @@ private fun ShellContent(
 
         // The console is a window of its own beside this one (see ShellHost) and
         // draws in what this shell decided, published for it here.
-        PublishShellLook(look, appLevel, interfaceText, customization)
+        PublishShellLook(look, appLevel, interfaceText)
 
         // ── Main window ────────────────────────────────────────────────
         // The close path: hide to the tray if it is available, else quit. Hoisted so
-        // the OS close request and the custom caption Close button (LocalChromeClose)
-        // share it.
+        // the OS close request and the window's own close command share it.
         val onCloseChrome: () -> Unit = {
             if (tray.canBeReady) {
                 // canBeReady (not isSupported) so we don't kill the launcher
@@ -625,22 +585,15 @@ private fun ShellContent(
         // shell mounts. Plain assignments -- the window reads the hooks at
         // event time, and recomposition keeps them pointing at fresh captures.
         chrome.onCloseRequest = onCloseChrome
-        // The main window as the host has it: what its WindowHost reads cut down to what
-        // its config allows, every window command, its own close path, and a raise that
-        // also brings it back from the tray, the same two steps a second launch takes.
+        // The main window as the host has it: its own close path, and a raise that also
+        // brings it back from the tray, the same two steps a second launch takes.
         val closeMain by rememberUpdatedState(onCloseChrome)
         // What the person does in the window that nothing focused took, for whatever in the document takes it.
         val mainInput = remember { WindowInputs() }
-        val backendScope = rememberCoroutineScope()
         val mainBackend = remember(window) {
             DesktopWindowBackend(
                 window   = window,
                 platform = platform,
-                scope    = backendScope,
-                commands = WindowCommand.entries.toSet(),
-                frame    = frame,
-                ownFrame = ownFrame,
-                regions  = regions,
                 onClose  = { closeMain() },
                 onRaise  = {
                     revealWindow()
@@ -686,7 +639,6 @@ private fun ShellContent(
 
             KernelLocals {
             CompositionLocalProvider(
-                LocalCustomization                       provides customization,
                 // Dev UI-debug seams: report-only bounds instrumentation, mounted
                 // ONLY while a non-release build has the overlay on AND a facet needs
                 // it -- else identity, so a dev build with the overlay off runs the
@@ -698,10 +650,6 @@ private fun ShellContent(
                 LocalSlotChromeModifier                  provides
                     if (debugOverlay.available && debugOverlay.enabled && debugOverlay.needsDecorators)
                         debugOverlay.slotChrome else IdentitySlotChromeModifier,
-                LocalWindow                              provides window,
-                LocalFrameRegions                        provides regions,
-                LocalChromeClose                         provides onCloseChrome,
-                LocalWindowHide                          provides { window.visible(false) },
             ) {
             // Every axis of the look the manager answers, around all the window draws.
             // The shell knows none of them: it wraps what it draws in the one value.
@@ -710,11 +658,6 @@ private fun ShellContent(
             // The main window in the host's registry, and its level, for as long as
             // this shell draws it. The console is a window of its own beside it.
             HostedWindow(WindowId.Main, WindowOwner.Launcher, mainBackend, windowRegistry) {
-            // The caption buttons and the drag lane offer what the window allows, read off
-            // the window's level, so they stand inside it.
-            ProvideDesktopWindowFrame(window, regions, onCloseChrome) {
-            // A notification action opens here, in the main window, and raises it.
-            MainWindowNavigation(raise = mainBackend::raise)
             // A press nothing under the pointer took is the window's input too, and so are the thumb buttons.
             LayerHost(
                 windowLayers,
@@ -762,10 +705,9 @@ private fun ShellContent(
                 )
             }
             } // end LayerHost
-            } // end ProvideDesktopWindowFrame
             } // end HostedWindow(Main)
             } // end Look.Provide
-            } // end CompositionLocalProvider(LocalCustomization)
+            } // end CompositionLocalProvider
             } // end KernelLocals
         }
     }

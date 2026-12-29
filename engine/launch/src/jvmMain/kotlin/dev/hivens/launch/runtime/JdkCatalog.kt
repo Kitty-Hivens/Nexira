@@ -52,6 +52,15 @@ internal object JdkCatalog {
     fun urls(major: Int, target: RuntimeTarget): List<String> =
         if (target.os == "linux" && target.linuxLibc == Libc.BIONIC) emptyList()
         else sources.mapNotNull { it.url(major, target) }
+
+    /**
+     * The major that is run on [target] where [major] is asked for. It is another one in one place: nobody builds Java 8
+     * for Windows on arm64, and there the games from 1.13 on and the installer of Forge run on 11. Not on 17, whose JVM
+     * is closed to the reflection an older Forge needs. The build carries a zlib of its own, which the installer needs.
+     *
+     * Forge for 1.13 and 1.14 ends on it as it starts: its ASM 6.2 does not read the class files of Java 11.
+     */
+    fun runsOn(major: Int, target: RuntimeTarget): Int = if (major == 8 && target.os == "win" && target.arch == "arm64") 11 else major
 }
 
 internal object BellSoftSource : JdkSource {
@@ -63,8 +72,8 @@ internal object BellSoftSource : JdkSource {
      * game does not use) and the aarch64 ones are the plain JDK throughout, so the
      * names below are the ones that exist for every pinned major.
      *
-     * Windows on arm64 has no Java 8: nobody builds one, so the Minecraft that needs it
-     * has nothing to run on there.
+     * Windows on arm64 has no Java 8, since nobody builds one, and 11 is here for it alone,
+     * see [JdkCatalog.runsOn].
      *
      * No 32-bit entry, on any system: the launcher runs on the 64-bit runtime it ships
      * with, so the architecture it reads of itself cannot say otherwise. The two Windows
@@ -91,6 +100,7 @@ internal object BellSoftSource : JdkSource {
                 "mac" if arch == "arm64" -> "$ROOT/8u472+9/bellsoft-jdk8u472+9-macos-aarch64.tar.gz"
                 else -> null
             }
+            11 -> if (os == "win" && arch == "arm64") "$ROOT/11.0.29+12/bellsoft-jdk11.0.29+12-windows-aarch64.zip" else null
             17 -> when (os) {
                 "win" if arch == "x64" -> "$ROOT/17.0.17+15/bellsoft-jdk17.0.17+15-windows-amd64-full.zip"
                 "win" if arch == "arm64" -> "$ROOT/17.0.17+15/bellsoft-jdk17.0.17+15-windows-aarch64.zip"

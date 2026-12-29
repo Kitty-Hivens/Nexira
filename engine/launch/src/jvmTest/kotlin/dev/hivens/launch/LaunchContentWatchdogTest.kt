@@ -1,9 +1,6 @@
 package dev.hivens.launch
 
-import dev.hivens.core.api.dto.smrt.SmrtModEntry
-import dev.hivens.core.api.interfaces.IPackSyncService
-import dev.hivens.core.api.interfaces.RosterInspection
-import dev.hivens.core.api.interfaces.RosterVerdict
+import dev.hivens.pack.content.RosterInspection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -48,47 +45,34 @@ class LaunchContentWatchdogTest {
      * last one once the script runs out. Counts calls so a test can tell an
      * event-driven look from the settle pass.
      */
-    private class ScriptedSync(private vararg val script: RosterInspection) : IPackSyncService {
+    private class ScriptedReading(private vararg val script: RosterInspection) : suspend () -> RosterInspection {
         val calls = AtomicInteger(0)
-        override fun relabel(clientDir: Path, mods: List<SmrtModEntry>, enabledState: Map<String, Boolean>): List<String> = emptyList()
-        override suspend fun enforceRoster(clientDir: Path, expected: Map<String, String>?): RosterVerdict =
-            RosterVerdict(verified = true)
-        override suspend fun inspectRoster(clientDir: Path, expected: Map<String, String>?): RosterInspection {
+        override suspend fun invoke(): RosterInspection {
             val i = calls.getAndIncrement()
             return script.getOrElse(i) { script.last() }
         }
-
-        /** The watchdog never repairs: it reports so the caller can decide. */
-        override suspend fun verifyAndRepair(
-            clientDir: Path,
-            manifest: dev.hivens.core.api.dto.smrt.SmrtPackManifest,
-            enabledState: Map<String, Boolean>,
-            assetState: Map<String, Boolean>,
-            progress: ((current: Int, total: Int, path: String) -> Unit)?,
-        ): dev.hivens.transfer.RepairReport = error("the watchdog does not repair")
-
     }
 
     @Test
     fun `a clean instance is reported clean after the settle`() = runTest {
         val dir = instanceDir()
-        val sync = ScriptedSync(RosterInspection())
+        val read = ScriptedReading(RosterInspection())
 
-        val findings = LaunchContentWatchdog(sync, dir, expected = null, settleMillis = 150, pollMillis = 20).run()
+        val findings = LaunchContentWatchdog(dir, read, settleMillis = 150, pollMillis = 20).run()
 
         assertTrue(findings.isEmpty())
-        assertTrue(sync.calls.get() >= 1, "the settle pass runs even when nothing ever happened")
+        assertTrue(read.calls.get() >= 1, "the settle pass runs even when nothing ever happened")
     }
 
     @Test
     fun `the settle pass catches content the watch never reported`() = runTest {
-        // The backstop on its own: no event is generated at all (the sync answers
+        // The backstop on its own: no event is generated at all (the reading answers
         // dirty from the first look), which is the shape of a missed or unsupported
         // watch.
         val dir = instanceDir()
-        val sync = ScriptedSync(RosterInspection(foreign = listOf("freecam.jar")))
+        val read = ScriptedReading(RosterInspection(foreign = listOf("freecam.jar")))
 
-        val findings = LaunchContentWatchdog(sync, dir, expected = null, settleMillis = 150, pollMillis = 20).run()
+        val findings = LaunchContentWatchdog(dir, read, settleMillis = 150, pollMillis = 20).run()
 
         assertEquals(listOf("freecam.jar"), findings)
     }
@@ -99,23 +83,9 @@ class LaunchContentWatchdogTest {
      * the file was there -- the discriminator between reacting to an event and
      * waiting for the deadline.
      */
-    private class DiskSensingSync(private val watched: Path) : IPackSyncService {
-        override fun relabel(clientDir: Path, mods: List<SmrtModEntry>, enabledState: Map<String, Boolean>): List<String> = emptyList()
-        override suspend fun enforceRoster(clientDir: Path, expected: Map<String, String>?): RosterVerdict =
-            RosterVerdict(verified = true)
-        override suspend fun inspectRoster(clientDir: Path, expected: Map<String, String>?): RosterInspection =
-            if (Files.exists(watched)) RosterInspection(foreign = listOf(watched.fileName.toString()))
-            else RosterInspection()
-
-        /** The watchdog never repairs: it reports so the caller can decide. */
-        override suspend fun verifyAndRepair(
-            clientDir: Path,
-            manifest: dev.hivens.core.api.dto.smrt.SmrtPackManifest,
-            enabledState: Map<String, Boolean>,
-            assetState: Map<String, Boolean>,
-            progress: ((current: Int, total: Int, path: String) -> Unit)?,
-        ): dev.hivens.transfer.RepairReport = error("the watchdog does not repair")
-
+    private class DiskReading(private val watched: Path) : suspend () -> RosterInspection {
+        override suspend fun invoke(): RosterInspection =
+            if (Files.exists(watched)) RosterInspection(foreign = listOf(watched.fileName.toString())) else RosterInspection()
     }
 
     /**
@@ -127,11 +97,11 @@ class LaunchContentWatchdogTest {
     fun `a jar that appears and is removed again is still caught`() = runTest {
         val dir = instanceDir()
         val planted = dir.resolve("mods/freecam.jar")
-        val sync = DiskSensingSync(planted)
+        val read = DiskReading(planted)
 
         // Long enough that the deadline pass runs well after the file is gone: if
         // the change were not acted on, this returns clean.
-        val watchdog = LaunchContentWatchdog(sync, dir, expected = null, settleMillis = 5_000, pollMillis = 20)
+        val watchdog = LaunchContentWatchdog(dir, read, settleMillis = 5_000, pollMillis = 20)
         val running = async(Dispatchers.IO) { watchdog.run() }
         withContext(Dispatchers.IO) {
             delay(100)
@@ -146,11 +116,11 @@ class LaunchContentWatchdogTest {
     @Test
     fun `an exiting game ends the watch instead of holding it to the deadline`() = runTest {
         val dir = instanceDir()
-        val sync = ScriptedSync(RosterInspection())
+        val read = ScriptedReading(RosterInspection())
 
         // Production settle: if cancellation were not observed, the join below
         // would sit here for a minute and a half.
-        val watchdog = LaunchContentWatchdog(sync, dir, expected = null, pollMillis = 20)
+        val watchdog = LaunchContentWatchdog(dir, read, pollMillis = 20)
         val running = async(Dispatchers.IO) { watchdog.run() }
         withContext(Dispatchers.IO) { delay(100) }
         running.cancel()
@@ -170,9 +140,9 @@ class LaunchContentWatchdogTest {
     fun `a mods directory created after the spawn is watched like any other`() = runTest {
         val dir = tempDir("watchdog-late-mods")
         val planted = dir.resolve("mods/freecam.jar")
-        val sync = DiskSensingSync(planted)
+        val read = DiskReading(planted)
 
-        val watchdog = LaunchContentWatchdog(sync, dir, expected = null, settleMillis = 5_000, pollMillis = 20)
+        val watchdog = LaunchContentWatchdog(dir, read, settleMillis = 5_000, pollMillis = 20)
         val running = async(Dispatchers.IO) { watchdog.run() }
         withContext(Dispatchers.IO) {
             delay(100)
@@ -186,9 +156,9 @@ class LaunchContentWatchdogTest {
     @Test
     fun `an instance whose mods directory never appears stays clean`() = runTest {
         val dir = tempDir("watchdog-bare")
-        val sync = DiskSensingSync(dir.resolve("mods/freecam.jar"))
+        val read = DiskReading(dir.resolve("mods/freecam.jar"))
 
-        val findings = LaunchContentWatchdog(sync, dir, expected = null, settleMillis = 100, pollMillis = 20).run()
+        val findings = LaunchContentWatchdog(dir, read, settleMillis = 100, pollMillis = 20).run()
 
         assertTrue(findings.isEmpty(), "a vanilla pack has nothing under mods/ and nothing to report")
     }

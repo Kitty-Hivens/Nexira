@@ -1,7 +1,12 @@
 package dev.hivens.catalogue.kit
 
+import dev.hivens.pack.ui.kit.loaderNames
+import dev.hivens.ui.nx.StandInWords
+import dev.hivens.ui.nx.NxStandIn
+import dev.hivens.ui.nx.GhostShape
 import dev.hivens.pack.ui.kit.loaderLabel
 import dev.hivens.ui.nx.NxDivider
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
@@ -14,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -51,7 +57,7 @@ import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.ProjectInstall
 import dev.hivens.catalogue.api.ProjectPageView
 import dev.hivens.catalogue.api.gameVersionChips
-import dev.hivens.core.update.VersionChannel
+import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.press.clickable
@@ -61,7 +67,6 @@ import dev.hivens.content.kit.LoaderGlyph
 import dev.hivens.pack.ui.kit.formatBuildTimestamp
 import dev.hivens.content.kit.relativeAge
 import dev.hivens.content.kit.hasLoaderGlyph
-import dev.hivens.ui.nx.CenteredProgress
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.nx.NxChoiceChip
@@ -73,7 +78,6 @@ import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.nx.NxPopoverPanel
 import dev.hivens.ui.nx.NxTooltip
 import dev.hivens.ui.nx.NxVerticalScrollbar
-import dev.hivens.ui.nx.RetryStateBlock
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.layers.layerTrigger
@@ -120,59 +124,35 @@ fun VersionsPane(
         // for this file is not known. The branch below would answer that it holds
         // none, which is a verdict nobody obtained.
         view.failed -> {
-            RetryStateBlock(
-                title = s.text("contentTabFetchErrorTitle"),
-                message = s.text("contentTabFetchErrorGeneric"),
-                retryLabel = s.text("contentTabRetry"),
-                onRetry = onReload,
-                modifier = modifier.padding(20.dp),
-                titleStyle = NxType.titleMedium,
+            NxStandIn(
+                GhostShape.Row,
+                modifier.fillMaxSize(),
+                StandInWords(NxIcon.Warning, s.text("contentTabFetchErrorTitle"), s.text("contentTabFetchErrorGeneric"), s.text("contentTabRetry")) { onReload() },
             )
             return
         }
         view.versionsFailed -> {
-            RetryStateBlock(
-                title = s.text("modPageVersionsFailed"),
-                message = s.text("modPageVersionsFailedBody"),
-                retryLabel = s.text("contentTabRetry"),
-                onRetry = { retryVersions?.invoke() },
-                modifier = modifier.padding(20.dp),
-                titleStyle = NxType.titleMedium,
+            NxStandIn(
+                GhostShape.Row,
+                modifier.fillMaxSize(),
+                StandInWords(NxIcon.Warning, s.text("modPageVersionsFailed"), s.text("modPageVersionsFailedBody"), s.text("contentTabRetry")) { retryVersions?.invoke() },
             )
             return
         }
         // Still finding out. Either the page has not resolved its project or the
         // list itself is in flight.
         view.loading || view.versionsLoading -> {
-            CenteredProgress(modifier.fillMaxSize())
+            NxStandIn(GhostShape.Row, modifier.fillMaxSize())
             return
         }
-        // The catalogue has no entry and the mirror has one: its releases, with
-        // nothing to install, since the mirror's files go in through its packs.
-        !view.knownToCatalogue && view.mirror != null -> {
-            BuildsTable(
-                builds = view.mirror?.builds.orEmpty(),
-                gameVersionTags = view.gameVersionTags,
-                onOpenBuild = null,
-                rowAction = null,
-                modifier = modifier,
-            )
-            return
-        }
-        // Looked, and there is no entry. A jar the catalogue has never seen has no
+        // Looked, and there is no entry. A jar no source has ever seen has no
         // build list and never will, which is an answer rather than a wait.
-        !view.knownToCatalogue -> {
-            Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                NxText(
-                    s.text("modPageVersionsNoEntry"),
-                    style = NxType.bodySmall,
-                    color = NxInk.quiet,
-                )
-            }
+        view.project == null -> {
+            NxStandIn(GhostShape.Row, modifier.fillMaxSize(), StandInWords(NxIcon.History, s.text("modPageVersionsNoEntry")))
             return
         }
         all == null -> {
-            CenteredProgress(modifier.fillMaxSize())
+            NxStandIn(GhostShape.Row, modifier.fillMaxSize())
             return
         }
     }
@@ -183,13 +163,7 @@ fun VersionsPane(
         all.filter { it.files.isNotEmpty() }.sortedByDescending { it.datePublished }
     }
     if (rows.isEmpty()) {
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            NxText(
-                s.text("contentVersionsUnknown"),
-                style = NxType.bodySmall,
-                color = NxInk.quiet,
-            )
-        }
+        NxStandIn(GhostShape.Row, modifier.fillMaxSize(), StandInWords(NxIcon.History, s.text("contentVersionsUnknown")))
         return
     }
     // The action per row, which is the point of the table. Nothing where there is
@@ -225,7 +199,7 @@ private fun InstallBuildButton(view: ProjectPageView, b: ProjectBuild) {
     val s = strings(CatalogueKitModule.ID)
     val install = rememberScopedCommand(CatalogueKeys.InstallProject)
     val fits = remember(b, view.packMcVersion, view.packLoaders) {
-        runsOn(b, view.packMcVersion, view.packLoaders)
+        b.runsOn(view.packMcVersion, view.packLoaders)
     }
     NxIconButton(
         icon = NxIcon.Download,
@@ -301,7 +275,7 @@ fun BuildsTable(
         }
         Box(Modifier.weight(1f).hoverable(hover)) {
             var expanded by remember(shown) { mutableStateOf<String?>(null) }
-            LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = FloatingRoom)) {
                 items(shown, key = { it.id }) { b ->
                     VersionTableRow(
                         columns = columns,
@@ -384,25 +358,26 @@ private fun VersionFilterBar(
                 summary = facets.gameVersionGroups
                     .filter { filters.gameVersions.containsAll(it.versions) }
                     .takeIf { it.isNotEmpty() }
-                    ?.joinToString(", ") { it.label },
+                    ?.joinToString(", ") { s.gameVersionLabel(it) },
                 onClear = { onFilters(filters.clearGameVersions()) },
             ) {
                 facets.gameVersionGroups.forEach { g ->
-                    NxChoiceChip(g.label, filters.gameVersions.containsAll(g.versions)) {
+                    NxChoiceChip(s.gameVersionLabel(g), filters.gameVersions.containsAll(g.versions)) {
                         onFilters(filters.toggleGameVersions(g.versions))
                     }
                 }
             }
         }
         if (facets.loaders.size > 1) {
+            val names = loaderNames()
             FilterDropdown(
                 label = s.text("versionsFilterPlatform"),
                 summary = filters.loaders.takeIf { it.isNotEmpty() }
-                    ?.joinToString(", ") { loaderLabel(it) },
+                    ?.joinToString(", ") { names[it] },
                 onClear = { onFilters(filters.clearLoaders()) },
             ) {
                 facets.loaders.forEach { l ->
-                    NxChoiceChip(loaderLabel(l), l in filters.loaders) {
+                    NxChoiceChip(names[l], l in filters.loaders) {
                         onFilters(filters.toggleLoader(l))
                     }
                 }
@@ -722,6 +697,7 @@ private fun ChipColumn(
     selected: (GameVersionGroup) -> Boolean,
     onToggle: (GameVersionGroup) -> Unit,
 ) {
+    val s = kitWords()
     Box(Modifier.width(CHIP_COLUMN)) {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -729,7 +705,7 @@ private fun ChipColumn(
         ) {
             groups.take(cap).forEach { g ->
                 NxMetaChip(
-                    g.label,
+                    s.gameVersionLabel(g),
                     tone = if (selected(g)) NxMetaChipTone.Success else NxMetaChipTone.Surface,
                     modifier = Modifier.widthIn(max = CHIP_COLUMN),
                     onClick = { onToggle(g) },
@@ -741,7 +717,7 @@ private fun ChipColumn(
                 // same thing toggled each other.
                 OverflowChips(
                     title = title,
-                    labels = groups.drop(cap).map { it.label to it },
+                    labels = groups.drop(cap).map { s.gameVersionLabel(it) to it },
                     selected = selected,
                     onToggle = onToggle,
                 )

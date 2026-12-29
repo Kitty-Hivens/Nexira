@@ -26,8 +26,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -42,8 +42,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,7 +62,7 @@ import dev.hivens.ui.nx.NxField
 import dev.hivens.ui.nx.NxSwitch
 import dev.hivens.ui.nx.NxTooltip
 import dev.hivens.ui.press.clickable
-import dev.hivens.pack.ui.kit.loaderLabel
+import dev.hivens.pack.ui.kit.loaderNames
 import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
@@ -88,6 +86,12 @@ import dev.hivens.catalogue.kit.kitWords
  */
 
 /**
+ * The ceiling of a block. The rail scrolls, and a widget that names no ceiling is held to one window of it there, which
+ * cut the longer lists of choices where the window is low.
+ */
+internal const val AS_TALL_AS_IT_IS = 40_000
+
+/**
  * The card every filter block sits on.
  *
  * One definition rather than thirteen, which is what the declared record it replaces was
@@ -98,39 +102,39 @@ import dev.hivens.catalogue.kit.kitWords
 private fun FilterCard(content: @Composable () -> Unit) =
     NxSurface(SurfaceKind.Card, borderWidthDp = 1f) { content() }
 
-@Widget(id = "browse.filter.version", displayName = "widget.browse.filter.version")
+@Widget(id = "browse.filter.version", displayName = "widget.browse.filter.version", maxHeight = AS_TALL_AS_IT_IS)
 @Composable
 fun BrowseVersionFilterWidget(instance: WidgetInstance) = FilterCard { FilterBlock(FilterGroup.GameVersion, instance) }
 
-@Widget(id = "browse.filter.loader", displayName = "widget.browse.filter.loader")
+@Widget(id = "browse.filter.loader", displayName = "widget.browse.filter.loader", maxHeight = AS_TALL_AS_IT_IS)
 @Composable
 fun BrowseLoaderFilterWidget(instance: WidgetInstance) = FilterCard { FilterBlock(FilterGroup.Loader, instance) }
 
-@Widget(id = "browse.filter.categories", displayName = "widget.browse.filter.categories")
+@Widget(id = "browse.filter.categories", displayName = "widget.browse.filter.categories", maxHeight = AS_TALL_AS_IT_IS)
 @Composable
 fun BrowseCategoriesFilterWidget(instance: WidgetInstance) = FilterCard { FilterBlock(FilterGroup.Categories, instance) }
 
-@Widget(id = "browse.filter.features", displayName = "widget.browse.filter.features")
+@Widget(id = "browse.filter.features", displayName = "widget.browse.filter.features", maxHeight = AS_TALL_AS_IT_IS)
 @Composable
 fun BrowseFeaturesFilterWidget(instance: WidgetInstance) = FilterCard { FilterBlock(FilterGroup.Features, instance) }
 
-@Widget(id = "browse.filter.resolutions", displayName = "widget.browse.filter.resolutions")
+@Widget(id = "browse.filter.resolutions", displayName = "widget.browse.filter.resolutions", maxHeight = AS_TALL_AS_IT_IS)
 @Composable
 fun BrowseResolutionsFilterWidget(instance: WidgetInstance) = FilterCard { FilterBlock(FilterGroup.Resolutions, instance) }
 
-@Widget(id = "browse.filter.performance", displayName = "widget.browse.filter.performance")
+@Widget(id = "browse.filter.performance", displayName = "widget.browse.filter.performance", maxHeight = AS_TALL_AS_IT_IS)
 @Composable
 fun BrowsePerformanceFilterWidget(instance: WidgetInstance) = FilterCard { FilterBlock(FilterGroup.Performance, instance) }
 
-@Widget(id = "browse.filter.environment", displayName = "widget.browse.filter.environment")
+@Widget(id = "browse.filter.environment", displayName = "widget.browse.filter.environment", maxHeight = AS_TALL_AS_IT_IS)
 @Composable
 fun BrowseEnvironmentFilterWidget(instance: WidgetInstance) = FilterCard { FilterBlock(FilterGroup.Environment, instance) }
 
-@Widget(id = "browse.filter.license", displayName = "widget.browse.filter.license")
+@Widget(id = "browse.filter.license", displayName = "widget.browse.filter.license", maxHeight = AS_TALL_AS_IT_IS)
 @Composable
 fun BrowseLicenseFilterWidget(instance: WidgetInstance) = FilterCard { FilterBlock(FilterGroup.License, instance) }
 
-@Widget(id = "browse.filter.exclusions", displayName = "widget.browse.filter.exclusions")
+@Widget(id = "browse.filter.exclusions", displayName = "widget.browse.filter.exclusions", maxHeight = AS_TALL_AS_IT_IS)
 @Composable
 fun BrowseExclusionsFilterWidget(instance: WidgetInstance) = FilterCard { FilterBlock(FilterGroup.Exclusions, instance) }
 
@@ -138,7 +142,7 @@ fun BrowseExclusionsFilterWidget(instance: WidgetInstance) = FilterCard { Filter
  * Leaves out what the target pack already holds. Only there while a pack that takes
  * the kind is chosen: without one nothing is held.
  */
-@Widget(id = "browse.filter.installed", displayName = "widget.browse.filter.installed")
+@Widget(id = "browse.filter.installed", displayName = "widget.browse.filter.installed", maxHeight = AS_TALL_AS_IT_IS)
 @Composable
 fun BrowseInstalledFilterWidget(instance: WidgetInstance) = FilterCard { BrowseInstalledFilterWidgetBody(instance) }
 
@@ -165,7 +169,7 @@ private fun BrowseInstalledFilterWidgetBody(instance: WidgetInstance) {
  * from a source that declares one. The widget keeps the id it had while the one such
  * filter was who built a mirror pack, so a layout that placed it keeps it.
  */
-@Widget(id = "browse.filter.builtBy", displayName = "widget.browse.filter.builtBy")
+@Widget(id = "browse.filter.builtBy", displayName = "widget.browse.filter.builtBy", maxHeight = AS_TALL_AS_IT_IS)
 @Composable
 fun BrowseSourceFiltersWidget(instance: WidgetInstance) = FilterCard { BrowseSourceFiltersWidgetBody(instance) }
 
@@ -228,7 +232,8 @@ private fun FilterBlock(group: FilterGroup, instance: WidgetInstance) {
     val type = browse.type ?: return
     var allVersions by rememberSaveable(instance.instanceId) { mutableStateOf(false) }
     val categories = kitWords()
-    val choices = remember(group, type, tags, s, categories, allVersions) { choicesFor(group, type, tags, s, categories, allVersions) }
+    val loaders = loaderNames()
+    val choices = remember(group, type, tags, s, categories, loaders, allVersions) { choicesFor(group, type, tags, s, categories, loaders, allVersions) }
     if (choices.isEmpty()) return
 
     val locked = browse.locked.filter { it.field == group.field }
@@ -273,7 +278,7 @@ private fun FilterBlock(group: FilterGroup, instance: WidgetInstance) {
                 if (locked.isNotEmpty()) {
                     LockedNotice(
                         packName = browse.target?.name.orEmpty(),
-                        values = locked.joinToString(", ") { if (it.field == FilterField.Loader) loaderLabel(it.value) else it.value },
+                        values = locked.joinToString(", ") { if (it.field == FilterField.Loader) loaders[it.value] else it.value },
                         onUnlock = { unlock?.invoke(group.field) },
                     )
                 } else {
@@ -303,7 +308,7 @@ private fun SummaryChip(filter: SearchFilter, locked: Boolean) {
             locked -> Symbol(NxIcon.Lock, contentDescription = null, tint = NxInk.quiet, size = 12.dp)
             filter.excluded -> Symbol(NxIcon.Block, contentDescription = null, tint = NxColor.status(Status.Error), size = 12.dp)
         }
-        NxText(filterLabel(filter, s, kitWords()), style = NxType.labelSmall, color = NxInk.quiet, fontWeight = FontWeight.Bold, maxLines = 1)
+        NxText(filterLabel(filter, s, kitWords(), loaderNames()), style = NxType.labelSmall, color = NxInk.quiet, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -342,8 +347,9 @@ private fun VersionChoices(
     var query by remember { mutableStateOf("") }
     NxField(value = query, onValueChange = { query = it }, placeholder = s.text("versionPickerSearch"), modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp))
     val shown = choices.filter { query.isBlank() || it.label.contains(query.trim()) }
-    Column(Modifier.fillMaxWidth().heightIn(max = VERSION_LIST_HEIGHT).verticalScroll(rememberScrollState())) {
-        shown.forEach { choice -> ChoiceRow(c, type, FilterGroup.GameVersion, choice, chosen) }
+    // With the snapshots there are hundreds of them.
+    LazyColumn(Modifier.fillMaxWidth().heightIn(max = VERSION_LIST_HEIGHT)) {
+        items(shown) { choice -> ChoiceRow(c, type, FilterGroup.GameVersion, choice, chosen) }
     }
     Row(
         Modifier.fillMaxWidth().clip(NxShapes.control).clickable { onAllVersions(!allVersions) }.padding(horizontal = 8.dp, vertical = 8.dp),

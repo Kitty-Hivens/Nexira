@@ -63,13 +63,16 @@ import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 
-/** The ways in that are drawn here, out of those this build has. Microsoft is among them only where it was given a client id. */
+/** The ways in that are drawn here, out of those this build has. */
 internal fun ways(providers: List<ProviderView>): List<ProviderView> =
     providers.filter { it.kind == ProviderView.PASSWORD || it.kind == ProviderView.DEVICE_CODE }
 
-/** What went wrong, in the launcher's words, with the provider's own beside them where it said anything. */
+/** What went wrong, in the launcher's words, with the provider's own beside them where the launcher has none for that reason. */
 internal fun SignInError.line(provider: String): String = when (code) {
-    SignInError.EMPTY, SignInError.WRONG_CODE, SignInError.SECOND_FACTOR_EXPIRED, SignInError.SECOND_FACTOR_UNSUPPORTED, SignInError.UNAVAILABLE -> Words["error.$code"]
+    SignInError.EMPTY, SignInError.UNKNOWN_LOGIN, SignInError.WRONG_PASSWORD, SignInError.NOT_ACTIVATED,
+    SignInError.WRONG_CODE, SignInError.SECOND_FACTOR_EXPIRED, SignInError.SECOND_FACTOR_UNSUPPORTED,
+    SignInError.DECLINED, SignInError.DEVICE_CODE_EXPIRED, SignInError.NO_GAME, SignInError.NO_PROFILE, SignInError.REGION, SignInError.CHILD_ACCOUNT,
+    SignInError.UNREACHABLE, SignInError.UNAVAILABLE -> listOfNotNull(Words["error.$code"], page).joinToString(": ")
     SignInError.REJECTED -> listOfNotNull("$provider ${Words["error.rejected"]}", message?.takeIf { it.isNotBlank() }).joinToString(": ")
     else -> listOfNotNull(Words["error.failed"], message?.takeIf { it.isNotBlank() }).joinToString(": ")
 }
@@ -124,7 +127,7 @@ internal fun SignIn(onDone: () -> Unit, onBack: (() -> Unit)?) {
 
 @Composable
 private fun Password(provider: ProviderView, flow: SignInFlow?, onEdited: () -> Unit) {
-    val signIn = rememberScopedCommand(AccountKeys.SignInSmartyCraft)
+    val signIn = rememberScopedCommand(AccountKeys.SignInPassword)
     val keep = rememberScopedSource(AccountKeys.Remember).valueOrNull() ?: true
     val login = rememberTextFieldState()
     val password = rememberTextFieldState()
@@ -133,7 +136,7 @@ private fun Password(provider: ProviderView, flow: SignInFlow?, onEdited: () -> 
     val first = remember { FocusRequester() }
     val working = flow == SignInFlow.Working
     fun go() {
-        if (!working) signIn?.invoke(PasswordSignIn(login.text.toString().trim(), password.text.toString(), remember = keep))
+        if (!working) signIn?.invoke(PasswordSignIn(provider.key, login.text.toString().trim(), password.text.toString(), remember = keep))
     }
     TypeAtOnce(first)
     // The fields are held and not turned off while the provider is asked, since a field turned off lets go of the keyboard.
@@ -184,14 +187,14 @@ private fun SecondFactor(provider: ProviderView, flow: SignInFlow.SecondFactor, 
 /** A code to type on the provider's own page, so no password is ever entered here. */
 @Composable
 private fun DeviceCode(provider: ProviderView, flow: SignInFlow?, onGiveUp: () -> Unit) {
-    val signIn = rememberScopedCommand(AccountKeys.SignInMicrosoft)
+    val signIn = rememberScopedCommand(AccountKeys.SignInDeviceCode)
     val keep = rememberScopedSource(AccountKeys.Remember).valueOrNull() ?: true
     val scheme = MaterialTheme.colorScheme
     if (flow !is SignInFlow.DeviceCode) {
         Text(Words["device.line"], style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)
         Keep(keep)
         (flow as? SignInFlow.Failed)?.let { Trouble(it.error.line(provider.name)) }
-        Go(Words["device.get"], flow == SignInFlow.Working) { signIn?.invoke(DeviceCodeSignIn(remember = keep)) }
+        Go(Words["device.get"], flow == SignInFlow.Working) { signIn?.invoke(DeviceCodeSignIn(provider.key, remember = keep)) }
         return
     }
     Surface(shape = RoundedCornerShape(24.dp), color = scheme.tertiaryContainer, contentColor = scheme.onTertiaryContainer) {
@@ -226,6 +229,9 @@ private fun Keep(on: Boolean) {
     Row(Modifier.fillMaxWidth().clip(CircleShape).toggleable(on, role = Role.Switch) { set?.invoke(it) }.padding(start = 12.dp, end = 8.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(Words["signin.keep"], Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         Switch(on, onCheckedChange = null)
+    }
+    if (on && rememberScopedSource(AccountKeys.KeptInFile).valueOrNull() == true) {
+        Text(Words["signin.file"], Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

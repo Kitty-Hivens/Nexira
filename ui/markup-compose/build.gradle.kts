@@ -10,7 +10,7 @@ plugins {
 
 // The rich text a description is written in, drawn with the kit: markdown read into HTML, and the subset of HTML a
 // description uses laid out as composables, its links behind the pack kit's gate. No screen, no widget and no words of
-// its own, so it is a library the pages draw with rather than a module a document brings in.
+// its own, so it is a library the pages draw with rather than a module.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
@@ -41,10 +41,12 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
-                // The gate a link goes through before the browser, and what counts as a video.
-                implementation(project(":pages:pack-ui-kit"))
-                // Which links are videos, marked with a play badge.
+                // Opening a link, and which addresses are opened at all.
+                implementation(project(":modules:system-api"))
+                implementation(project(":kernel:scope"))
+                // Which links are videos, marked with a play badge, and the player a video of a description plays in.
                 implementation(project(":modules:media-api"))
+                implementation(project(":kernel:widget-api"))
                 implementation(project(":ui:nx-ui"))
                 implementation(project(":ui:ui-layers"))
                 implementation(libs.compose.foundation)

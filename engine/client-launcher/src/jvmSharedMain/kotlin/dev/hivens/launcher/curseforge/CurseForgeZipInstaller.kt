@@ -1,12 +1,14 @@
 package dev.hivens.launcher.curseforge
 
+import dev.hivens.launcher.readingArchive
+import dev.hivens.packs.api.InstanceFolders
 import dev.hivens.launcher.util.instanceDirName
 import dev.hivens.core.api.dto.curseforge.CfManifest
 import dev.hivens.files.UnpackBudget
 import dev.hivens.files.UnpackLimits
 import dev.hivens.core.api.dto.curseforge.CfModLoader
 import dev.hivens.launch.IJavaManager
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.InstanceRuntime
 import dev.hivens.packs.api.PackInstance
@@ -14,6 +16,8 @@ import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
@@ -38,7 +42,7 @@ class CurseForgeZipInstaller(
     private val json: Json,
     private val javaManager: IJavaManager,
     private val runtimeProvisioner: RuntimeProvisioner,
-    private val repository: IPackRepository,
+    private val repository: PackRepository,
     private val dataDir: Path,
 ) {
     private val log = LoggerFactory.getLogger(CurseForgeZipInstaller::class.java)
@@ -53,17 +57,17 @@ class CurseForgeZipInstaller(
                 ?: throw IOException("not a CurseForge export: no $MANIFEST at the archive root")
             val manifest = json.decodeFromString(
                 CfManifest.serializer(),
-                z.getInputStream(manifestEntry).readBytes().decodeToString(),
+                readingArchive(z.name) { z.getInputStream(manifestEntry).readBytes() }.decodeToString(),
             )
             val mcVersion = manifest.minecraft.version.ifBlank {
                 throw IOException("CurseForge manifest has no minecraft.version")
             }
-            val (loaderName, loaderVersion) = resolveCfLoader(manifest.minecraft.modLoaders)
+            val (loaderName, loaderVersion) = resolveCfLoader(manifest.minecraft.modLoaders) { runtimeProvisioner.loaders.called(it)?.loader }
             val displayName = manifest.name.ifBlank { "Imported pack" }
 
             val instanceId = UUID.randomUUID().toString()
             val instanceDirName = instanceDirName(displayName, instanceId)
-            val clientDir = dataDir.resolve("instances").resolve(instanceDirName)
+            val clientDir = InstanceFolders.of(dataDir, instanceDirName)
             // Reserved before it exists, as the other installers do: a directory that
             // already existed when reserved is not one a cancel or a failure removes.
             onReserveDir(clientDir)
@@ -72,7 +76,7 @@ class CurseForgeZipInstaller(
             // Only the overrides tree installs (configs + any bundled jars); the
             // project/file-id mods need the CF API we deliberately don't use.
             val overridesPrefix = manifest.overrides.trimEnd('/') + "/"
-            extractOverrides(z, overridesPrefix, clientDir)
+            extractOverrides(z, overridesPrefix, clientDir, UnpackLimits.packContent(Files.size(zip)), progress)
 
             runtimeProvisioner.ensureRuntime(mcVersion, loaderName, loaderVersion, progress)
 
@@ -87,7 +91,7 @@ class CurseForgeZipInstaller(
                 id = instanceId,
                 packRef = PackReference(
                     origin = PackOrigin.Local,
-                    id = sanitize(displayName).lowercase(),
+                    id = instanceId,
                     version = manifest.version.ifBlank { null },
                 ),
                 displayName = displayName,
@@ -101,6 +105,7 @@ class CurseForgeZipInstaller(
                     loaderName = loaderName ?: "vanilla",
                     loaderVersion = loaderVersion,
                     javaMajor = javaManager.detectJavaVersion(mcVersion),
+                    javaDeclared = false,
                 ),
             )
             repository.put(instance)
@@ -112,18 +117,25 @@ class CurseForgeZipInstaller(
         }
     }
 
-    private fun extractOverrides(zip: ZipFile, prefix: String, clientDir: Path) {
-        val budget = UnpackBudget(UnpackLimits.PACK_CONTENT, "CurseForge overrides")
-        val entries = zip.entries()
-        while (entries.hasMoreElements()) {
-            val entry = entries.nextElement()
-            if (entry.isDirectory || !entry.name.startsWith(prefix)) continue
+    private suspend fun extractOverrides(
+        zip: ZipFile,
+        prefix: String,
+        clientDir: Path,
+        limits: UnpackLimits,
+        progress: (current: Int, total: Int, filename: String) -> Unit,
+    ) {
+        val budget = UnpackBudget(limits, "CurseForge overrides")
+        val overrides = zip.entries().asSequence()
+            .filter { !it.isDirectory && it.name.startsWith(prefix) && it.name.length > prefix.length }
+            .toList()
+        overrides.forEachIndexed { index, entry ->
+            currentCoroutineContext().ensureActive()
             val relative = entry.name.removePrefix(prefix)
-            if (relative.isEmpty()) continue
+            progress(index, overrides.size, relative)
             val dest = safeResolve(clientDir, relative)
             Files.createDirectories(dest.parent)
             budget.entry()
-            zip.getInputStream(entry).use { input -> budget.copyTo(input, dest) }
+            readingArchive(entry.name) { zip.getInputStream(entry).use { input -> budget.copyTo(input, dest) } }
         }
     }
 
@@ -137,30 +149,23 @@ class CurseForgeZipInstaller(
         return resolved
     }
 
-    private fun sanitize(raw: String): String = raw.replace(Regex("[^A-Za-z0-9._-]"), "_").take(96)
-
     private companion object {
         const val MANIFEST = "manifest.json"
     }
 }
 
 /**
- * Map the CurseForge primary mod-loader entry to a (LoaderRegistry id, version)
- * pair. CF ids are `name-version` (`forge-47.2.0`); returns (null, "") for a
- * vanilla pack or an unrecognized loader.
+ * Map the CurseForge primary mod-loader entry to a (loader id, version) pair. CF ids are `name-version`
+ * (`forge-47.2.0`), and [called] answers which loader a name is. A name nobody brought a loader for is kept, so the
+ * runtime refuses the pack by it rather than start it as vanilla. Returns (null, "") for a vanilla pack.
  */
-internal fun resolveCfLoader(modLoaders: List<CfModLoader>): Pair<String?, String> {
+internal fun resolveCfLoader(modLoaders: List<CfModLoader>, called: (name: String) -> String?): Pair<String?, String> {
     val primary = modLoaders.firstOrNull { it.primary } ?: modLoaders.firstOrNull() ?: return null to ""
-    val dash = primary.id.indexOf('-')
-    if (dash <= 0) return null to ""
-    val name = primary.id.substring(0, dash)
-    val version = primary.id.substring(dash + 1)
-    val registryId = when (name) {
-        "neoforge" -> "neoforge"
-        "forge" -> "forge"
-        "fabric" -> "fabric"
-        "quilt" -> "quilt"
-        else -> return null to ""
+    val dashes = primary.id.indices.filter { it > 0 && primary.id[it] == '-' }
+    if (dashes.isEmpty()) return null to ""
+    // A name can hold a dash of its own and so can a version, so the longest name that is somebody's is the one.
+    for (dash in dashes.reversed()) {
+        called(primary.id.substring(0, dash))?.let { return it to primary.id.substring(dash + 1) }
     }
-    return registryId to version
+    return primary.id.substringBefore('-') to primary.id.substringAfter('-')
 }

@@ -1,7 +1,11 @@
 package dev.hivens.projectbuild.page
 
+import dev.hivens.ui.nx.StandInWords
+import dev.hivens.ui.nx.NxStandIn
+import dev.hivens.ui.nx.GhostShape
 import dev.hivens.pack.ui.kit.loaderLabel
-import dev.hivens.pack.ui.kit.rememberLinkFollower
+import dev.hivens.pages.api.PagesKeys
+import dev.hivens.project.page.api.ProjectPage
 import dev.hivens.ui.nx.NxDivider
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
@@ -44,7 +48,7 @@ import dev.hivens.catalogue.api.ProjectPageView
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.catalogue.api.VersionDependency
 import dev.hivens.catalogue.api.gameVersionChips
-import dev.hivens.core.update.VersionChannel
+import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.content.kit.LoaderGlyph
 import dev.hivens.ui.nx.ReleaseNotes
 import dev.hivens.pack.ui.kit.formatBuildTimestamp
@@ -52,13 +56,12 @@ import dev.hivens.content.kit.hasLoaderGlyph
 import dev.hivens.content.kit.relativeAge
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
-import dev.hivens.ui.nx.CenteredProgress
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.nx.NxTooltip
-import dev.hivens.ui.nx.RetryStateBlock
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.pack.ui.kit.humanSize
@@ -71,8 +74,8 @@ import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.Status
 import dev.hivens.catalogue.kit.loaderDot
 import dev.hivens.catalogue.kit.compactCount
-import dev.hivens.catalogue.kit.runsOn
-import dev.hivens.catalogue.kit.projectUrl
+import dev.hivens.catalogue.kit.gameVersionLabel
+import dev.hivens.catalogue.kit.kitWords
 import dev.hivens.catalogue.kit.ProjectTag
 import dev.hivens.catalogue.kit.tagSearch
 import dev.hivens.catalogue.kit.InstallNotes
@@ -133,21 +136,16 @@ fun ModVersionBody(
     val s = strings(ProjectBuildPageModule.ID)
     NxSurface(SurfaceKind.Panel, modifier = modifier) {
         when (buildPageView(project, build)) {
-            BuildPageState.Failed -> RetryStateBlock(
-                title = s.text("modVersionFailed"),
-                message = s.text("modPageVersionsFailedBody"),
-                retryLabel = s.text("contentTabRetry"),
-                onRetry = onRetry,
-                modifier = Modifier.fillMaxSize().padding(20.dp),
-                titleStyle = NxType.titleMedium,
+            BuildPageState.Failed -> NxStandIn(
+                GhostShape.Text,
+                Modifier.fillMaxSize(),
+                StandInWords(NxIcon.Warning, s.text("modVersionFailed"), s.text("modPageVersionsFailedBody"), s.text("contentTabRetry"), onRetry),
             )
-            BuildPageState.NoEntry -> Box(Modifier.fillMaxSize().padding(20.dp), contentAlignment = Alignment.Center) {
-                NxText(s.text("modPageVersionsNoEntry"), style = NxType.bodyMedium, color = NxInk.quiet)
-            }
-            BuildPageState.Loading -> CenteredProgress(Modifier.fillMaxSize())
+            BuildPageState.NoEntry -> NxStandIn(GhostShape.Text, Modifier.fillMaxSize(), StandInWords(NxIcon.History, s.text("modPageVersionsNoEntry")))
+            BuildPageState.Loading -> NxStandIn(GhostShape.Text, Modifier.fillMaxSize())
             BuildPageState.Ready -> build?.build?.let { v ->
                 Column(
-                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = FloatingRoom),
                     verticalArrangement = Arrangement.spacedBy(SECTION_GAP),
                 ) {
                     BuildHeader(v, project)
@@ -162,7 +160,7 @@ fun ModVersionBody(
     }
 }
 
-/** What a build's page shows: a retry, that there is nothing to ask about, a spinner, or the build. */
+/** What a build's page shows: a retry, that there is nothing to ask about, the wait, or the build. */
 internal enum class BuildPageState { Failed, NoEntry, Loading, Ready }
 
 /**
@@ -215,13 +213,18 @@ private fun BuildHeader(v: ProjectBuild, project: ProjectPageView) {
                     Subtle(v.name)
                     Dot()
                 }
-                NxTooltip(text = formatBuildTimestamp(v.datePublished).orEmpty()) {
-                    Subtle(relativeAge(v.datePublished))
+                // Not every source dates its builds or counts them.
+                if (v.datePublished.isNotBlank()) {
+                    NxTooltip(text = formatBuildTimestamp(v.datePublished).orEmpty()) {
+                        Subtle(relativeAge(v.datePublished))
+                    }
                 }
-                Dot()
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Symbol(NxIcon.Download, contentDescription = null, tint = NxInk.quiet, size = 14.dp)
-                    NxTooltip(text = (v.downloads ?: 0L).toString()) { Subtle(compactCount(v.downloads ?: 0L, s)) }
+                v.downloads?.let { downloads ->
+                    if (v.datePublished.isNotBlank()) Dot()
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Symbol(NxIcon.Download, contentDescription = null, tint = NxInk.quiet, size = 14.dp)
+                        NxTooltip(text = downloads.toString()) { Subtle(compactCount(downloads, s)) }
+                    }
                 }
             }
         }
@@ -235,7 +238,7 @@ private fun BuildHeader(v: ProjectBuild, project: ProjectPageView) {
         // and the line under it says which way they are stepping. What the install
         // came to is said there too, as on the project page.
         val fits = remember(v, project.packMcVersion, project.packLoaders) {
-            runsOn(v, project.packMcVersion, project.packLoaders)
+            v.runsOn(project.packMcVersion, project.packLoaders)
         }
         when (val action = project.install) {
             is InstallOffer.Install -> Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -283,7 +286,7 @@ private fun Compatibility(v: ProjectBuild, project: ProjectPageView) {
             }
             Chips {
                 groups.forEach {
-                    NxMetaChip(it.label, tone = NxMetaChipTone.Surface, onClick = tagSearch(type, project.packId, ProjectTag.GameVersions(it.versions)))
+                    NxMetaChip(kitWords().gameVersionLabel(it), tone = NxMetaChipTone.Surface, onClick = tagSearch(type, project.packId, ProjectTag.GameVersions(it.versions)))
                 }
             }
         }
@@ -322,23 +325,23 @@ private fun Dependencies(dependencies: List<VersionDependency>, packId: String?)
         DependencyKind.Optional to s.text("modVersionOptional"),
         DependencyKind.Incompatible to s.text("modVersionIncompatible"),
     )
-    val follow = rememberLinkFollower(packId)
+    val show = rememberScopedCommand(PagesKeys.Show)
     groups.forEach { (kind, title) ->
         val rows = dependencies.filter { it.kind == kind }
         if (rows.isEmpty()) return@forEach
         Section(title) {
             Column(verticalArrangement = Arrangement.spacedBy(GROUP_GAP)) {
                 rows.forEach { dep ->
-                    // A dependency the catalogue knows is a page of its own, so the
+                    // A dependency the source knows is a page of its own, so the
                     // row is the way to it. One that it does not know is a name and
                     // stays a name: a row that looks clickable and is not is worse
                     // than one that never offered.
-                    val target = dep.projectId?.let(::projectUrl)
+                    val open = show?.let { go -> dep.project?.let { { go(ProjectPage.show(ProjectTarget.Catalogue(it, packId))) } } }
                     Row(
                         modifier = Modifier.fillMaxWidth()
                             .then(
-                                if (target == null) Modifier
-                                else Modifier.clickable { follow(target) },
+                                if (open == null) Modifier
+                                else Modifier.clickable { open() },
                             ),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),

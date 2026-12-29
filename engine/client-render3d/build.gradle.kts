@@ -55,6 +55,7 @@ kotlin {
 
         getByName("desktopTest") {
             dependencies {
+                implementation(project.dependencies.testFixtures(project(":host:toolkit-compose")))
                 implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
                 // Skiko native runtime (current OS) so the render tests can create

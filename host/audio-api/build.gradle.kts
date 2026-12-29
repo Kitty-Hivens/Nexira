@@ -51,9 +51,9 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
-                // api, not implementation: what a caller is handed IS skinema's sink, so every
-                // caller names the type. Wrapping it would add an adapter per provider for nothing.
-                api(libs.skinema.core)
+                // api: a caller is handed libsound's sink. libsound-core is contracts alone and depends on nothing,
+                // so a caller that only makes a sound brings no decoder and no backend with it.
+                api(libs.libsound.core)
             }
         }
 

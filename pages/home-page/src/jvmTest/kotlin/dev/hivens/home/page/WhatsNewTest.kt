@@ -1,8 +1,10 @@
 package dev.hivens.home.page
 
+import dev.hivens.packs.api.CompatChange
 import dev.hivens.packs.api.PackSource
 import dev.hivens.packs.api.PackUpdateView
 import dev.hivens.packs.api.PackView
+import dev.hivens.packs.api.UpdateDirection
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -33,7 +35,7 @@ class WhatsNewTest {
     @Test
     fun `waiting and taken builds are listed, the last played first`() {
         val packs = listOf(pack("old", 10), pack("new", 50), pack("quiet", 90))
-        val pending = PackUpdateView.Pending("2.0", PackUpdateView.Pending.NEWER, "same")
+        val pending = PackUpdateView.Pending("2.0", UpdateDirection.Newer, CompatChange.Same)
         val statuses = mapOf(
             "old" to PackUpdateView.Updated("1.1"),
             "new" to pending,

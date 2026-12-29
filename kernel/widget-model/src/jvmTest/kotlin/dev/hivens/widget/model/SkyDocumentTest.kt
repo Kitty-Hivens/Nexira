@@ -23,11 +23,10 @@ class SkyDocumentTest {
     }
 
     @Test
-    fun `it draws the sky, the places over it, and names the modules they come from`() {
+    fun `it draws the sky and the places over it`() {
         val launcher = document.compositions.getValue(CompositionName("launcher"))
         val root = launcher.configs.getValue(launcher.start).layouts.single().root.widgets.map { it.kind.value }
         assertEquals(listOf("backdrop.wallpaper", "sky.navigation", "sky.wordmark"), root)
         assertEquals(listOf("backdrop.front", "places.host"), launcher.residents.widgets.map { it.kind.value })
-        assertTrue(document.modules.containsAll(listOf("nexira.backgrounds", "nexira.places", "nexira.sky")))
     }
 }

@@ -2,26 +2,26 @@ package dev.hivens.launch
 
 import dev.hivens.files.readUtf8
 import dev.hivens.files.AtomicFiles
+import dev.hivens.files.resolveWithinRoot
 import dev.hivens.machine.OS
-import dev.hivens.launch.runtime.loader.ResolvedRuntime
+import dev.hivens.launch.api.loader.ScreenSwitch
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.stream.Collectors
 
 /**
- * The window FML opens while mods load, before Minecraft has one of its own.
+ * The window a loader opens while mods load, before Minecraft has one of its own, and how it is set for one launch.
  *
- * It draws on its own thread with vsync forced on and holds a lock across every
- * buffer swap. When Minecraft takes the window over, FML waits one second for that
+ * Which loader has one, and how it is turned off, is the loader's to say ([ScreenSwitch]). The trouble with one is the
+ * same for all: it draws on its own thread with vsync forced on, FML holds a lock across every
+ * buffer swap, and when Minecraft takes the window over, it waits one second for that
  * lock and ends the launch if it does not get it: "trouble handing off the window,
  * tried for 1 second". On Wayland a surface on a workspace nobody is looking at
  * gets no frame callbacks, so the swap blocks until the user comes back. A large
  * pack loads for a minute, and a minute is long enough to look away.
  *
- * Forge 1.20+ and NeoForge switch it with `earlyWindowControl` in the instance's
- * `config/fml.toml`, read before anything else and overridden by no system
- * property. Forge 1.13 to 1.19 had an older screen, switched by the
- * `fml.earlyprogresswindow` property instead, which [GameCommandBuilder] passes.
+ * A screen switched by a key of a config file is set in the file and put back after the game. One switched by a JVM
+ * argument is [GameCommandBuilder]'s to pass.
  */
 object EarlyLoadingScreen {
 
@@ -46,60 +46,28 @@ object EarlyLoadingScreen {
         choice ?: false.takeIf { waylandSession }
 
     /**
-     * Whether [loaderName] on [mcVersion] has a screen of either kind.
+     * Sets the key of [switch] in its file under [gameDir] to [enabled] and leaves every other line as it was. Returns
+     * whether the file changed, which a screen no file switches never does.
      *
-     * Forge had one from 1.13 to 1.16, which the system property switches, and
-     * has had the current one since 1.20. From 1.17 to 1.19 it drew its progress
-     * inside the game window, and before 1.13 it always did, so there is nothing
-     * to hand off and nothing to switch.
-     */
-    fun appliesTo(loaderName: String?, mcVersion: String?): Boolean =
-        when (loaderName?.trim()?.lowercase()) {
-            "neoforge" -> true
-            "forge" -> mcVersion != null && forgeHasScreen(mcVersion)
-            else -> false
-        }
-
-    // Minecraft numbered itself 1.x until 26.1, so any leading number above 1 is newer.
-    private fun forgeHasScreen(mcVersion: String): Boolean {
-        val parts = mcVersion.trim().split('.')
-        val major = parts.getOrNull(0)?.toIntOrNull() ?: return false
-        if (major > 1) return true
-        val minor = parts.getOrNull(1)?.toIntOrNull() ?: return false
-        return minor in 13..16 || minor >= 20
-    }
-
-    /**
-     * Whether [runtime] carries the screen that `fml.toml` switches. It lives in a
-     * library of its own, so its presence answers exactly, without a version table.
-     */
-    internal fun configurableIn(runtime: ResolvedRuntime): Boolean = runtime.libraries.any {
-        (it.coord.group == "net.neoforged.fancymodloader" && it.coord.artifact == "earlydisplay") ||
-            (it.coord.group == "net.minecraftforge" && it.coord.artifact == "fmlearlydisplay")
-    }
-
-    /**
-     * Sets `earlyWindowControl` in [gameDir]'s `config/fml.toml` to [enabled] and
-     * leaves every other line as it was. Returns whether the file changed.
-     *
-     * FML fills in whatever keys a file is missing and rewrites it, so a file
+     * A loader fills in whatever keys a file is missing and rewrites it, so a file
      * holding only this line is a valid one. What it does not survive is a file it
      * cannot parse, which fails the launch outright, so the write is atomic and a
-     * missing key goes at the top: below a `[table]` header it would land inside
+     * missing key goes at the top: below a `[table]` header of a TOML file it would land inside
      * that table.
      */
-    internal fun writeConfig(gameDir: Path, enabled: Boolean): Boolean {
-        val file = configFile(gameDir)
-        val doc = TomlLines.read(file)
-        val at = doc.keyLine()
+    internal fun writeConfig(gameDir: Path, switch: ScreenSwitch, enabled: Boolean): Boolean {
+        val key = KeyInFile.of(switch) ?: return false
+        val file = key.under(gameDir)
+        val doc = Lines.read(file)
+        val at = key.lineIn(doc.lines)
         val updated = if (at >= 0) {
-            val m = KEY_LINE.matchEntire(doc.lines[at])!!
+            val m = key.line.matchEntire(doc.lines[at])!!
             if (m.groupValues[VALUE].trim() == enabled.toString()) return false
             // Only the value changes. The key keeps its spelling and indent, and a
             // comment after it stays where the pack put it.
             doc.lines.toMutableList().also { it[at] = m.groupValues[PREFIX] + enabled + m.groupValues[REST] }
         } else {
-            listOf("$KEY = $enabled") + doc.lines
+            listOf(key.written(enabled)) + doc.lines
         }
         // Through a link rather than over it: a config shared between instances by
         // a symbolic link stays shared.
@@ -122,42 +90,49 @@ object EarlyLoadingScreen {
      * Anything left over from a session that ended without its restore is put
      * back first, so the copy kept now is the pack's and not the launcher's.
      */
-    internal fun prepare(gameDir: Path, enabled: Boolean): Boolean {
+    internal fun prepare(gameDir: Path, switch: ScreenSwitch, enabled: Boolean): Boolean {
         restore(gameDir)
-        val file = configFile(gameDir)
+        val key = KeyInFile.of(switch) ?: return false
+        val file = key.under(gameDir)
         val existed = Files.exists(file)
         val original = if (existed) readUtf8(file) else ""
-        val backup = backupFile(gameDir)
-        // Written before the config, so a crash between the two leaves a backup
+        val record = gameDir.resolve(RECORD)
+        // Written before the config, so a crash between the two leaves a record
         // of a file that was never changed, which restores to itself.
-        AtomicFiles.writeString(backup, "wrote=$enabled\nexisted=$existed\n$BACKUP_SEPARATOR\n$original")
-        val changed = runCatching { writeConfig(gameDir, enabled) }
-            .onFailure { Files.deleteIfExists(backup) }
+        AtomicFiles.writeString(
+            record,
+            "wrote=$enabled\nexisted=$existed\nformat=${key.format.name}\nfile=${key.file}\nkey=${key.key}\n$RECORD_SEPARATOR\n$original",
+        )
+        val changed = runCatching { writeConfig(gameDir, switch, enabled) }
+            .onFailure { Files.deleteIfExists(record) }
             .getOrThrow()
-        if (!changed) Files.deleteIfExists(backup)
+        if (!changed) Files.deleteIfExists(record)
         return changed
     }
 
     /**
-     * Puts back what [prepare] replaced. Returns whether anything was put back.
+     * Puts back what [prepare] replaced. Returns whether anything was put back. The record says which file and key it
+     * was, so a loader that has left the build since is not needed for it.
      *
      * Only while the value it wrote is still there: a value that changed during
      * the session was changed by someone on purpose, and that stands. A file that
      * did not exist before goes again, since whatever is there now was made for
      * this launch.
      */
-    fun restore(gameDir: Path): Boolean {
-        val backup = backupFile(gameDir)
-        if (!Files.exists(backup)) return false
-        val text = readUtf8(backup)
-        val head = text.substringBefore("\n$BACKUP_SEPARATOR\n", missingDelimiterValue = "")
-        val original = text.substringAfter("\n$BACKUP_SEPARATOR\n", missingDelimiterValue = "")
+    fun restore(gameDir: Path): Boolean = RECORDS.count { restoreFrom(gameDir, gameDir.resolve(it)) } > 0
+
+    private fun restoreFrom(gameDir: Path, record: Path): Boolean {
+        if (!Files.exists(record)) return false
+        val text = readUtf8(record)
+        val head = text.substringBefore("\n$RECORD_SEPARATOR\n", missingDelimiterValue = "")
+        val original = text.substringAfter("\n$RECORD_SEPARATOR\n", missingDelimiterValue = "")
         val fields = head.lines().associate { it.substringBefore('=') to it.substringAfter('=', "") }
         val wrote = fields["wrote"]?.toBooleanStrictOrNull()
         val existed = fields["existed"]?.toBooleanStrictOrNull()
+        val key = keyOf(fields)
         var restored = false
-        if (wrote != null && existed != null && readConfig(gameDir) == wrote) {
-            val file = configFile(gameDir)
+        if (wrote != null && existed != null && key != null && read(gameDir, key) == wrote) {
+            val file = key.under(gameDir)
             if (existed) {
                 val target = if (Files.isSymbolicLink(file)) file.toRealPath() else file
                 AtomicFiles.writeString(target, original)
@@ -166,8 +141,15 @@ object EarlyLoadingScreen {
             }
             restored = true
         }
-        Files.deleteIfExists(backup)
+        Files.deleteIfExists(record)
         return restored
+    }
+
+    /** The key a record is of, null for a record that does not read. */
+    private fun keyOf(fields: Map<String, String>): KeyInFile? {
+        val file = fields["file"] ?: return KeyInFile(Format.Toml, "config/fml.toml", "earlyWindowControl")
+        val format = Format.entries.firstOrNull { it.name == fields["format"] } ?: return null
+        return KeyInFile(format, file, fields["key"] ?: return null)
     }
 
     /**
@@ -179,53 +161,78 @@ object EarlyLoadingScreen {
     fun restoreAll(instancesDir: Path): Int {
         if (!Files.isDirectory(instancesDir)) return 0
         return Files.list(instancesDir).use { dirs ->
-            dirs.filter { Files.isDirectory(it) && Files.exists(backupFile(it)) }.collect(Collectors.toList())
+            dirs.filter { dir -> Files.isDirectory(dir) && RECORDS.any { Files.exists(dir.resolve(it)) } }.collect(Collectors.toList())
         }.count { dir -> runCatching { restore(dir) }.getOrDefault(false) }
     }
 
-    /** Beside the launcher's other per-instance files, where no pack puts anything. */
-    private fun backupFile(gameDir: Path): Path = gameDir.resolve(".nexira-fml-toml")
-
-    private const val BACKUP_SEPARATOR = "--- original ---"
-
     /**
-     * `earlyWindowControl` as [gameDir]'s `config/fml.toml` has it, or null when
-     * the file or the key is missing or the value is not a boolean. FML reads a
-     * missing key as true.
+     * What the key of [switch] is set to in its file under [gameDir], or null when the file or the key is missing, the
+     * value is not a boolean, or no file switches the screen. A loader reads a missing key as true.
      */
-    fun readConfig(gameDir: Path): Boolean? {
-        val file = configFile(gameDir)
+    fun readConfig(gameDir: Path, switch: ScreenSwitch): Boolean? = KeyInFile.of(switch)?.let { read(gameDir, it) }
+
+    private fun read(gameDir: Path, key: KeyInFile): Boolean? {
+        val file = key.under(gameDir)
         if (!Files.exists(file)) return null
-        val doc = TomlLines.read(file)
-        val at = doc.keyLine()
+        val lines = Lines.read(file).lines
+        val at = key.lineIn(lines)
         if (at < 0) return null
-        return KEY_LINE.matchEntire(doc.lines[at])!!.groupValues[VALUE].trim().toBooleanStrictOrNull()
+        return key.line.matchEntire(lines[at])!!.groupValues[VALUE].trim().toBooleanStrictOrNull()
     }
 
-    private fun configFile(gameDir: Path): Path = gameDir.resolve("config").resolve("fml.toml")
+    private enum class Format { Toml, Properties }
 
-    /**
-     * A TOML file as lines, with what a line list loses kept aside: a byte-order
-     * mark and the line ending the file uses. A pack written on Windows ships CRLF,
-     * and rewriting it as LF turned one changed value into a whole-file diff.
-     */
-    private class TomlLines(val bom: Boolean, val eol: String, val lines: List<String>, val trailingEol: Boolean) {
+    /** A key of a config file, [file] named from the folder of the game. */
+    private class KeyInFile(val format: Format, val file: String, val key: String) {
 
-        /** The top-level line that sets the key, or -1. A key below a `[table]` header is that table's. */
-        fun keyLine(): Int {
-            for ((i, line) in lines.withIndex()) {
-                if (TABLE_HEADER.matches(line)) return -1
-                if (KEY_LINE.matches(line)) return i
+        /**
+         * The key, then its value, then whatever follows the value. In TOML the key may be bare or quoted either way: a
+         * quoted key is the same key, and missing it meant a second
+         * definition was added above, which the parser refuses outright.
+         */
+        val line: Regex = Regex.escape(key).let { name ->
+            when (format) {
+                Format.Toml -> Regex("""^(\s*(["']?)$name\2\s*=\s*)([^#\r\n]*?)(\s*(?:#.*)?)$""")
+                Format.Properties -> Regex("""^(\s*()$name\s*[=:]\s*)([^\r\n]*?)(\s*)$""")
+            }
+        }
+
+        /** The file under [gameDir], refused where the name leads out of it. */
+        fun under(gameDir: Path): Path = resolveWithinRoot(gameDir, file)
+
+        /** The top-level line that sets the key, or -1. In TOML a key below a `[table]` header is that table's. */
+        fun lineIn(lines: List<String>): Int {
+            for ((i, each) in lines.withIndex()) {
+                if (format == Format.Toml && TABLE_HEADER.matches(each)) return -1
+                if (line.matches(each)) return i
             }
             return -1
         }
+
+        fun written(value: Boolean): String = if (format == Format.Toml) "$key = $value" else "$key=$value"
+
+        companion object {
+            fun of(switch: ScreenSwitch): KeyInFile? = when (switch) {
+                is ScreenSwitch.JvmArgument -> null
+                is ScreenSwitch.TomlKey -> KeyInFile(Format.Toml, switch.file, switch.key)
+                is ScreenSwitch.PropertiesKey -> KeyInFile(Format.Properties, switch.file, switch.key)
+            }
+        }
+    }
+
+    /**
+     * A config file as lines, with what a line list loses kept aside: a byte-order
+     * mark and the line ending the file uses. A pack written on Windows ships CRLF,
+     * and rewriting it as LF turned one changed value into a whole-file diff.
+     */
+    private class Lines(val bom: Boolean, val eol: String, val lines: List<String>, val trailingEol: Boolean) {
 
         fun render(updated: List<String>): String =
             (if (bom) BOM else "") + updated.joinToString(eol) + (if (trailingEol || updated.isNotEmpty()) eol else "")
 
         companion object {
-            fun read(file: Path): TomlLines {
-                if (!Files.exists(file)) return TomlLines(bom = false, eol = "\n", lines = emptyList(), trailingEol = false)
+            fun read(file: Path): Lines {
+                if (!Files.exists(file)) return Lines(bom = false, eol = "\n", lines = emptyList(), trailingEol = false)
                 var text = readUtf8(file)
                 val bom = text.startsWith(BOM)
                 if (bom) text = text.removePrefix(BOM)
@@ -233,20 +240,19 @@ object EarlyLoadingScreen {
                 val trailing = text.endsWith("\n")
                 val body = if (trailing) text.removeSuffix("\n").removeSuffix("\r") else text
                 val lines = if (body.isEmpty()) emptyList() else body.split(eol)
-                return TomlLines(bom, eol, lines, trailing)
+                return Lines(bom, eol, lines, trailing)
             }
         }
     }
 
-    private const val KEY = "earlyWindowControl"
-    private const val BOM = "\uFEFF"
+    /** Beside the launcher's other per-instance files, where no pack puts anything. */
+    private const val RECORD = ".nexira-loading-screen"
 
-    /**
-     * The key, bare or quoted either way, then its value, then whatever follows the
-     * value. A quoted key is the same key to TOML, and missing it meant a second
-     * definition was added above, which the parser refuses outright.
-     */
-    private val KEY_LINE = Regex("""^(\s*(["']?)$KEY\2\s*=\s*)([^#\r\n]*?)(\s*(?:#.*)?)$""")
+    /** Where a record can lie. The second is what a launcher up to 2.5.2 left, which names no file: its one was FML's. */
+    private val RECORDS = listOf(RECORD, ".nexira-fml-toml")
+    private const val RECORD_SEPARATOR = "--- original ---"
+
+    private const val BOM = "\uFEFF"
     private const val PREFIX = 1
     private const val VALUE = 3
     private const val REST = 4

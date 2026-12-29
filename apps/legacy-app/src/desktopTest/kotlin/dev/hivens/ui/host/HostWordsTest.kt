@@ -9,7 +9,7 @@ import dev.hivens.themes.api.ThemesKeys
 import dev.hivens.ui.ModuleAppLevel
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.module.api.ModuleStrings
-import dev.hivens.widget.api.TakenWords
+import dev.hivens.module.api.TakenWords
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -45,7 +45,7 @@ class HostWordsTest {
             val words = HostWords { shell.app }
 
             assertNull(shell.app.find(I18nKeys.Words), "the engine really could not be made")
-            assertEquals("navBack", words.strings(NexiraStrings.NAMESPACE).text("navBack"))
+            assertEquals("trayShow", words.strings(NexiraStrings.NAMESPACE).text("trayShow"))
             assertNull(words.readingOrder)
         }
     }
@@ -61,7 +61,7 @@ class HostWordsTest {
     fun `with the language module's words, the host says them`() {
         ModuleAppLevel(dir, listOf(I18nModule), scope).use { shell ->
             val words = HostWords { shell.app }
-            assertNotEquals("navBack", words.strings(NexiraStrings.NAMESPACE).text("navBack"))
+            assertNotEquals("trayShow", words.strings(NexiraStrings.NAMESPACE).text("trayShow"))
             assertEquals(listOf("en"), words.readingOrder)
         }
     }

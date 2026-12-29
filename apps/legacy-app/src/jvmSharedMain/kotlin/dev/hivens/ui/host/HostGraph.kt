@@ -5,7 +5,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import dev.hivens.launcher.di.LauncherGraph
-import dev.hivens.scope.LocalScope
 
 /** The launcher's services, which the host draws its windows inside. Read by the host's own shell alone, never a widget. */
 internal val LocalHostGraph = staticCompositionLocalOf<LauncherGraph> { error("the launcher's services are drawn where the host provides none") }
@@ -32,11 +31,4 @@ internal inline fun <reified T : Any> hostService(): T {
 internal inline fun <reified T : Any> hostServiceOrNull(): T? {
     val graph = LocalHostGraph.current
     return remember(graph) { graph.find<T>() }
-}
-
-/** The service of [T] the nearest level made for itself, a window's own say, as the host sees it. */
-@Composable
-internal inline fun <reified T : Any> levelService(): T {
-    val level = checkNotNull(LocalScope.current) { "a level's own service is read outside any level" }
-    return remember(level) { level.launcherServices.get(T::class) }
 }

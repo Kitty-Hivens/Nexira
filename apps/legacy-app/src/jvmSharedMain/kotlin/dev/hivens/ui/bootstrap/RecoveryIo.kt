@@ -24,29 +24,16 @@ import dev.hivens.settings.files.SettingsDomainFiles
 object RecoveryIo {
 
     // Customization leaf files, each of which its owner re-seeds when absent
-    // (ThemeManager, BackgroundManager, ConsoleSettings, CustomizationManager).
+    // (ThemeManager, the backgrounds and console modules).
     // Kept as literals mirroring those owners -- they are not Storage constants
     // there.
-    //
-    // customization.json belongs here and was missing: it holds the accent that
-    // re-seeds the entire generated palette, and the rail settings that can leave
-    // the navigation with no visible selection at all. Both are set from a panel
-    // reachable only by a keyboard chord, so this surface was the one way back
-    // from them and did not take it.
     private val CUSTOMIZATION_FILES =
-        listOf("themes.json", "background.json", "console.json", "customization.json")
+        listOf("themes.json", "background.json", "console.json")
 
-    // The theme a person chose is kept apart from the theme file now, as the themes
-    // module's settings, so a reset of the look takes that file too. Without it the
-    // reset kept the choice of a theme it had just removed. The dark flag and the
-    // mode come back from what the old settings file holds of them, as they stayed
-    // before the choice moved.
-    internal val THEME_CHOICE_FILE = SettingsDomainFiles.DIRECTORY + "/themes.json"
-
-    // The look manager's choice of pack and of a provider per axis, the look's own
-    // settings, for the same reason: a reset of the appearance that kept it would open
-    // on the look it was meant to undo.
-    internal val LOOK_CHOICE_FILE = SettingsDomainFiles.DIRECTORY + "/look.json"
+    // The modules' settings that are appearance: the theme chosen, the look's pack and providers, and what
+    // is set for each effect. A reset that left one would open on what it was meant to undo. The dark flag and the mode
+    // come back from what the old settings file holds of them.
+    internal val CUSTOMIZATION_DOMAINS = listOf("themes", "look", "decor")
 
     // Not one of the above, and not a reset the appearance button is allowed to
     // make: this file is what the user typed into their widgets, and nothing else
@@ -99,12 +86,12 @@ object RecoveryIo {
         deleteQuietly(dataDir.resolve(DocumentStore.FILE))
     }
 
-    /** Delete theme / background / console / the look's choice so each re-seeds its default. */
+    /** Delete the theme, the background, the console's look, the look's choice, motion and effects, so each re-seeds its default. */
     fun resetCustomization(dataDir: Path) {
         stateWasReset = true
         CUSTOMIZATION_FILES.forEach { deleteQuietly(dataDir.resolve(it)) }
-        deleteQuietly(dataDir.resolve(THEME_CHOICE_FILE))
-        deleteQuietly(dataDir.resolve(LOOK_CHOICE_FILE))
+        CUSTOMIZATION_DOMAINS.forEach { deleteQuietly(dataDir.resolve(SettingsDomainFiles.DIRECTORY).resolve("$it.json")) }
+        forgetCarriedEffects(dataDir)
     }
 
     /**
@@ -137,6 +124,7 @@ object RecoveryIo {
      * it, the language the machine speaks among them.
      */
     fun resetSettings(dataDir: Path) {
+        stateWasReset = true
         val keep = readDisabledModules(dataDir)
         writeSettings(
             dataDir,
@@ -145,6 +133,7 @@ object RecoveryIo {
         val _ = runCatching {
             Files.newDirectoryStream(dataDir.resolve(SettingsDomainFiles.DIRECTORY), "*.json").use { files -> files.forEach(::deleteQuietly) }
         }
+        forgetCarriedEffects(dataDir)
         val _ = runCatching { FirstRunDefaults.seedDomains(dataDir) }
     }
 
@@ -160,6 +149,16 @@ object RecoveryIo {
     }
 
     // -- helpers ----------------------------------------------------------
+
+    /** Drops what an earlier build set for the effects from the list of modules, which a reset would bring back otherwise. */
+    private fun forgetCarriedEffects(dataDir: Path) {
+        val file = dataDir.resolve("widget-modules.json")
+        if (!Files.isRegularFile(file)) return
+        val _ = runCatching {
+            val root = Json.parseToJsonElement(readUtf8(file)).jsonObject
+            if ("settings" in root) AtomicFiles.writeString(file, pretty.encodeToString(JsonObject.serializer(), JsonObject(root - "settings")))
+        }
+    }
 
     private fun modulesArray(ids: Set<String>) = JsonArray(ids.sorted().map { JsonPrimitive(it) })
 

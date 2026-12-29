@@ -1,5 +1,6 @@
 package dev.hivens.catalogue
 
+import dev.hivens.catalogue.api.BrowseAim
 import dev.hivens.catalogue.api.BrowseView
 import dev.hivens.catalogue.api.FilterField
 import dev.hivens.catalogue.api.ProjectKind
@@ -108,7 +109,7 @@ class BrowseTargetReadTest {
     @Test
     fun `aiming at a pack moves the search to a kind it takes, and only when asked`() {
         browse.setKind(null)
-        browse.aimAt("neo")
+        browse.aimAt(BrowseAim("neo"))
         await("the kind moved") { it.target != null && it.kind == ProjectKind.Mod }
 
         // Picked since, it stays on a return that does not aim again.
@@ -119,11 +120,23 @@ class BrowseTargetReadTest {
     }
 
     @Test
+    fun `aiming with a kind opens on it where the pack takes it, and as without one where it does not`() {
+        browse.setKind(null)
+        browse.aimAt(BrowseAim("neo", ProjectKind.ShaderPack))
+        await("the kind asked for") { it.target != null && it.kind == ProjectKind.ShaderPack }
+
+        answer = { pack("1.21.1", PackOrigin("Mirror")) }
+        browse.aimAt(BrowseAim("neo", ProjectKind.Mod))
+        await("the pack read again") { it.target?.takes(ProjectKind.Mod) == false }
+        assertEquals(ProjectKind.ShaderPack, browse.view.value.kind, "the one it was on, which the pack takes")
+    }
+
+    @Test
     fun `a pack whose source keeps its mods takes none and a pack with no loader runs none`() {
         // The engine still installs the mirror's packs itself, and keeps their mods.
-        val mirror = ContentDestination.Pack.of(pack("1.21.1", PackOrigin("Mirror")), instancesDir)
+        val mirror = ContentDestination.Pack.of(pack("1.21.1", PackOrigin("Mirror")), instancesDir) { loader, _ -> listOf(loader) }
         assertEquals(listOf(ProjectKind.ResourcePack, ProjectKind.ShaderPack), BrowseState.kindsFor(mirror))
-        val vanilla = ContentDestination.Pack.of(pack("1.21.1"), instancesDir).copy(loader = "")
+        val vanilla = ContentDestination.Pack.of(pack("1.21.1"), instancesDir) { _, _ -> emptyList() }
         assertFalse(ProjectKind.Mod in BrowseState.kindsFor(vanilla))
     }
 

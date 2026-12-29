@@ -1,10 +1,14 @@
 package dev.hivens.catalogue.kit
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import dev.hivens.catalogue.api.Disclosure
 import dev.hivens.catalogue.api.ProjectLink
 import dev.hivens.catalogue.api.ProjectLinkKind
 import dev.hivens.i18n.api.Strings
+import dev.hivens.launch.api.LaunchKeys
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 
 /**
  * The rules that turn what a catalogue stores into what a reader reads.
@@ -19,21 +23,18 @@ import dev.hivens.i18n.api.Strings
  */
 
 /**
- * Placeholder brand colours, and marked as such.
- *
- * The loader logos are not ours to ship, so the chip carries the name and a
- * colour instead, which is all a reader needs to pick their loader out of a row.
- * These values are eyeballed and want replacing with each project's real brand
- * colour, which is a licensing question rather than a drawing one.
+ * The colour of [loader], for a chip whose loader has no mark to draw: its own where a module brought it. Iris and
+ * OptiFine are listed among the loaders and brought by nobody, so theirs are here, by eye.
  */
-fun loaderDot(loader: String): Color = when (loader.lowercase()) {
-    "fabric" -> Color(0xFFDBD0B4)
-    "forge" -> Color(0xFF6A8FD8)
-    "neoforge" -> Color(0xFFF16436)
-    "quilt" -> Color(0xFF9B6CE0)
-    "iris" -> Color(0xFF6BC1E8)
-    "optifine" -> Color(0xFFC0392B)
-    else -> Color(0xFF8A8A96)
+@Composable
+fun loaderDot(loader: String): Color {
+    val id = loader.lowercase()
+    val brought = rememberScopedSource(LaunchKeys.Loaders).valueOrNull().orEmpty().firstOrNull { it.loader == id }
+    return brought?.look?.let { Color(it.color) } ?: when (id) {
+        "iris" -> Color(0xFF6BC1E8)
+        "optifine" -> Color(0xFFC0392B)
+        else -> Color(0xFF8A8A96)
+    }
 }
 
 /** One place a project runs, as its own chip. */

@@ -9,7 +9,11 @@ import dev.hivens.module.api.TakenContribution
 import dev.hivens.module.api.ofKind
 import dev.hivens.services.LevelServices
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import org.slf4j.LoggerFactory
 import java.util.Collections
 import java.util.IdentityHashMap
@@ -55,6 +59,14 @@ class LoaderShelf(
      * this Minecraft version, or it could not be opened.
      */
     override fun resolver(loader: String, mcVersion: String): LoaderResolver? {
+        val found = find(loader, mcVersion) ?: return null
+        return open(found.item, loader.trim().lowercase(), found.moduleId, found.services)
+    }
+
+    override fun contribution(loader: String, mcVersion: String): LoaderContribution? = find(loader, mcVersion)?.item
+
+    /** The one contribution that answers for [loader] on [mcVersion], the others left out and logged. */
+    private fun find(loader: String, mcVersion: String): TakenContribution<LoaderContribution>? {
         val name = loader.trim().lowercase()
         val all = taken.value
         letGo(all)
@@ -81,23 +93,31 @@ class LoaderShelf(
                 brought.first().moduleId, each.moduleId, name, mcVersion, each.moduleId,
             )
         }
-        val first = brought.firstOrNull() ?: return null
-        return open(first.item, name, first.moduleId, first.services)
+        return brought.firstOrNull()
     }
 
     /**
-     * The loaders a person can pick for [mcVersion], in the order the modules brought them, each named by the
+     * The loaders a person can pick for [mcVersion], by [LoaderContribution.rank], each named by the
      * module that brought it so whoever shows one looks its label up in that module's words. Nothing is opened
      * to answer this: a declaration is read, and a loader whose declaration cannot be read is left out.
      */
-    override fun choices(mcVersion: String): List<LoaderChoice> {
+    override fun choices(mcVersion: String): List<LoaderChoice> = listed { it.serves(mcVersion) }
+
+    override fun all(): List<LoaderChoice> = listed { true }
+
+    /** [all] as it changes with the modules, for as long as [scope] lives. */
+    fun watched(scope: CoroutineScope): StateFlow<List<LoaderChoice>> =
+        taken.map { all() }.stateIn(scope, SharingStarted.Eagerly, all())
+
+    private fun listed(which: (LoaderContribution) -> Boolean): List<LoaderChoice> {
         val all = taken.value
         letGo(all)
         val seen = HashSet<String>()
-        return all.ofKind<LoaderContribution>().mapNotNull { each ->
+        val ranked = all.ofKind<LoaderContribution>().sortedBy { each -> guarded("read the rank of the loader of '${each.moduleId}'") { each.item.rank } ?: Int.MAX_VALUE }
+        return ranked.mapNotNull { each ->
             guarded("read the loader of '${each.moduleId}'") {
                 val name = each.item.loader.trim().lowercase()
-                if (!each.item.serves(mcVersion)) return@guarded null
+                if (!which(each.item)) return@guarded null
                 val claimedBy = compiledNames[name]
                 if (claimedBy != null && claimedBy != each.moduleId) return@guarded null
                 if (!seen.add(name)) return@guarded null
@@ -106,6 +126,8 @@ class LoaderShelf(
                     label = each.item.label,
                     brought = each.moduleId,
                     needsVersion = each.item.needsVersion,
+                    alsoCalled = each.item.alsoCalled,
+                    look = each.item.look,
                 )
             }
         }

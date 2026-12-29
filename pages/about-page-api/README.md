@@ -9,6 +9,6 @@ show?.invoke(Show(AboutPage.Screen))
 
 | Name                   | What it is                                                          |
 |------------------------|---------------------------------------------------------------------|
-| `AboutPageApi.ID`      | `nexira.about.page`, what a manifest and a document name it by.     |
+| `AboutPageApi.ID`      | `nexira.about.page`, what a manifest names it by              .     |
 | `AboutPageApi.VERSION` | The contract's version. A minor step only adds.                     |
 | `AboutPage.Screen`     | The screen the page is shown as, `about`.                           |

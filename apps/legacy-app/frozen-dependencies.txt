@@ -5,7 +5,10 @@
 :pages:about-page-api
 :modules:accounts
 :modules:accounts-api
+:modules:activity
 :modules:activity-api
+:modules:activity-nx
+:modules:accounts-nx
 :modules:app-files
 :modules:app-files-api
 :modules:app-information
@@ -17,7 +20,28 @@
 :artifacts:no-local-network
 :host:audio-api
 :host:audio-libsound
-:apps:authlib-agent
+:host:audio-android
+# A stream as the sink of a skinema player, for the music and the video wallpaper, which are still opened here. Goes with
+# them.
+:host:audio-skinema
+# What plays: the player's contract and channel, the music, the engine and what else stands on the channel. They take the
+# place of the engine's playback and of what the application itself held of it.
+:modules:player-api
+:modules:player
+:modules:music
+:modules:playback-skinema
+:modules:playback-media3
+:modules:backgrounds-skinema
+:modules:backgrounds-tilt
+:modules:media-session
+# A video: the picture's contract with skinema's answer to it, and what fetches one. They take the place of the engine's
+# media library, which the player reached through.
+:modules:video-api
+:modules:video-skinema
+:modules:video-quick
+:modules:video-fetch-api
+:modules:video-fetch
+:modules:video-fetch-ytdlp
 :modules:background-api
 :pages:background-page
 :pages:background-page-api
@@ -31,41 +55,34 @@
 :pages:catalogue-kit
 :pages:catalogue-pack-page
 :pages:catalogue-pack-page-api
-:engine:client-auth
 :engine:client-core
 :engine:client-core-testing
 :engine:client-i18n
 :engine:client-launcher
-:engine:client-playback
-:engine:client-render3d
 :engine:client-tray
 :host:client-window
 :host:clipboard-api
 :host:clipboard-sdl
-:artifacts:clock
+:host:clipboard-android
 # The window host. Added with the move onto it: the slowed legacy app still takes the window host and the visual
 # repairs, at a lower priority than the new app, and the list grows deliberately with the change that needs it.
 :host:app-windows
 :artifacts:files
-:host:platform-api
 :host:platform-sdl
-:host:window-api
 :host:window-sdl
 :host:draw-target-api
 :host:draw-target-gl
 :host:draw-target-software
-:host:toolkit-api
 :host:toolkit-compose
-:host:text-input-api
 :host:text-input-sdl
 :host:input-api
 :host:input-sdl
-:host:file-dialog-api
 :host:file-dialog-sdl
-:host:cursor-api
 :host:cursor-sdl
 :host:opener-api
 :host:opener-sdl
+:host:opener-android
+:host:main-dispatcher
 :modules:console
 :modules:console-api
 :pages:console-page
@@ -79,11 +96,12 @@
 :modules:i18n
 :modules:i18n-api
 :modules:input-bindings
+:modules:rails
+:modules:title-bar
+:pages:trail
 :engine:launch
-:engine:launch-api
 :modules:layout-containers
 :pages:library-page
-:pages:library-page-api
 :look:colour
 :look:colour-api
 :look:colour-nx
@@ -104,14 +122,16 @@
 :look:motion
 :look:motion-api
 :look:motion-nx
-:look:motion-nx-controls
 :look:packs
 :look:shape
 :look:shape-api
 :look:shape-nx
+:look:shape-rounded
 :look:sound
 :look:sound-api
 :look:sound-pixel
+:look:sound-nx
+:modules:sound
 :look:stroke
 :look:stroke-api
 :look:stroke-nx
@@ -126,14 +146,22 @@
 :look:type-nx
 :artifacts:machine
 :modules:media
-:modules:net-api
-:modules:news-api
+:modules:media-api
+:modules:news
+:modules:news-curated
+:modules:news-minecraft
+:modules:news-packs
+:modules:news-syndication
 :modules:news-feed
+:modules:notices
+:modules:file-picker
+:modules:file-picker-android
 :modules:notices-api
 :modules:notices-nx
 :ui:nx-ui
 :ui:nx-ui-testing
 :pages:pack-page
+:pages:pack-page-card
 :pages:pack-page-api
 :pages:pack-ui-kit
 :pages:pack-versions-page
@@ -148,6 +176,12 @@
 # SVG through Java2D and so kept java.desktop in the image.
 :modules:vector-api
 :modules:vector-resvg
+
+# Reading and writing raster pictures, and Skia and BitmapFactory answering it. Added with the move off ImageIO and
+# Java2D, which loaded java.desktop's native image library at every start.
+:modules:raster-api
+:modules:raster-skia
+:modules:raster-android
 :modules:places
 :modules:players
 :pages:profile-page
@@ -158,9 +192,8 @@
 :pages:project-page
 :pages:project-page-api
 :artifacts:read-only-stores
-:artifacts:redaction
 :artifacts:settings-files
-:ui:markup-compose
+:artifacts:declared-modules
 :modules:recovery
 :modules:recovery-api
 :modules:sessions
@@ -178,6 +211,7 @@
 :loaders:liteloader
 :loaders:lwjgl3ify
 :modules:system-api
+:modules:window-input-api
 :modules:system-info
 :pages:theme-picker-page
 :pages:theme-picker-page-api
@@ -185,9 +219,10 @@
 :modules:update
 :modules:update-api
 :modules:update-sets
-:modules:village
 :modules:wardrobe
 :modules:wardrobe-api
+:modules:worlds
+:modules:worlds-nx
 :pages:wardrobe-page
 :pages:wardrobe-page-api
 :kernel:widget-api
@@ -196,10 +231,14 @@
 :artifacts:http
 :artifacts:transfers
 
-# The balance and the clan, which left the accounts every provider shares: SmartyCraft answers them as a module of
-# its own, compiled in beside the rest.
-:engine:client-auth-smartycraft
+# Who a person can sign in with, each a module found on the class path. SmartyCraft answers the balance and the clan
+# of its accounts beside.
+:modules:accounts-smartycraft
+:modules:accounts-microsoft
 :modules:smartycraft-api
-
-# Playing under a name alone, which left the contract the other providers are written against. The tests stand it up.
-:engine:client-auth-offline
+# The store of the records of installed packs, a provider of the packs API found on the class path. Added with the
+# move of the registry out of the engine, which no longer makes it.
+:modules:pack-store-xodus
+:artifacts:action-ring
+:artifacts:process-memory-hotspot
+:modules:diagnostics

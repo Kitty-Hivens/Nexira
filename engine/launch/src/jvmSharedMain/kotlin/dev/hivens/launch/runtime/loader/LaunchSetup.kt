@@ -48,9 +48,8 @@ fun interface LoaderSetups {
 }
 
 /**
- * [LoaderSetups] over the launcher's own: [clientProvider] is the direct channel, since a loader reads its own
- * upstream and not the server the launcher signs in to, [root] is the loader cache, and [installer] is null on a
- * device that cannot start a process.
+ * [LoaderSetups] over the launcher's own: [root] is the loader cache, and [installer] is null on a device that cannot
+ * start a process.
  */
 class LauncherLoaderSetups(
     private val clientProvider: HttpClientProvider,
@@ -67,7 +66,7 @@ class LauncherLoaderSetups(
 }
 
 /**
- * Reads a loader's upstream over the launcher's direct channel, with the timeout every other read of somebody's
+ * Reads a loader's upstream over the launcher's client, with the timeout every other read of somebody's
  * metadata gets, and fetches a whole file through the transfer engine, which retries and resumes a cut one
  * instead of leaving it truncated where an installer would choke on it.
  */

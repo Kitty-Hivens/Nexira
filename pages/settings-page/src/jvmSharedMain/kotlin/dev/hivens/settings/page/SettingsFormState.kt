@@ -24,13 +24,7 @@ import dev.hivens.core.data.SettingsData
 class SettingsFormState(initial: SettingsData) {
     var closeAfterStart        by mutableStateOf(initial.closeAfterStart)
     var isOfflineMode          by mutableStateOf(initial.isOfflineMode)
-    var autoUpdatePacks        by mutableStateOf(initial.autoUpdatePacks)
-    var amberUpdatePolicy      by mutableStateOf(initial.amberUpdatePolicy)
-    var jvmBuilderEnabled      by mutableStateOf(initial.jvmBuilderEnabled)
     var adaptiveMemoryEnabled  by mutableStateOf(initial.adaptiveMemoryEnabled)
-    var useNetworkAgent        by mutableStateOf(initial.useNetworkAgent)
-    var experimentalReuseSession by mutableStateOf(initial.experimentalReuseSession)
-    var altNewsFeedUrl         by mutableStateOf(initial.altNewsFeedUrl ?: "")
 
     /**
      * Build a [SettingsData] suitable for persistence by overlaying this
@@ -41,16 +35,7 @@ class SettingsFormState(initial: SettingsData) {
         return current.copy(
             closeAfterStart             = closeAfterStart,
             isOfflineMode               = isOfflineMode,
-            autoUpdatePacks             = autoUpdatePacks,
-            amberUpdatePolicy           = amberUpdatePolicy,
-            jvmBuilderEnabled           = jvmBuilderEnabled,
             adaptiveMemoryEnabled       = adaptiveMemoryEnabled,
-            useNetworkAgent             = useNetworkAgent,
-            experimentalReuseSession    = experimentalReuseSession,
-            // Blank is the off state for this one, and null is how the field
-            // stores it: an empty string would read as a configured address that
-            // fails every validation downstream.
-            altNewsFeedUrl              = altNewsFeedUrl.trim().ifBlank { null },
         )
     }
 }

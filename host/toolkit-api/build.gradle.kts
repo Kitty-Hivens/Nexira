@@ -29,5 +29,5 @@ tasks.withType<Test>().configureEach {
 module {
     id = "nexira.toolkit.api"
     provides("nexira.toolkit.api" to "1.1")
-    requires("nexira.platform.api" to "1.0", "nexira.window.api" to "1.0", "nexira.draw.api" to "1.0")
+    requires("nexira.platform.api" to "1.0", "nexira.window.api" to "2.0", "nexira.draw.api" to "1.0")
 }

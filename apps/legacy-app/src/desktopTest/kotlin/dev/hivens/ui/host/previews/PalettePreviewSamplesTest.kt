@@ -9,7 +9,7 @@ import dev.hivens.widget.api.LocalDocument
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import dev.hivens.i18n.api.FixedTranslations
@@ -21,10 +21,8 @@ import dev.hivens.themes.ThemesModule
 import dev.hivens.themes.ThemesSettingsDomain
 import dev.hivens.themes.api.ThemesApi
 import dev.hivens.themes.api.ThemesKeys
-import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.i18n.ShippedLanguageProvider
-import dev.hivens.ui.onEventThread
 import dev.hivens.settings.files.SettingsDomainFiles
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.uiCommandRegistry
@@ -32,7 +30,6 @@ import dev.hivens.ui.uiDataRegistry
 import dev.hivens.ui.widgets.ChildLevel
 import dev.hivens.ui.widgets.themepicker.bringInControls
 import dev.hivens.ui.widgets.themepicker.launcherAndControls
-import dev.hivens.services.ContributedServices
 import dev.hivens.scope.LocalScope
 import dev.hivens.scope.LocalCommandRegistry
 import dev.hivens.scope.LocalSourceRegistry
@@ -72,15 +69,9 @@ import org.junit.jupiter.api.Tag
 @OptIn(ExperimentalComposeUiApi::class)
 class PalettePreviewSamplesTest {
 
-    private val sampled = uiDataRegistry(
-        activity         = MutableStateFlow(emptyList()),
-        notifications    = MutableStateFlow(emptyList()),
-        doNotDisturb     = MutableStateFlow(false),
-        sslBypass        = flowSource(MutableStateFlow(false)),
-        background       = MutableStateFlow(BackgroundSettings()),
-    )
+    private val sampled = uiDataRegistry()
 
-    private val commands = uiCommandRegistry({}, {}, {})
+    private val commands = uiCommandRegistry()
 
     init {
         // The themes module's keys, as the launcher brings them in: they are the app's and
@@ -126,9 +117,9 @@ class PalettePreviewSamplesTest {
             single { LevelScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
         }.get()
         val widget = WidgetKind(kind)
-        return onEventThread {
+        return run {
             var host: OffscreenPreviewHost? = null
-            val scene = ImageComposeScene(400, 400, density = Density(1f)) {
+            val scene = TestScene(400, 400, density = Density(1f)) {
                 ShippedLanguageProvider("en") {
                     NxThemed(Themes.default, dark = true) {
                         CompositionLocalProvider(

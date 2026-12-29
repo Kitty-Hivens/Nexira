@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
@@ -37,7 +37,7 @@ class PlayButtonRenderTest {
 
     @OptIn(ExperimentalComposeUiApi::class)
     private fun render(dark: Boolean, name: String) {
-        val scene = ImageComposeScene(width = 1150, height = 360, density = Density(2f)) {
+        val scene = TestScene(width = 1150, height = 360, density = Density(2f)) {
             NxThemed(TestTheme, dark = dark) {
                 Column(
                     modifier            = Modifier.fillMaxSize().background(Color(BACKDROP)).padding(16.dp),

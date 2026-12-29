@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -111,7 +111,7 @@ class WidgetPreviewCensusTest {
         // Built empty, then handed its content, so a widget that throws does not
         // take the reference with it. Sixty-eight scenes leaking a Recomposer each
         // is a census that measures the thing it is trying to price.
-        val scene = ImageComposeScene(width = SIDE, height = SIDE, density = Density(1f))
+        val scene = TestScene(width = SIDE, height = SIDE, density = Density(1f))
         return runCatching {
             scene.setContent {
                 ShippedLanguageProvider("en") {

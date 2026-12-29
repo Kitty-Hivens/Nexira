@@ -14,7 +14,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
  */
 @Stable
 interface LookProvision {
-    /** [content] with every axis's answers provided, and this provision for [OverrideLook] to nest in. */
+    /**
+     * [content] with every axis's answers provided, drawn as large as [LookChoice.scale] says, and this provision for
+     * [OverrideLook] to nest in. One inside another is drawn at its own scale and not at both.
+     */
     @Composable
     fun Provide(content: @Composable () -> Unit)
 

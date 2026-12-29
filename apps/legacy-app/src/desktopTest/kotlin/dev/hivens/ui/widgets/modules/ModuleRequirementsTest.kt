@@ -1,5 +1,9 @@
 package dev.hivens.ui.widgets.modules
 
+import dev.hivens.accounts.CredentialsManager
+import dev.hivens.sound.api.SoundApi as ClipsApi
+import dev.hivens.background.api.BackgroundApi
+import dev.hivens.activity.api.ActivityApi
 import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.about.page.api.AboutPageApi
@@ -7,10 +11,10 @@ import dev.hivens.background.page.api.BackgroundPageApi
 import dev.hivens.boot.api.BootApi
 import dev.hivens.browse.page.api.BrowsePageApi
 import dev.hivens.catalogue.pack.page.api.CataloguePackPageApi
+import dev.hivens.console.ConsoleModule
 import dev.hivens.console.api.ConsoleApi
 import dev.hivens.history.api.HistoryApi
 import dev.hivens.home.page.api.HomePageApi
-import dev.hivens.library.page.api.LibraryPageApi
 import dev.hivens.look.colour.api.ColourApi
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.feedback.api.FeedbackApi
@@ -30,6 +34,7 @@ import dev.hivens.places.api.PlacesApi
 import dev.hivens.profile.page.api.ProfilePageApi
 import dev.hivens.project.page.api.ProjectPageApi
 import dev.hivens.projectbuild.page.api.ProjectBuildPageApi
+import dev.hivens.rails.api.RailsApi
 import dev.hivens.recovery.api.RecoveryApi
 import dev.hivens.sessions.api.SessionsApi
 import dev.hivens.settings.page.api.SettingsPageApi
@@ -38,28 +43,47 @@ import dev.hivens.update.api.UpdateApi
 import dev.hivens.smartycraft.api.SmartyCraftApi
 import dev.hivens.wardrobe.api.WardrobeApi
 import dev.hivens.wardrobe.page.api.WardrobePageApi
-import dev.hivens.widget.model.StandardDocument
 import dev.hivens.accounts.api.AccountsApi
+import dev.hivens.accounts.provider.api.AccountProviderApi
+import dev.hivens.accounts.sessions.api.AccountSessionsApi
+import dev.hivens.accounts.provider.api.AccountProviderContribution
 import dev.hivens.app.files.api.AppFilesApi
-import dev.hivens.app.information.AppInformationModule
 import dev.hivens.app.information.api.AppInformationApi
 import dev.hivens.app.notices.api.AppNoticesApi
 import dev.hivens.audio.api.AudioApi
+import dev.hivens.media.session.MediaSessionModule
+import dev.hivens.playback.api.PlaybackApi
+import dev.hivens.player.api.PlayerApi
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.editor.EditorSession
 import dev.hivens.i18n.I18nModule
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.launch.api.LaunchApi
 import dev.hivens.look.manager.api.LookApi
-import dev.hivens.look.motion.nx.MotionNxModule
 import dev.hivens.packs.api.PacksApi
 import dev.hivens.themes.api.ThemesApi
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.InterfaceDocument
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleList
+import dev.hivens.diagnostics.api.DiagnosticsApi
+import dev.hivens.news.api.NewsApi
+import dev.hivens.backgrounds.BackgroundsModule
+import dev.hivens.decor.api.DecorApi
+import dev.hivens.filepicker.api.FilePickerApi
+import dev.hivens.news.curated.CuratedModule
+import dev.hivens.notices.NoticesModule
+import dev.hivens.notices.api.NoticesApi
 import dev.hivens.widget.api.WidgetStates
+import dev.hivens.video.api.VideoApi
+import dev.hivens.video.fetch.VideoFetchModule
+import dev.hivens.video.fetch.api.VideoFetchApi
+import dev.hivens.video.fetch.ytdlp.VideoFetchYtDlpModule
+import dev.hivens.worlds.api.WorldsApi
 import dev.hivens.module.ApiVersion
+import dev.hivens.module.ModuleGraph
+import dev.hivens.module.ModuleNode
+import dev.hivens.module.api.HostGates
 import java.lang.classfile.ClassFile
 import java.lang.classfile.constantpool.Utf8Entry
 import java.nio.file.FileSystems
@@ -71,11 +95,27 @@ import kotlin.io.path.isDirectory
 import kotlin.io.path.readBytes
 import kotlin.test.Test
 import dev.hivens.system.api.SystemApi
-import dev.hivens.system.info.SystemInfoModule
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import dev.hivens.ui.host.HandedOver
-import dev.hivens.ui.screens.LauncherScreensModule
+
+/** [modules] by what they require of each other. */
+private fun moduleGraph(modules: List<CompiledModule> = CompiledModules): ModuleGraph =
+    ModuleGraph.of(listOf(HostNode) + modules.map { ModuleNode(it.id, offersOf(it), it.requires, it.uses) })
+
+/**
+ * The host in the graph: the kernel's APIs it offers under, the domain APIs it answers, and the two gates it keeps
+ * over its own dangerous services, all there for whatever requires them. What it offers every module alike
+ * ([HostOffers]) is not here, because nothing declares it.
+ *
+ * A gate is at 1.0 and stays there, since it publishes no packages and carries no contract for a version to
+ * describe. See [HostGates].
+ */
+private val HostNode = ModuleNode(
+    HOST_ID,
+    KernelApis + HostDomainApis.associate { it.id to it.version } +
+        listOf(HostGates.SECRETS).associateWith { ApiVersion(1, 0) },
+)
 
 /**
  * What the modules compiled into the build say of each other is what their classes do: every API of
@@ -92,15 +132,8 @@ class ModuleRequirementsTest {
      * [`every module API offered has a package here`] holds it to the APIs this build actually offers,
      * so a new one cannot quietly widen what a module may name without declaring.
      */
-    /** The axes the component library reads, which therefore come in wherever it does. */
-    private val LookAxisApis: Set<String> = setOf(
-        "nexira.look.colour", "nexira.look.motion", "nexira.look.shape", "nexira.look.stroke",
-        "nexira.look.surface", "nexira.look.timing", "nexira.look.feedback", "nexira.look.type",
-        "nexira.look.icon", "nexira.look.cursor",
-    )
-
     private val packagesOf: Map<String, Set<String>> =
-        (listOf(NxUi.ID to NxUi, I18nApi.ID to I18nApi, AboutPageApi.ID to AboutPageApi, AccountsApi.ID to AccountsApi, AppFilesApi.ID to AppFilesApi, AppInformationApi.ID to AppInformationApi, AppNoticesApi.ID to AppNoticesApi, AudioApi.ID to AudioApi, BackgroundPageApi.ID to BackgroundPageApi, BootApi.ID to BootApi, BrowsePageApi.ID to BrowsePageApi, CatalogueApi.ID to CatalogueApi, CataloguePackPageApi.ID to CataloguePackPageApi, ColourApi.ID to ColourApi, ConsoleApi.ID to ConsoleApi, CursorApi.ID to CursorApi, FeedbackApi.ID to FeedbackApi, HistoryApi.ID to HistoryApi, HomePageApi.ID to HomePageApi, IconApi.ID to IconApi, LaunchApi.ID to LaunchApi, LibraryPageApi.ID to LibraryPageApi, LookApi.ID to LookApi, MediaApi.ID to MediaApi, MotionApi.ID to MotionApi, PackPageApi.ID to PackPageApi, PackVersionsPageApi.ID to PackVersionsPageApi, PacksApi.ID to PacksApi, PagesApi.ID to PagesApi, PlacesApi.ID to PlacesApi, ProfilePageApi.ID to ProfilePageApi, ProjectBuildPageApi.ID to ProjectBuildPageApi, ProjectPageApi.ID to ProjectPageApi, RecoveryApi.ID to RecoveryApi, SessionsApi.ID to SessionsApi, SettingsPageApi.ID to SettingsPageApi, ShapeApi.ID to ShapeApi, SmartyCraftApi.ID to SmartyCraftApi, SoundApi.ID to SoundApi, StrokeApi.ID to StrokeApi, SurfaceApi.ID to SurfaceApi, ThemePickerPageApi.ID to ThemePickerPageApi, ThemesApi.ID to ThemesApi, TimingApi.ID to TimingApi, TypeApi.ID to TypeApi, UiLayersApi.ID to UiLayersApi, UpdateApi.ID to UpdateApi, WardrobeApi.ID to WardrobeApi, WardrobePageApi.ID to WardrobePageApi)
+        (listOf(NxUi.ID to NxUi, BackgroundApi.ID to BackgroundApi, ClipsApi.ID to ClipsApi, I18nApi.ID to I18nApi, AboutPageApi.ID to AboutPageApi, AccountsApi.ID to AccountsApi, AccountProviderApi.ID to AccountProviderApi, AccountSessionsApi.ID to AccountSessionsApi, ActivityApi.ID to ActivityApi, AppFilesApi.ID to AppFilesApi, AppInformationApi.ID to AppInformationApi, AppNoticesApi.ID to AppNoticesApi, AudioApi.ID to AudioApi, PlaybackApi.ID to PlaybackApi, PlayerApi.ID to PlayerApi, VideoApi.ID to VideoApi, VideoFetchApi.ID to VideoFetchApi, BackgroundPageApi.ID to BackgroundPageApi, BootApi.ID to BootApi, BrowsePageApi.ID to BrowsePageApi, CatalogueApi.ID to CatalogueApi, CataloguePackPageApi.ID to CataloguePackPageApi, ColourApi.ID to ColourApi, ConsoleApi.ID to ConsoleApi, CursorApi.ID to CursorApi, DecorApi.ID to DecorApi, DiagnosticsApi.ID to DiagnosticsApi, FeedbackApi.ID to FeedbackApi, FilePickerApi.ID to FilePickerApi, HistoryApi.ID to HistoryApi, HomePageApi.ID to HomePageApi, IconApi.ID to IconApi, LaunchApi.ID to LaunchApi, LookApi.ID to LookApi, MediaApi.ID to MediaApi, MotionApi.ID to MotionApi, NewsApi.ID to NewsApi, NoticesApi.ID to NoticesApi, PackPageApi.ID to PackPageApi, PackVersionsPageApi.ID to PackVersionsPageApi, PacksApi.ID to PacksApi, PagesApi.ID to PagesApi, PlacesApi.ID to PlacesApi, ProfilePageApi.ID to ProfilePageApi, ProjectBuildPageApi.ID to ProjectBuildPageApi, ProjectPageApi.ID to ProjectPageApi, RailsApi.ID to RailsApi, RecoveryApi.ID to RecoveryApi, SessionsApi.ID to SessionsApi, SettingsPageApi.ID to SettingsPageApi, ShapeApi.ID to ShapeApi, SmartyCraftApi.ID to SmartyCraftApi, SoundApi.ID to SoundApi, StrokeApi.ID to StrokeApi, SurfaceApi.ID to SurfaceApi, ThemePickerPageApi.ID to ThemePickerPageApi, ThemesApi.ID to ThemesApi, TimingApi.ID to TimingApi, TypeApi.ID to TypeApi, UiLayersApi.ID to UiLayersApi, UpdateApi.ID to UpdateApi, WardrobeApi.ID to WardrobeApi, WardrobePageApi.ID to WardrobePageApi, WorldsApi.ID to WorldsApi)
             .associate { (id, api) -> id to setOf(api.javaClass.name.substringBeforeLast('.')) }) +
             HostDomainApis.associate { it.id to setOf(it.packageName) }
 
@@ -120,6 +153,15 @@ class ModuleRequirementsTest {
         // that stops being silent. A test may name a module, which is why the check lives on this side.
         assertTrue(I18nModule.TRANSLATIONS_DIR in HandedOver, "the host hands over no folder by the name the language module claims")
         assertTrue(EditorSession.PRESETS in HandedOver, "the host hands over no folder by the name the editor claims")
+        assertTrue(CuratedModule.POOL_FILE in HandedOver, "the host hands over no file by the name the curated channel claims")
+        assertTrue(BackgroundsModule.SETTINGS_FILE in HandedOver, "the host hands over no file by the name the backgrounds claim")
+        assertTrue(BackgroundsModule.COPIES in HandedOver, "the host hands over no folder by the name the backgrounds claim")
+        assertTrue(ConsoleModule.SETTINGS_FILE in HandedOver, "the host hands over no file by the name the console claims")
+        assertTrue(MediaSessionModule.COVERS in HandedOver, "the host hands over no folder by the name the media session claims")
+        assertTrue(VideoFetchModule.CACHE in HandedOver, "the host hands over no folder by the name the fetched videos claim")
+        assertTrue(VideoFetchYtDlpModule.TOOLS in HandedOver, "the host hands over no folder by the name yt-dlp claims")
+        assertTrue(NoticesModule.HISTORY_FILE in HandedOver, "the host hands over no file by the name the notices claim")
+        assertTrue(CredentialsManager.FILE in HandedOver, "the host hands over no file by the name the accounts claim")
     }
 
     @Test
@@ -129,16 +171,48 @@ class ModuleRequirementsTest {
         assertEquals(CompiledModules.map { it.id }.toSet() + HOST_ID, graph.order.toSet(), "every module, and the host, which offers its APIs")
     }
 
-    // A module the launcher carries in its own classes, its own screens say, is read off classes that are the whole
-    // host's, which name every API there is: the host is not a module, and what its module names is the host's.
+    /** Who signs a person in is a build's to choose, the ones it ships among them. */
+    @Test
+    fun `a build without the account providers it ships is whole`() {
+        val without = CompiledModules.filter { module -> module.contributions.none { it is AccountProviderContribution } }
+        assertEquals(2, CompiledModules.size - without.size, "the providers the launcher ships")
+        assertEquals(emptyMap(), moduleGraph(without).waiting)
+    }
+
+    /** The first is the form a launcher with no accounts opens on, and Microsoft has yet to approve the application the other signs in as. */
+    @Test
+    fun `SmartyCraft is offered before Microsoft`() {
+        val offered = CompiledModules.flatMap { it.contributions }.filterIsInstance<AccountProviderContribution>().sortedBy { it.rank }
+        assertEquals(listOf("smartycraft", "microsoft"), offered.map { it.provider })
+    }
+
     @Test
     fun `a module declares the APIs its classes name, and no other`() {
-        val wrong = CompiledModules.filter { it.javaClass.protectionDomain.codeSource != HOST }.mapNotNull { module ->
+        val wrong = CompiledModules.mapNotNull { module ->
             val named = apisNamedBy(module) - module.provides.keys
             val declared = (module.requires.keys + module.uses.keys).filter { packagesOf[it] != null }.toSet()
             if (named == declared) null else "${module.id} names ${(named - declared)} undeclared and declares ${(declared - named)} for nothing"
         }
         assertEquals(emptyList(), wrong)
+    }
+
+    /**
+     * A module reaches another through its API, or by the version the other states for what it lets others draw with. One
+     * that states none has nothing in its own package for anybody else, unless that package is the published API itself.
+     */
+    @Test
+    fun `no module names the classes of another that offers none`() {
+        val published = packagesOf.values.flatten().toSet()
+        val closed = CompiledModules.filter { it.version == null && it.javaClass.packageName !in published }
+            .associate { it.id to it.javaClass.packageName.replace('.', '/') + "/" }
+        val wrong = CompiledModules.flatMap { module ->
+            val own = module.javaClass.packageName.replace('.', '/') + "/"
+            val names = classesNamedBy(module)
+            closed.filter { (id, pkg) -> id != module.id && !own.startsWith(pkg) && !pkg.startsWith(own) && names.any { it.startsWith(pkg) && '/' !in it.removePrefix(pkg) } }
+                .keys.map { "${module.id} -> $it" }
+        }
+        assertEquals(emptySet(), wrong.toSet() - ReachedAround, "through the API, or the one reached states a version")
+        assertEquals(emptySet(), ReachedAround - wrong.toSet(), "no longer so, take it off the list")
     }
 
     @Test
@@ -147,61 +221,6 @@ class ModuleRequirementsTest {
             assertEquals(emptySet(), module.requires.keys intersect module.uses.keys, module.id)
             assertEquals(emptySet(), (module.requires.keys + module.uses.keys) - offeredApis().keys - HostApiOffers.keys, module.id)
         }
-    }
-
-    @Test
-    fun `what a named module requires is brought in with it, and what it uses is not`() {
-        assertEquals(setOf("nexira.source.mirror", CatalogueApi.ID), broughtIn(setOf("nexira.source.mirror"), CompiledModules))
-        assertEquals(
-            setOf(PacksApi.ID, LaunchApi.ID, AppInformationModule.id), broughtIn(setOf(PacksApi.ID), CompiledModules),
-            "the packs require the launch and use the catalogue, so only the launch comes with them, and who the application is with the launch",
-        )
-        assertEquals(setOf(ThemesApi.ID), broughtIn(setOf(ThemesApi.ID), CompiledModules))
-        assertEquals(emptySet(), broughtIn(emptySet(), CompiledModules), "a document that names nothing brings in nothing")
-        assertEquals(setOf("someone.else"), broughtIn(setOf("someone.else"), CompiledModules), "a name nothing carries stays as it is")
-    }
-
-    @Test
-    fun `a module is required by its id where it states a version`() {
-        val brought = broughtIn(setOf("nexira.look.motion.nx.controls"), CompiledModules)
-        // The controls draw with the component library, which requires the look manager and every axis it
-        // reads, so asking for the controls brings that whole chain with them.
-        assertEquals(
-            setOf("nexira.look.motion.nx.controls", MotionNxModule.ID, LookApi.ID, NxUi.ID, UiLayersApi.ID) + LookAxisApis,
-            brought,
-        )
-    }
-
-    @Test
-    fun `what the jars require is brought in, by the API or the id they ask for it by, and what no module here offers is left to the jars`() {
-        val brought = broughtIn(setOf(I18nApi.ID), CompiledModules, jarsRequire = setOf(AccountsApi.ID, "wobble"))
-        assertEquals(setOf(I18nApi.ID, AccountsApi.ID), brought)
-    }
-
-    // A document that names no module gets none: the widgets compiled into the launcher force nothing on it, so an
-    // interface made of other modules draws none of the launcher's pages.
-    @Test
-    fun `a document that names no module brings none in`() {
-        assertEquals(emptySet(), broughtIn(emptySet(), CompiledModules))
-    }
-
-    @Test
-    fun `the standard document names the launcher's screens`() {
-        assertTrue(LauncherScreensModule.ID in StandardDocument.load().modules)
-    }
-
-    @Test
-    fun `the standard document names what its modules require, but for what comes in by itself`() {
-        val named = StandardDocument.load().modules.toSet()
-        // The motion provider is opened by the look manager, the component library and the layers are what
-        // the named modules draw with, the axes are what the library reads, and the launch is what starts a
-        // pack's game, who the application is, which the launch and the pages read, the skins the wardrobe
-        // and the profile show, and the balance of a SmartyCraft account: none of them is a
-        // thing a person places, so none belongs in a document, and the requirement is what brings it.
-        assertEquals(
-            setOf(MotionNxModule.ID, LaunchApi.ID, UiLayersApi.ID, NxUi.ID, AppInformationModule.id, WardrobeApi.ID, SmartyCraftApi.ID) + LookAxisApis,
-            broughtIn(named, CompiledModules) - named,
-        )
     }
 
     @Test
@@ -234,11 +253,18 @@ class ModuleRequirementsTest {
 
     /** The APIs whose packages the classes [module] is built of name, its own contract's classes left out. */
     private fun apisNamedBy(module: CompiledModule): Set<String> {
+        val names = classesNamedBy(module)
+        return packagesOf.filterValues { packages -> packages.any { pkg -> names.any { it.startsWith(pkg.replace('.', '/') + "/") } } }.keys
+    }
+
+    private fun classesNamedBy(module: CompiledModule): Set<String> = named.getOrPut(module.id) {
         val root = Paths.get(module.javaClass.protectionDomain.codeSource.location.toURI())
         val names = if (root.isDirectory()) namesIn(root) else FileSystems.newFileSystem(root).use { namesIn(it.getPath("/")) }
         assertTrue(names.isNotEmpty(), "${module.id} has no classes at $root")
-        return packagesOf.filterValues { packages -> packages.any { pkg -> names.any { it.startsWith(pkg.replace('.', '/') + "/") } } }.keys
+        names
     }
+
+    private val named = HashMap<String, Set<String>>()
 
     /** Every class any class file under [root] names, in its descriptors as well. */
     private fun namesIn(root: Path): Set<String> = Files.walk(root).use { paths -> paths.filter { it.extension == "class" }.toList() }
@@ -251,14 +277,23 @@ class ModuleRequirementsTest {
     private companion object {
         val NAME = Regex("""dev/hivens(/[A-Za-z0-9_$]+)+""")
 
-        /** Where the host's own classes come from, read off a module that is one of them. */
-        val HOST = LauncherScreensModule::class.java.protectionDomain.codeSource
+        /** What is still reached around an API, each to be taken off as it is put right. Nothing is added here. */
+        val ReachedAround: Set<String> = setOf(
+            "nexira.packs -> nexira.launch",
+            "nexira.pack.ui.kit -> nexira.launch",
+            "nexira.home.page -> nexira.launch",
+            "nexira.pack.page -> nexira.launch",
+            "nexira.console -> nexira.launch",
+            "nexira.settings.page -> nexira.console.page",
+            "nexira.pack.page -> nexira.console.page",
+            "nexira.profile.page -> nexira.wardrobe.page",
+        )
     }
 
     @Test
     fun `a domain API the host answers is offered by the host, with the package a jar naming it is shown`() {
         val system = HostDomainApis.single { it.id == SystemApi.ID }
         assertEquals(SystemApi.VERSION, offeredApis(emptyList())[SystemApi.ID])
-        assertEquals(setOf(SystemInfoModule.ID), broughtIn(setOf(SystemInfoModule.ID), CompiledModules), "a module requiring it needs nothing but the host")
+        assertEquals(HOST_ID, moduleGraph().providerOf(SystemApi.ID), "a module requiring it needs nothing but the host")
     }
 }

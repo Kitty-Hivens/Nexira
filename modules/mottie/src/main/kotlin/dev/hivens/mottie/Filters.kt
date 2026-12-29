@@ -88,7 +88,11 @@ internal fun FiltersOf(view: BrowseView, tags: CatalogueTags?) {
         type in loader.supportedProjectTypes && (view.kind != ProjectKind.Mod || NO_LOADERS.none { it in loader.supportedProjectTypes })
     }
     if (loaders.isNotEmpty()) Group("filter.loader") {
-        Few(loaders.sortedByDescending { it.name in COMMON_LOADERS }.map { tile(FilterField.Loader, it.name, loaderName(it.name), it.icon) }, LOADERS_AT_FIRST)
+        // The ones a pack can be made with first, in the order they are offered there.
+        val brought = broughtLoaders()
+        val order = brought.keys.toList()
+        val sorted = loaders.sortedBy { loader -> order.indexOf(loader.name).let { if (it < 0) order.size else it } }
+        Few(sorted.map { tile(FilterField.Loader, it.name, loaderName(it.name, brought), it.icon) }, LOADERS_AT_FIRST)
     }
     val versions = remember(tags) { linesOf(tags.gameVersions.filter { it.versionType == GameVersionTag.RELEASE }.map { it.version }) }
     Versions(versions, { has(FilterField.GameVersion, it) }) { toggle?.invoke(FilterPick(type, SearchFilter(FilterField.GameVersion, it))) }
@@ -105,7 +109,6 @@ internal fun FiltersOf(view: BrowseView, tags: CatalogueTags?) {
     }
 }
 
-private val COMMON_LOADERS = setOf("fabric", "forge", "neoforge", "quilt")
 private val NO_LOADERS = setOf("plugin", "datapack")
 private const val LOADERS_AT_FIRST = 4
 private const val LINES_AT_FIRST = 11

@@ -23,6 +23,11 @@ public class NexiraInformation : AppInformation {
 
     override val desktopEntry: String = "nexira"
 
+    // The feather of docs/src/assets/nexira-mark.svg, which a test of this module holds it to.
+    override val mark: String by lazy {
+        checkNotNull(NexiraInformation::class.java.getResourceAsStream("mark.txt")) { "the module lost its mark" }.use { it.readBytes().decodeToString() }
+    }
+
     override val version: String by lazy {
         checkNotNull(NexiraInformation::class.java.getResourceAsStream("version.txt")) { "the build stamped no version" }.use { it.readBytes().decodeToString() }
     }
@@ -30,10 +35,6 @@ public class NexiraInformation : AppInformation {
     override val committedAt: Long? by lazy {
         NexiraInformation::class.java.getResourceAsStream("committed-at.txt")?.use { it.readBytes().decodeToString().trim().toLongOrNull() }
     }
-
-    // What the game is told this launcher is, and what the about page says it is an unofficial launcher for. The
-    // server reads the brand, so the word is the service's own and not this launcher's.
-    override val upstream: String = "smartycraft"
 
     override val repository: String = "Kitty-Hivens/Nexira"
 }

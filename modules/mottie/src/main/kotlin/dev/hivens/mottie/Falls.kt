@@ -1,8 +1,7 @@
 package dev.hivens.mottie
 
 import dev.hivens.app.windows.AppWindow
-import dev.hivens.launcher.CrashReporter
-import dev.hivens.launcher.platform.PlatformPaths
+import dev.hivens.diagnostics.api.CrashReports
 import dev.hivens.toolkit.compose.ComposeUi
 import org.slf4j.LoggerFactory
 import kotlin.time.Duration.Companion.minutes
@@ -14,7 +13,7 @@ import kotlin.time.TimeSource
  * Andromeda's, and an interface that fell over is drawn anew in the window that stayed. One that keeps falling over is
  * not: the window closes then, rather than blink for ever.
  */
-class Falls(private val reporter: CrashReporter, private val clock: TimeSource = TimeSource.Monotonic) {
+class Falls(private val reports: CrashReports?, private val clock: TimeSource = TimeSource.Monotonic) {
     private val fell = ArrayDeque<TimeMark>()
 
     /** Takes what any thread throws from here on. */
@@ -37,8 +36,8 @@ class Falls(private val reporter: CrashReporter, private val clock: TimeSource =
     }
 
     private fun report(thrown: Throwable, thread: Thread) {
-        runCatching { reporter.saveToDisk(reporter.generate(thrown, thread)) }
-            .onSuccess { log.error("The report is at {}", it) }
+        runCatching { reports?.write(thrown, thread) }
+            .onSuccess { report -> report?.let { log.error("The report is at {}", it.file) } }
             .onFailure { log.error("The report could not be written", it) }
     }
 
@@ -46,7 +45,5 @@ class Falls(private val reporter: CrashReporter, private val clock: TimeSource =
         const val AT_MOST = 3
         val WITHIN = 1.minutes
         private val log = LoggerFactory.getLogger(Falls::class.java)!!
-
-        fun of(paths: PlatformPaths) = Falls(CrashReporter(paths))
     }
 }

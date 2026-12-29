@@ -16,7 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -120,7 +120,7 @@ class DescriptionCostProbe {
         val nodes = Jsoup.parse(html).body().select("*").size
         val domMs = (System.nanoTime() - domStart) / 1_000_000
 
-        val scene = ImageComposeScene(1100, 1600, density = Density(1f)) {
+        val scene = TestScene(1100, 1600, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 Box(Modifier.fillMaxSize().background(NxColor.page)) {
                     if (whole) {
@@ -285,7 +285,7 @@ class DescriptionCostProbe {
     private fun scrollCost(markdown: String, whole: Boolean): Scroll {
         val scroll = ScrollState(0)
         val list = LazyListState()
-        val scene = ImageComposeScene(1100, 1600, density = Density(1f)) {
+        val scene = TestScene(1100, 1600, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 Box(Modifier.fillMaxSize().background(NxColor.page)) {
                     if (whole) {
@@ -316,7 +316,8 @@ class DescriptionCostProbe {
                 repeat(SCROLL_FRAMES) {
                     // Raw, not a gesture: a probe wants one known step per frame and not a
                     // fling's own curve on top of it.
-                    if (whole) scroll.dispatchRawDelta(step) else list.dispatchRawDelta(step)
+                    // On the scene's thread, as a wheel's step arrives: a list remeasures inside the call.
+                    scene.onSceneThread { if (whole) scroll.dispatchRawDelta(step) else list.dispatchRawDelta(step) }
                     val started = System.nanoTime()
                     scene.render(t).close()
                     frames += (System.nanoTime() - started) / 1_000_000
@@ -385,7 +386,7 @@ class DescriptionCostProbe {
         listOf(true to "whole body", false to "on screen only").forEach { (whole, name) ->
             val scroll = ScrollState(0)
             val list = LazyListState()
-            val scene = ImageComposeScene(1100, 1600, density = Density(1f)) {
+            val scene = TestScene(1100, 1600, density = Density(1f)) {
                 NxThemed(Themes.default, dark = true) {
                     Box(Modifier.fillMaxSize().background(NxColor.page)) {
                         if (whole) {
@@ -507,7 +508,7 @@ class DescriptionCostProbe {
             Triple(true, oneText, "nodes, one text over"),
             Triple(false, oneText, "canvas, one text over"),
         ).forEach { (nodes, paragraphs, name) ->
-            val scene = ImageComposeScene(1100, 1600, density = Density(1f)) {
+            val scene = TestScene(1100, 1600, density = Density(1f)) {
                 NxThemed(Themes.default, dark = true) {
                     Box(Modifier.fillMaxSize().background(NxColor.page).padding(32.dp)) {
                         val style = TextStyle(color = NxInk.main, lineHeight = 1.5.em)

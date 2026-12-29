@@ -1,5 +1,6 @@
 package dev.hivens.app.windows
 
+import dev.hivens.draw.api.DrawsWith
 import dev.hivens.platform.api.CaretArea
 import dev.hivens.platform.api.PlatformEvent
 import dev.hivens.platform.api.WindowHandle
@@ -7,6 +8,7 @@ import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.window.api.Window
 import dev.hivens.window.api.WindowSpec
 import dev.hivens.window.api.WindowState
+import dev.hivens.window.api.WindowSurface
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -27,6 +29,108 @@ class AppWindowsTest {
     private fun app(input: FakeTyping? = typing) = AppWindows(platform, windows, targets, toolkit, input)
 
     private fun handle(id: Long) = WindowHandle(id)
+
+    private val gpu = FakeTargets(say, DrawsWith.OpenGL)
+
+    /** An application that draws with the GPU and has the processor to fall back on, unless [instead] is null. */
+    private fun onTheGpu(instead: FakeTargets? = targets) =
+        AppWindows(platform, windows, gpu, toolkit, typing) { instead }
+
+    private fun refusesOpenGl(spec: WindowSpec): Throwable? =
+        if (spec.surface == WindowSurface.OpenGL) IllegalStateException("no OpenGL here") else null
+
+    @Test
+    fun `a window is asked for with the surface it is drawn on`() {
+        val app = onTheGpu()
+        platform.will(Step.Then { app.quit() })
+
+        app.run { open(WindowSpec(), "shell") }
+
+        assertEquals(listOf(WindowSurface.OpenGL), windows.asked.map { it.surface })
+        assertEquals(DrawsWith.OpenGL, app.drawsWith.value)
+    }
+
+    @Test
+    fun `a window refused with OpenGL is opened once more and drawn with the processor`() {
+        val app = onTheGpu()
+        windows.refuses = ::refusesOpenGl
+        platform.will(Step.Frame, Step.Then { app.quit() })
+
+        app.run {
+            open(WindowSpec(), "shell")
+            open(WindowSpec(), "console")
+        }
+
+        assertEquals(
+            listOf(WindowSurface.OpenGL, WindowSurface.None, WindowSurface.None),
+            windows.asked.map { it.surface },
+            "one retry, and nothing asks for OpenGL after it",
+        )
+        assertEquals(DrawsWith.Processor, app.drawsWith.value)
+        assertEquals(emptyList<FakeTarget>(), gpu.made)
+        assertEquals(listOf(1, 1), toolkit.roots.map { it.frames })
+    }
+
+    @Test
+    fun `a window that opens and gives no context is closed and opened for the processor`() {
+        val app = onTheGpu()
+        gpu.refuses = { IllegalStateException("no GL context") }
+        platform.will(Step.Then { app.quit() })
+
+        app.run {
+            open(WindowSpec(), "shell")
+            assertEquals(1, windows.all.value.size, "the refused window is not left on the screen")
+        }
+
+        assertEquals(listOf(WindowSurface.OpenGL, WindowSurface.None), windows.asked.map { it.surface })
+        assertEquals(listOf(2L), targets.made.map { it.handle })
+    }
+
+    @Test
+    fun `a window already open keeps its target when a later one is refused`() {
+        val app = onTheGpu()
+        lateinit var first: AppWindow<String>
+        platform.will(
+            Step.Frame,
+            Step.Then { first.reopen("recovered") },
+            Step.Frame,
+            Step.Then { app.quit() },
+        )
+
+        app.run {
+            first = open(WindowSpec(), "shell")
+            windows.refuses = ::refusesOpenGl
+            open(WindowSpec(), "console")
+        }
+
+        assertEquals(listOf(1L), gpu.made.map { it.handle })
+        assertEquals(listOf(2L), targets.made.map { it.handle })
+        assertEquals(listOf("shell" to 1, "console" to 2, "recovered" to 1), toolkit.roots.map { it.content to it.frames })
+    }
+
+    @Test
+    fun `a system that opens no window at all is asked twice and reported`() {
+        val app = onTheGpu()
+        windows.refuses = { IllegalStateException("no window for ${it.surface}") }
+
+        val thrown = assertFailsWith<IllegalStateException> { app.run { open(WindowSpec(), "shell") } }
+
+        assertEquals("no window for None", thrown.message)
+        assertEquals(listOf<String?>("no window for OpenGL"), thrown.suppressed.map { it.message })
+        assertEquals(2, windows.asked.size)
+        assertEquals(DrawsWith.OpenGL, app.drawsWith.value)
+    }
+
+    @Test
+    fun `an assembly with nothing to fall back on reports the refusal itself`() {
+        val app = onTheGpu(instead = null)
+        windows.refuses = ::refusesOpenGl
+
+        val thrown = assertFailsWith<IllegalStateException> { app.run { open(WindowSpec(), "shell") } }
+
+        assertEquals("no OpenGL here", thrown.message)
+        assertEquals(1, windows.asked.size)
+    }
 
     @Test
     fun `the interface opens on the platform's thread and takes the frames the loop draws`() {

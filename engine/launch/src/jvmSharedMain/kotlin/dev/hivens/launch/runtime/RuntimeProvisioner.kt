@@ -9,9 +9,11 @@ import dev.hivens.transfer.of
 import dev.hivens.transfer.SkipIfPresent
 import dev.hivens.transfer.Transfer
 import dev.hivens.transfer.TransferEngine
+import dev.hivens.machine.HostSystem
 import dev.hivens.machine.Libc
 import dev.hivens.machine.OS
 import dev.hivens.machine.Platform
+import dev.hivens.launch.IJavaManager
 import dev.hivens.launch.runtime.loader.DownloadProgress
 import dev.hivens.launch.api.loader.LibrarySpec
 import dev.hivens.launch.api.loader.LoaderChoice
@@ -24,6 +26,7 @@ import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launch.runtime.loader.ResolvedLibrary
 import dev.hivens.launch.runtime.loader.ResolvedRuntime
 import dev.hivens.launch.runtime.loader.mergeLibraries
+import dev.hivens.packs.api.LaunchTargets
 import dev.hivens.transfer.metadataTimeout
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsChannel
@@ -62,6 +65,7 @@ import java.nio.file.StandardCopyOption
  * - `<librariesDir>/net/minecraft/minecraft/<mc>/minecraft-<mc>.jar`  client
  * - `<assetsDir>/indexes/<assetIndexId>.json`   asset index
  * - `<assetsDir>/objects/<2>/<hash>`            content-addressed objects
+ * - `<assetsDir>/virtual/<assetIndexId>/<name>` the same objects by name, for Minecraft 1.6 to 1.7.2
  */
 class RuntimeProvisioner(
     private val librariesDir: Path,
@@ -74,7 +78,8 @@ class RuntimeProvisioner(
     osArch: String = (System.getProperty("os.arch") ?: ""),
     private val versionManifestUrl: String = VERSION_MANIFEST_URL,
     private val resourcesBaseUrl: String = RESOURCES_BASE,
-    libc: Libc = OS.libc,
+    private val libc: Libc = OS.libc,
+    private val osVersion: String = HostSystem.info.osVersion,
     /** The natives for a host whose C library cannot load Mojang's, see [HostNativeSource]. Null on a host that can. */
     private val hostNatives: HostNativeSource? = null,
     /** Where LWJGL publishes its own jars, for the ones a manifest leaves out. */
@@ -82,6 +87,9 @@ class RuntimeProvisioner(
 ) {
     private val log = LoggerFactory.getLogger(RuntimeProvisioner::class.java)
     private val httpClient get() = clientProvider.current
+
+    /** The loaders a runtime is resolved with, for what they say of themselves. */
+    val loaders: LoaderRegistry get() = loaderRegistry
     private val mojangOs: String = Platform.classify(osName).mojang
 
     /**
@@ -125,6 +133,7 @@ class RuntimeProvisioner(
      *  modern loader overlay inherits. */
     data class VanillaRuntime(
         val clientJar: Path,
+        val mainClass: String,
         val assetIndexId: String,
         val libraries: List<ResolvedLibrary>,
         val jvmArgs: List<String> = emptyList(),
@@ -137,6 +146,14 @@ class RuntimeProvisioner(
         /** Mojang's declared Java major (1.17+ vanilla json carries
          *  `javaVersion.majorVersion`); null on legacy / when absent. */
         val javaMajor: Int? = null,
+        /** See [ResolvedRuntime.namedAssets]. */
+        val namedAssets: Path? = null,
+        /** See [ResolvedRuntime.mojangFlags]. */
+        val mojangFlags: MojangFlags? = null,
+        /** See [ResolvedRuntime.gameTemplate]. */
+        val gameTemplate: List<String> = emptyList(),
+        /** See [ResolvedRuntime.packAssets]. */
+        val packAssets: Map<String, Path> = emptyMap(),
     )
 
     /** A single file to fetch into a shared root, verified against [sha1]. */
@@ -148,6 +165,25 @@ class RuntimeProvisioner(
         /** Held to when there is no [sha1], for a source that publishes only an md5. */
         val md5: String = "",
     )
+
+    /**
+     * The Java a launch of [mcVersion] with [loaderName] takes, by [IJavaManager.forLaunch] and as far as it is known
+     * without the network: the loader's best word, and Mojang's for a version that was read before.
+     */
+    suspend fun knownJavaMajor(mcVersion: String, loaderName: String?, loaderVersion: String, declared: Int? = null): Int = withContext(Dispatchers.IO) {
+        IJavaManager.forLaunch(
+            mcVersion,
+            loader = loaderRegistry.resolverFor(loaderName, mcVersion)?.knownJava(mcVersion, loaderVersion),
+            author = declared,
+            mojang = keptVersion(mcVersion)?.javaVersion?.majorVersion,
+        )
+    }
+
+    /** How [mcVersion] is told where to go as it starts. Asks the network for a version that was never read. */
+    suspend fun targetArguments(mcVersion: String): TargetArguments = withContext(Dispatchers.IO) { TargetArguments.of(loadOrFetchVersion(mcVersion)) }
+
+    /** What [mcVersion] can be started into, null where its file was not read before. Asks nothing of the network. */
+    suspend fun knownTargets(mcVersion: String): LaunchTargets? = withContext(Dispatchers.IO) { keptVersion(mcVersion)?.let { TargetArguments.of(it).targets } }
 
     /**
      * Ensures the full runtime for [mcVersion] + the given loader is present
@@ -170,7 +206,7 @@ class RuntimeProvisioner(
         // LiteLoader, a loader a newer build knows.
         val resolver = loaderRegistry.resolverFor(loaderName, mcVersion)
         if (resolver == null && !LoaderRegistry.isVanilla(loaderName)) {
-            throw IOException("The loader '${loaderName!!.trim()}' is not one this launcher can install")
+            throw IOException("The loader '${loaderName!!.trim()}' is not one this launcher can install for Minecraft $mcVersion")
         }
         // The two answers that can refuse a pack come before the download that takes
         // minutes: whether Mojang knows this Minecraft version, and whether the loader
@@ -182,15 +218,19 @@ class RuntimeProvisioner(
             it.resolve(mcVersion, loaderVersion)
         }
         val vanilla = ensureVanilla(mcVersion, progress, seed)
-        if (profile == null) {
+        if (resolver == null || profile == null) {
             return@withContext withHostNatives(
                 ResolvedRuntime(
                     libraries = vanilla.libraries,
                     clientJar = vanilla.clientJar,
-                    mainClass = VANILLA_MAIN_CLASS,
+                    mainClass = vanilla.mainClass,
                     assetIndexId = vanilla.assetIndexId,
                     natives = vanilla.natives.map { it.path },
                     javaMajor = vanilla.javaMajor,
+                    namedAssets = vanilla.namedAssets,
+                    mojangFlags = vanilla.mojangFlags,
+                    gameTemplate = vanilla.gameTemplate,
+                    packAssets = vanilla.packAssets,
                 ),
                 progress,
             )
@@ -217,13 +257,7 @@ class RuntimeProvisioner(
         profile.placeOnlyFiles.forEach { pf ->
             placeLocal(inLibraries(pf.relPath), pf.source, null)
         }
-        // The installer's resources-only client output (client-<neoform>-extra.jar:
-        // version.json + assets, no classes). Placed above like every other output;
-        // singled out here so the command builder can add it to -cp for its
-        // version.json (see [ResolvedRuntime.clientResourcesJar]).
-        val clientResources = profile.placeOnlyFiles
-            .firstOrNull { it.relPath.startsWith("net/minecraft/client/") && it.relPath.endsWith("-extra.jar") }
-            ?.let { inLibraries(it.relPath) }
+        val start = resolver.start(mcVersion, profile)
         // A self-contained loader (Cleanroom) supplies the whole classpath, so
         // the vanilla libraries are dropped -- keeping them leaks cross-coord
         // twins the merge cannot dedup (old oshi/icu/netty shadowing the new).
@@ -243,7 +277,7 @@ class RuntimeProvisioner(
             // set is byte-identical to before.
             libraries = mergeLibraries(base, overlay),
             clientJar = vanilla.clientJar,
-            clientResourcesJar = clientResources,
+            clientResourcesJar = start.clientResources?.let { inLibraries(it.relPath) },
             mainClass = profile.mainClass,
             assetIndexId = vanilla.assetIndexId,
             // Modern (BootstrapLauncher) overlays need vanilla's jvm args (the
@@ -260,7 +294,13 @@ class RuntimeProvisioner(
             natives = baseNatives + overrideNatives,
             // Loader override (Cleanroom -> 25) wins; else inherit vanilla's declared.
             javaMajor = profile.javaMajor ?: vanilla.javaMajor,
+            loaderJavaMajor = profile.javaMajor,
             loaderVersion = profile.version,
+            namedAssets = vanilla.namedAssets,
+            mojangFlags = vanilla.mojangFlags,
+            gameTemplate = vanilla.gameTemplate,
+            packAssets = vanilla.packAssets,
+            start = start,
         ), progress)
     }
 
@@ -279,7 +319,7 @@ class RuntimeProvisioner(
         }
         val jars = source.natives(lwjgl) { progress(0, 0, it) }
         if (jars.isEmpty()) log.warn("the host has no LWJGL {} natives", lwjgl)
-        return runtime.copy(natives = runtime.natives + jars)
+        return runtime.copy(natives = runtime.natives + jars, hasWindow = opensWindow(runtime, jars))
     }
 
     /**
@@ -287,8 +327,12 @@ class RuntimeProvisioner(
      * publishing. Mojang lists none for Linux on arm64 at all. They go where its own would have gone, on the classpath
      * as well as among what is unpacked, since the module graph of a modern loader asks for them.
      */
-    private suspend fun withMissingNatives(runtime: ResolvedRuntime, progress: DownloadProgress): ResolvedRuntime {
-        val classifier = acceptedNativeClassifiers.singleOrNull { it.endsWith("-arm64") } ?: return runtime
+    private suspend fun withMissingNatives(resolved: ResolvedRuntime, progress: DownloadProgress): ResolvedRuntime {
+        val classifier = acceptedNativeClassifiers.singleOrNull { it.endsWith("-arm64") } ?: return resolved
+        val runtime = resolved.fittedToArm64(classifier) {
+            progress(0, 0, it.coord.relativePath.substringAfterLast('/'))
+            provision(it)
+        }
         lwjgl2NativesFor(runtime, classifier)?.let { natives ->
             log.info("LWJGL 2 gets the {} natives of HMCL, since nobody else builds any", classifier)
             progress(0, 0, natives.coord.artifact)
@@ -378,13 +422,35 @@ class RuntimeProvisioner(
 
         VanillaRuntime(
             clientJar = inLibraries(clientJarRelPath(mcVersion), mcVersion),
+            mainClass = version.mainClass,
             assetIndexId = assetIndexId,
             libraries = vanillaLibraries(version),
             jvmArgs = version.arguments?.let { flattenArguments(it.jvm, mojangOs) } ?: emptyList(),
             gameArgs = version.arguments?.let { flattenArguments(it.game, mojangOs) } ?: emptyList(),
             natives = nativeLibraries(version),
             javaMajor = version.javaVersion?.majorVersion,
+            namedAssets = if (assetIndex.virtual) layOutByName(assetIndexId, assetIndex) else null,
+            mojangFlags = flagsFor(version),
+            gameTemplate = version.gameTemplate,
+            packAssets = if (assetIndex.mapToResources) assetIndex.objects.mapValues { (_, obj) -> objectAt(obj.hash) } else emptyMap(),
         )
+    }
+
+    /** None on a phone: Mojang chose them for desktops, and there they are "linux" ones. */
+    internal fun flagsFor(version: MojangVersion): MojangFlags? {
+        if (libc == Libc.BIONIC) return null
+        return MojangFlags.of(version.arguments ?: return null, version.javaVersion?.majorVersion ?: return null, mojangOs, osVersion)
+    }
+
+    /** The objects of [index] under their own names, in a folder of the index's own, which every pack on it reads. */
+    private fun layOutByName(id: String, index: MojangAssetIndex): Path {
+        val root = resolveWithinRoot(assetsDir, "virtual/$id", id)
+        for ((name, obj) in index.objects) {
+            val dest = resolveWithinRoot(root, name, name)
+            if (Files.isRegularFile(dest) && Files.size(dest) == obj.size) continue
+            linkOrCopy(objectAt(obj.hash), dest)
+        }
+        return root
     }
 
     /**
@@ -521,7 +587,7 @@ class RuntimeProvisioner(
         for ((_, obj) in assetIndex.objects) {
             out += DownloadTask(
                 url = assetObjectUrl(obj.hash),
-                dest = resolveWithinRoot(assetsDir, assetObjectRelPath(obj.hash), obj.hash),
+                dest = objectAt(obj.hash),
                 sha1 = obj.hash,
                 size = obj.size,
             )
@@ -557,6 +623,8 @@ class RuntimeProvisioner(
      */
     private fun inLibraries(rel: String, label: String = rel): Path = resolveWithinRoot(librariesDir, rel, label)
 
+    private fun objectAt(hash: String): Path = resolveWithinRoot(assetsDir, assetObjectRelPath(hash), hash)
+
     internal fun assetObjectUrl(hash: String): String =
         "${resourcesBaseUrl.trimEnd('/')}/${hash.take(2)}/$hash"
 
@@ -575,17 +643,21 @@ class RuntimeProvisioner(
      * A corrupt/partial cache (rare; writes are atomic) falls back to a refetch.
      */
     private suspend fun loadOrFetchVersion(mcVersion: String): MojangVersion {
+        keptVersion(mcVersion)?.let { return it }
         val cachePath = inLibraries(versionJsonRelPath(mcVersion), mcVersion)
-        if (Files.isRegularFile(cachePath)) {
-            runCatching { json.decodeFromString(MojangVersion.serializer(), readUtf8(cachePath)) }
-                .onSuccess { return it }
-                .onFailure { log.warn("cached version json for {} unreadable; refetching", mcVersion) }
-        }
         val text = fetchText(resolveVersionUrl(mcVersion))
         val parsed = json.decodeFromString(MojangVersion.serializer(), text)
         runCatching { writeBytes(cachePath, text.toByteArray()) }
             .onFailure { log.warn("could not cache version json for {}", mcVersion, it) }
         return parsed
+    }
+
+    /** What Mojang says of [mcVersion], where it was read before and still reads. */
+    private fun keptVersion(mcVersion: String): MojangVersion? {
+        val path = inLibraries(versionJsonRelPath(mcVersion), mcVersion).takeIf { Files.isRegularFile(it) } ?: return null
+        return runCatching { json.decodeFromString(MojangVersion.serializer(), readUtf8(path)) }
+            .onFailure { log.warn("cached version json for {} unreadable", mcVersion) }
+            .getOrNull()
     }
 
     /**
@@ -647,21 +719,25 @@ class RuntimeProvisioner(
             return false
         }
         return runCatching {
-            Files.createDirectories(task.dest.parent)
-            try {
-                // A hard link costs no space and the bytes were just checked.
-                Files.createLink(task.dest, candidate)
-            } catch (_: Exception) {
-                val tmp = Files.createTempFile(task.dest.parent, "${task.dest.fileName}.", ".tmp")
-                try {
-                    Files.copy(candidate, tmp, StandardCopyOption.REPLACE_EXISTING)
-                    moveAtomic(tmp, task.dest)
-                } finally {
-                    val _ = runCatching { Files.deleteIfExists(tmp) }
-                }
-            }
+            linkOrCopy(candidate, task.dest)
             true
         }.onFailure { log.warn("could not place {} from the offered tree", task.dest, it) }.getOrDefault(false)
+    }
+
+    /** The bytes of [source] at [dest] as well, by a hard link where the disk takes one, which costs no space. */
+    private fun linkOrCopy(source: Path, dest: Path) {
+        Files.createDirectories(dest.parent)
+        try {
+            Files.createLink(dest, source)
+        } catch (_: Exception) {
+            val tmp = Files.createTempFile(dest.parent, "${dest.fileName}.", ".tmp")
+            try {
+                Files.copy(source, tmp, StandardCopyOption.REPLACE_EXISTING)
+                moveAtomic(tmp, dest)
+            } finally {
+                val _ = runCatching { Files.deleteIfExists(tmp) }
+            }
+        }
     }
 
     /** Where [seed] would keep the file the shared roots keep at [dest]. */
@@ -763,7 +839,7 @@ class RuntimeProvisioner(
         /** How often the check of an offered tree reports progress, in files. */
         private const val SEED_PROGRESS_EVERY = 200
 
-        /** Pure-vanilla launch entry point (no loader overlay). */
+        /** What the game itself is started through from 1.6 on. What came before has it in its version file, as every version does. */
         const val VANILLA_MAIN_CLASS = "net.minecraft.client.main.Main"
     }
 }

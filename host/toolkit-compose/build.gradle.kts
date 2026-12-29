@@ -2,6 +2,7 @@ plugins {
     id("nexira.module")
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.compose.compiler)
+    `java-test-fixtures`
 }
 
 // Compose answering the toolkit contract.
@@ -20,6 +21,14 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.slf4j.api)
 
+    // TestScene: an interface run the way a launcher runs it, on a thread standing in for the platform's, with no
+    // window. What the tests of every module that draws stand on.
+    testFixturesApi(project(":host:toolkit-api"))
+    testFixturesApi(libs.compose.runtime)
+    testFixturesApi(libs.compose.ui)
+    testFixturesApi(libs.kotlinx.coroutines.test)
+    testFixturesRuntimeOnly(libs.skiko.awt.runtime)
+
     testImplementation(kotlin("test"))
     testImplementation(libs.compose.foundation)
     // Only a test draws without a launcher round it, so only a test has to bring Skia's own natives. In a launcher
@@ -37,6 +46,8 @@ dependencies {
 
 kotlin {
     jvmToolchain(25)
+    // The fixtures reach the toolkit's internals: the scene's semantics, and the key and button tables.
+    target.compilations.getByName("testFixtures").associateWith(target.compilations.getByName("main"))
     compilerOptions {
         // The internals this module exists to keep in one place. Named here rather than per file so the opt-in is
         // visible in the build, which is where somebody looks when asking what a Compose bump can break.

@@ -1,10 +1,19 @@
 package dev.hivens.launch
 
+import dev.hivens.accounts.provider.api.AccountProviderApi
+import dev.hivens.accounts.sessions.api.AccountSessionsApi
 import dev.hivens.app.information.api.AppInformationApi
+import dev.hivens.launch.api.CurrentLaunch
 import dev.hivens.launch.api.LaunchApi
 import dev.hivens.launch.api.LaunchKeys
 import dev.hivens.launch.api.LaunchView
+import dev.hivens.launch.api.RuntimeChoices
+import dev.hivens.launch.api.loader.LoaderChoice
 import dev.hivens.launch.api.loader.LoaderContribution
+import dev.hivens.launch.api.loader.LoaderMods
+import dev.hivens.launch.api.loader.LoaderVersionOption
+import dev.hivens.launch.api.loader.ScreenSwitch
+import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderSetups
 import dev.hivens.launch.runtime.loader.LoaderShelf
 import dev.hivens.packs.api.PacksApi
@@ -21,15 +30,16 @@ import dev.hivens.services.ScopeLevel
 import dev.hivens.services.SettingsStores
 import dev.hivens.services.find
 import dev.hivens.services.get
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
 
 /**
- * Starting a game, as the application carries it: compiled in, and brought in by a document that names
- * [LaunchApi.ID] like any jar would be.
+ * Starting a game, as the application carries it: compiled in.
  *
  * It publishes where the launch stands, and what a game is launched with where its pack sets nothing, which is its
  * settings domain. What to launch is a pack, so the pack commands ask for it and this module answers for the launch
@@ -37,7 +47,7 @@ import kotlinx.coroutines.flow.stateIn
  *
  * It takes the mod loaders: a loader is a [LoaderContribution] and the launch is what resolves a runtime, so
  * every loader a module brings in is on its shelf. It brings none itself, and knows no loader's name: each is its
- * own module. A document that brings in no launch brings in no loader either, which is right, since nothing could
+ * own module. A build that carries no launch carries no loader either, which is right, since nothing could
  * start a game with one.
  */
 object LaunchModule : CompiledModule {
@@ -49,7 +59,12 @@ object LaunchModule : CompiledModule {
     // The record a launch is handed, which the packs API publishes: a pack's runtime settings, its manifest
     // snapshot and the files it laid down. Used and not required: nothing here brings the packs in, and a
     // launcher with no packs module has nothing asking it to start anything.
-    override val uses: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION)
+    override val uses: Map<String, ApiVersion> = mapOf(
+        PacksApi.ID to PacksApi.VERSION,
+        // Who a game is played as, asked of the accounts, and the session it runs as with what its provider wants.
+        AccountSessionsApi.ID to AccountSessionsApi.VERSION,
+        AccountProviderApi.ID to AccountProviderApi.VERSION,
+    )
 
     // The launcher's own name and version, which the game is told it was started by.
     override val requires: Map<String, ApiVersion> = mapOf(AppInformationApi.ID to AppInformationApi.VERSION)
@@ -91,16 +106,38 @@ object LaunchKeysContribution : KeyContribution {
                 compiledIn = contributions?.compiledIn.orEmpty(),
             )
         }
+        keys.service(ScopeLevel.App) { context -> ProvisionedChoices(context.services.get<RuntimeProvisioner>()) as RuntimeChoices }
         keys.settings(LaunchSettingsDomain, LaunchKeys.Defaults, LaunchKeys.UpdateDefaults)
         keys.service(ScopeLevel.App) { context -> LaunchDefaultsNow(context.services.get<SettingsStores>().of(LaunchSettingsDomain)) }
-        keys.source(LaunchKeys.Launch, sample = { LaunchView.Idle }) { app ->
-            val state = app.services.get<LaunchStates>().states
-            flowSource(
-                state.map { it.toView() }
-                    .stateIn(app.coroutineScope, SharingStarted.Eagerly, state.value.toView()),
-            )
+        keys.source(LaunchKeys.Loaders, sample = { emptyList() }) { app ->
+            flowSource(app.services.get<LoaderShelf>().watched(app.coroutineScope))
         }
+        keys.service<CurrentLaunch>(ScopeLevel.App) { context ->
+            val state = context.services.get<LaunchStates>().states
+            val now = state.map { it.toView() }.stateIn(context.coroutineScope, SharingStarted.Eagerly, state.value.toView())
+            object : CurrentLaunch {
+                override val view: StateFlow<LaunchView> = now
+            }
+        }
+        keys.source(LaunchKeys.Launch, sample = { LaunchView.Idle }) { app -> flowSource(app.services.get<CurrentLaunch>().view) }
     }
+}
+
+/** What [provisioner] can prepare. */
+private class ProvisionedChoices(private val provisioner: RuntimeProvisioner) : RuntimeChoices {
+    override suspend fun gameVersions(): List<String> = withContext(Dispatchers.IO) { provisioner.availableMinecraftVersions() }
+
+    override fun loaders(gameVersion: String): List<LoaderChoice> = provisioner.availableLoaders(gameVersion)
+
+    override fun mods(loader: String?, gameVersion: String): LoaderMods = provisioner.loaders.modsFor(loader, gameVersion)
+
+    override fun loadingScreen(loader: String?, gameVersion: String): ScreenSwitch? = provisioner.loaders.loadingScreenFor(loader, gameVersion)
+
+    override suspend fun javaMajor(gameVersion: String, loader: String?, loaderVersion: String, declared: Int?): Int =
+        provisioner.knownJavaMajor(gameVersion, loader, loaderVersion, declared)
+
+    override suspend fun loaderVersions(loader: String, gameVersion: String): List<LoaderVersionOption> =
+        withContext(Dispatchers.IO) { provisioner.availableLoaderVersions(loader, gameVersion) }
 }
 
 /**
@@ -124,11 +161,12 @@ private fun LaunchError.toFailed(): LaunchView.Failed = when (this) {
     is LaunchError.ExitCode -> LaunchView.Failed("exit-code", code.toString())
     is LaunchError.Internal -> LaunchView.Failed("internal", message)
     is LaunchError.MissingAuthProvider -> LaunchView.Failed("missing-auth-provider", providerKey)
+    is LaunchError.NoSuchProvider -> LaunchView.Failed("no-such-provider", provider.orEmpty())
     is LaunchError.InstanceBusy -> LaunchView.Failed("busy", work.name.kebab())
     LaunchError.ContentChangedDuringLaunch -> LaunchView.Failed("content-changed")
     LaunchError.OfflineNoClient -> LaunchView.Failed("offline-no-client")
-    LaunchError.NoNatives -> LaunchView.Failed("no-natives")
-    LaunchError.TwoFactorExpired -> LaunchView.Failed("two-factor-expired")
+    is LaunchError.NoNatives -> LaunchView.Failed("no-natives")
+    LaunchError.NoWindow -> LaunchView.Failed("no-window")
 }
 
 /** `LoaderBump` as `loader-bump`: an enum's name the way an API spells a word. */

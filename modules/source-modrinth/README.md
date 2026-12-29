@@ -4,7 +4,7 @@ Modrinth as a source of the [catalogue](../catalogue-api/README.md), twice over:
 
 ## Putting it into an assembly
 
-Bring `ModrinthSourceModule` in beside `CatalogueModule`. From the services it takes `ModrinthClient` and `CacheFactory` to list, and to install and update `MrpackInstaller`, `IPackRepository`, `PackSnapshotService`, `ApplyJournal`, `PlatformPaths` and `ModStraySweep`. All of them are required, since one service makes both halves.
+Bring `ModrinthSourceModule` in beside `CatalogueModule`. From the services it takes `ModrinthClient` and `CacheFactory` to list, and to install and update `MrpackInstaller`, `PackRepository`, `PackSnapshotService`, `ApplyJournal`, `PlatformPaths` and `ModStraySweep`. All of them are required, since one service makes both halves.
 
 ## What to know
 

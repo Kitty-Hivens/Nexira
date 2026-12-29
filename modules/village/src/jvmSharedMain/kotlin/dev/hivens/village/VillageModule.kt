@@ -12,7 +12,7 @@ import dev.hivens.module.ApiVersion
 import java.time.LocalDateTime
 
 /**
- * The village as the application carries it: compiled in, brought in by a document that names [ID], bringing one
+ * The village as the application carries it: compiled in, bringing one
  * background source, the launcher's default.
  */
 object VillageModule : CompiledModule {

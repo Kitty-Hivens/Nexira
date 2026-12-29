@@ -3,17 +3,16 @@ package dev.hivens.settings.page
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.hivens.core.data.AmberUpdatePolicy
-import dev.hivens.core.diag.ActionRing
+import dev.hivens.actions.ActionRing
+import dev.hivens.launch.api.LaunchKeys
+import dev.hivens.launch.api.LaunchView
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
@@ -25,13 +24,19 @@ import dev.hivens.ui.nx.NxField
 import dev.hivens.ui.nx.NxSection
 import dev.hivens.ui.nx.NxToggle
 import dev.hivens.ui.press.OutlinedButton
-import dev.hivens.widget.api.FileRequest
-import dev.hivens.widget.api.WindowKeys
-import dev.hivens.widget.api.pickFiles
+import dev.hivens.filepicker.api.FileRequest
+import dev.hivens.filepicker.api.FilePickerKeys
+import dev.hivens.filepicker.api.pickFiles
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import dev.hivens.services.SettingsChange
+import dev.hivens.system.api.HostActions
+import dev.hivens.news.api.NewsKeys
+import dev.hivens.news.api.NewsRequest
+import dev.hivens.packs.api.PackKeys
+import dev.hivens.packs.api.PackUpdateSettings
+import dev.hivens.packs.api.RuntimeChangePolicy
 import dev.hivens.update.api.LauncherUpdateMode
 import dev.hivens.update.api.LauncherUpdateSettings
 import dev.hivens.update.api.ReleaseChannel
@@ -54,16 +59,15 @@ import dev.hivens.ui.theme.Status
 private val log = LoggerFactory.getLogger("AdvancedSection")
 
 /**
- * Everything a user reaches for once the defaults stop fitting, on three planes per
+ * Everything a user reaches for once the defaults stop fitting, on five planes per
  * the island model: what updates itself (the launcher and the packs it installed),
- * what a launch is handed (heap, JVM args, the version string the protocol sees),
- * and where the data lives.
+ * how the heap of a launch is settled, where the news comes from, the launcher's place
+ * in the system's menu, and where the data lives.
  *
  * These knobs used to sit behind a master switch labelled "experimental", which
  * defaulted on and therefore said nothing about any of them, while gating, among
  * others, the heap every instance launches with. Each one now stands on its own
- * default. What is genuinely experimental is the SmartyCraft client auto-sync, and
- * it lives beside the rest of the SmartyCraft controls.
+ * default.
  *
  * The data-directory move is scheduled on restart through the host's actions (the copy runs
  * on next start, before [PlatformPaths] is consulted), so this screen only persists
@@ -80,140 +84,86 @@ internal fun AdvancedSection(
 
     var pendingTarget by remember { mutableStateOf<Path?>(null) }
     var showError     by remember { mutableStateOf<String?>(null) }
-    var desktopDone   by remember { mutableStateOf(false) }
     val moveScope     = rememberCoroutineScope()
-    val pick = rememberScopedCommand(WindowKeys.PickFiles)
-    // What each debounced field below last saved, so its effect saves a change and
-    // nothing else. Compared with the settings as the screen opened, a field cleared
-    // after a save matched them again and the clear was never written.
-    var savedNewsFeed by remember { mutableStateOf(form.altNewsFeedUrl) }
-    // Leaving the category, or Settings, cancels those two effects with whatever
-    // they had not written yet, and coming back found nothing to save because the
-    // field already held the text. Written on the way out instead, as the pack
-    // settings sheet does with its own settling edit.
-    val currentSave by rememberUpdatedState(save)
-    DisposableEffect(Unit) {
-        onDispose {
-            if (form.altNewsFeedUrl != savedNewsFeed) currentSave()
-        }
-    }
-
+    val pick = rememberScopedCommand(FilePickerKeys.Pick)
     // The launcher's own update keeps these in its own settings, and a launcher brought together without it has none.
     val update = rememberScopedSource(UpdateKeys.Settings).valueOrNull()
     val changeUpdate = rememberScopedCommand(UpdateKeys.UpdateSettings)
+    // The same for the packs' own update.
+    val packs = rememberScopedSource(PackKeys.Settings).valueOrNull()
+    val changePacks = rememberScopedCommand(PackKeys.UpdateSettings)
     fun changed(next: (LauncherUpdateSettings) -> LauncherUpdateSettings) {
         changeUpdate?.invoke(SettingsChange { next(it) })
     }
 
-    NxSection(s.text("settingsSectionUpdates")) {
-        if (update != null) {
-            // On maps to Beta, previews and betas, off to Release. Nightlies are a line in the file, never offered here.
-            NxToggle(s.text("settingsPreReleases"), update.channel != ReleaseChannel.Release, description = s.text("settingsPreReleasesDesc")) { on ->
-                changed { it.copy(channel = if (on) ReleaseChannel.Beta else ReleaseChannel.Release) }
-            }
+    // Nothing here updates by itself where neither module is brought in, and an empty plane is not drawn for it.
+    if (update != null || packs != null) {
+        NxSection(s.text("settingsSectionUpdates")) {
+            if (update != null) {
+                // On maps to Beta, previews and betas, off to Release. Nightlies are a line in the file, never offered here.
+                NxToggle(s.text("settingsPreReleases"), update.channel != ReleaseChannel.Release, description = s.text("settingsPreReleasesDesc")) { on ->
+                    changed { it.copy(channel = if (on) ReleaseChannel.Beta else ReleaseChannel.Release) }
+                }
 
-            PickerBlock(s.text("settingsLauncherUpdates"), s.text("settingsLauncherUpdatesDesc")) {
-                NxChoiceChip(s.text("settingsLauncherUpdatesAsk"), update.mode == LauncherUpdateMode.Ask) {
-                    changed { it.copy(mode = LauncherUpdateMode.Ask) }
-                }
-                NxChoiceChip(s.text("settingsLauncherUpdatesBackground"), update.mode == LauncherUpdateMode.Background) {
-                    changed { it.copy(mode = LauncherUpdateMode.Background) }
-                }
-                NxChoiceChip(s.text("settingsLauncherUpdatesAtStart"), update.mode == LauncherUpdateMode.AtStart) {
-                    changed { it.copy(mode = LauncherUpdateMode.AtStart) }
-                }
-            }
-
-            NxToggle(s.text("settingsMandatoryUpdates"), update.mandatory, description = s.text("settingsMandatoryUpdatesDesc"), icon = NxIcon.Update) { on ->
-                changed { it.copy(mandatory = on) }
-            }
-        }
-
-        NxToggle(s.text("settingsAutoUpdatePacks"), form.autoUpdatePacks, description = s.text("settingsAutoUpdatePacksDesc"), icon = NxIcon.CloudDownload) {
-            form.autoUpdatePacks = it; save()
-        }
-
-        // Only shown while the unattended pass can run: with auto-update off nothing
-        // classifies a build, so the policy governs nothing. Sits flush with the rest
-        // of the plane, like every other PickerBlock.
-        if (form.autoUpdatePacks) {
-            PickerBlock(s.text("settingsAmberPolicy"), s.text("settingsAmberPolicyDesc")) {
-                NxChoiceChip(s.text("settingsAmberPolicyAsk"), form.amberUpdatePolicy == AmberUpdatePolicy.Ask) {
-                    form.amberUpdatePolicy = AmberUpdatePolicy.Ask; save()
-                }
-                NxChoiceChip(s.text("settingsAmberPolicyApply"), form.amberUpdatePolicy == AmberUpdatePolicy.SnapshotThenApply) {
-                    form.amberUpdatePolicy = AmberUpdatePolicy.SnapshotThenApply; save()
-                }
-                NxChoiceChip(s.text("settingsAmberPolicyHold"), form.amberUpdatePolicy == AmberUpdatePolicy.Hold) {
-                    form.amberUpdatePolicy = AmberUpdatePolicy.Hold; save()
-                }
-            }
-            AmberUpdatePolicy.entries.forEach { policy ->
-            }
-        }
-
-        // Carry-over from the removed update-manager window: install a .desktop menu
-        // entry (Linux/AppImage). A plain relocated action, NOT a designed OS-
-        // integration feature: that redesign is a separate task.
-        if (host.menuEntrySupported) {
-            NxButton(
-                label   = if (desktopDone) s.text("updateManagerDesktopDone") else s.text("updateManagerInstallDesktop"),
-                style   = NxButtonStyle.Secondary,
-                compact = true,
-                enabled = !desktopDone,
-                onClick = {
-                    moveScope.launch {
-                        withContext(Dispatchers.IO) { host.installMenuEntry() }
-                            .onSuccess { desktopDone = true }
-                            .onFailure { log.warn("desktop entry install failed", it) }
+                PickerBlock(s.text("settingsLauncherUpdates"), s.text("settingsLauncherUpdatesDesc")) {
+                    NxChoiceChip(s.text("settingsLauncherUpdatesAsk"), update.mode == LauncherUpdateMode.Ask) {
+                        changed { it.copy(mode = LauncherUpdateMode.Ask) }
                     }
-                },
-            )
-        }
-    }
+                    NxChoiceChip(s.text("settingsLauncherUpdatesBackground"), update.mode == LauncherUpdateMode.Background) {
+                        changed { it.copy(mode = LauncherUpdateMode.Background) }
+                    }
+                    NxChoiceChip(s.text("settingsLauncherUpdatesAtStart"), update.mode == LauncherUpdateMode.AtStart) {
+                        changed { it.copy(mode = LauncherUpdateMode.AtStart) }
+                    }
+                }
 
-    Spacer(Modifier.height(16.dp))
+                NxToggle(s.text("settingsMandatoryUpdates"), update.mandatory, description = s.text("settingsMandatoryUpdatesDesc"), icon = NxIcon.Update) { on ->
+                    changed { it.copy(mandatory = on) }
+                }
+            }
+
+            if (packs != null) {
+                fun packsChanged(next: (PackUpdateSettings) -> PackUpdateSettings) {
+                    changePacks?.invoke(SettingsChange { next(it) })
+                }
+                NxToggle(s.text("settingsAutoUpdatePacks"), packs.auto, description = s.text("settingsAutoUpdatePacksDesc"), icon = NxIcon.CloudDownload) { on ->
+                    packsChanged { it.copy(auto = on) }
+                }
+
+                // The policy governs the pass alone, so it is shown only while the pass can run.
+                if (packs.auto) {
+                    PickerBlock(s.text("settingsAmberPolicy"), s.text("settingsAmberPolicyDesc")) {
+                        NxChoiceChip(s.text("settingsAmberPolicyAsk"), packs.runtimeChange == RuntimeChangePolicy.Ask) {
+                            packsChanged { it.copy(runtimeChange = RuntimeChangePolicy.Ask) }
+                        }
+                        NxChoiceChip(s.text("settingsAmberPolicyApply"), packs.runtimeChange == RuntimeChangePolicy.SnapshotThenApply) {
+                            packsChanged { it.copy(runtimeChange = RuntimeChangePolicy.SnapshotThenApply) }
+                        }
+                        NxChoiceChip(s.text("settingsAmberPolicyHold"), packs.runtimeChange == RuntimeChangePolicy.Hold) {
+                            packsChanged { it.copy(runtimeChange = RuntimeChangePolicy.Hold) }
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+    }
 
     NxSection(s.text("settingsSectionLaunch")) {
         NxToggle(s.text("settingsAdaptiveMemory"), form.adaptiveMemoryEnabled, description = s.text("settingsAdaptiveMemoryDesc"), icon = NxIcon.Memory) {
             form.adaptiveMemoryEnabled = it; save()
         }
-
-        NxToggle(s.text("settingsJvmBuilder"), form.jvmBuilderEnabled, description = s.text("settingsJvmBuilderDesc"), icon = NxIcon.Tune) {
-            form.jvmBuilderEnabled = it; save()
-        }
-
     }
 
     Spacer(Modifier.height(16.dp))
 
-    // The news widget's second channel. There is no toggle beside it because the
-    // field IS the switch: blank means the channel is not configured and nothing is
-    // fetched for it. Debounced like the mimic field, so the file is not written
-    // once per keystroke.
-    NxSection(s.text("settingsSectionNews")) {
-        NxText(s.text("settingsAltNewsFeed"), color = NxInk.main, fontWeight = FontWeight.Medium)
-        NxText(
-            text  = s.text("settingsAltNewsFeedDesc"),
-            style = NxType.bodySmall,
-            color = NxInk.quiet,
-        )
-        NxField(
-            value         = form.altNewsFeedUrl,
-            onValueChange = { form.altNewsFeedUrl = it },
-            placeholder   = ALT_NEWS_FEED_PLACEHOLDER,
-            modifier      = Modifier.fillMaxWidth(),
-        )
-        LaunchedEffect(form.altNewsFeedUrl) {
-            if (form.altNewsFeedUrl == savedNewsFeed) return@LaunchedEffect
-            delay(400.milliseconds)
-            save()
-            savedNewsFeed = form.altNewsFeedUrl
-        }
-    }
+    NewsAddresses()
 
-    Spacer(Modifier.height(16.dp))
+    MenuEntry(host)
 
+    // The next start copies the folder and deletes the old one, and a game outlives the launcher: what it saves after that is lost.
+    val playing = rememberScopedSource(LaunchKeys.Launch).valueOrNull().holdsTheData()
     if (host.dataDirMoveSupported) NxSection(s.text("settingsSectionDataDir")) {
         NxText(s.text("settingsDataDirCurrent"), style = NxType.bodySmall, color = NxInk.quiet)
         NxText(
@@ -226,16 +176,11 @@ internal fun AdvancedSection(
             label   = s.text("settingsDataDirMove"),
             style   = NxButtonStyle.Secondary,
             compact = true,
-            enabled = pick != null,
+            enabled = pick != null && !playing,
             onClick = {
                 val pick = pick ?: return@NxButton
                 showError = null
                 moveScope.launch {
-                    // The window's dialog is filekit's, which uses xdg-desktop-portal on
-                    // Linux (native Hyprland / KDE / GNOME picker), IFileDialog on Windows,
-                    // NSOpenPanel on macOS. The ProGuard keep on io.github.vinceglb.filekit.**
-                    // is what makes the directory-hint overload survive shrinking. Without it
-                    // the button of a shrunk build does nothing at all.
                     val request = FileRequest(
                         title     = s.text("settingsDataDirMove"),
                         directory = true,
@@ -270,6 +215,7 @@ internal fun AdvancedSection(
         if (showError != null) {
             NxText(showError!!, style = NxType.bodySmall, color = NxColor.status(Status.Error))
         }
+        if (playing) NxText(s.text("settingsDataDirPlaying"), style = NxType.bodySmall, color = NxInk.quiet)
     }
 
     if (pendingTarget != null) {
@@ -287,7 +233,7 @@ internal fun AdvancedSection(
                     ))
                 },
                 confirmButton = {
-                    NxButton(label = s.text("settingsDataDirQuitNow"), onClick = {
+                    NxButton(label = s.text("settingsDataDirQuitNow"), enabled = !playing, onClick = {
                         val ok = host.scheduleDataDirMove(paths.dataDir.toString(), target.toString())
                         if (ok) {
                             ActionRing.record("Data-dir move scheduled: ${paths.dataDir} -> $target -- quitting for restart")
@@ -302,7 +248,7 @@ internal fun AdvancedSection(
                 },
                 dismissButton = {
                     OutlinedButton(onClick = { pendingTarget = null }, shape = NxShapes.control) {
-                        NxText(s.text("sslWarningCancel"))
+                        NxText(s.text("settingsDataDirCancel"))
                     }
                 },
                 containerColor    = container,
@@ -313,5 +259,78 @@ internal fun AdvancedSection(
     }
 }
 
-/** What the alternate-feed field shows while empty. A URL needs no translation. */
-private const val ALT_NEWS_FEED_PLACEHOLDER = "https://example.com/rss.xml"
+/** Whether a game is up or on its way, in the data folder all the same. */
+internal fun LaunchView?.holdsTheData(): Boolean = when (this) {
+    null, LaunchView.Idle, is LaunchView.Failed -> false
+    is LaunchView.Preparing, is LaunchView.Downloading, LaunchView.Running, LaunchView.Stopping -> true
+}
+
+/** The launcher in the system's application menu, where the system has one to put it in. */
+@Composable
+private fun MenuEntry(host: HostActions) {
+    if (!host.menuEntrySupported) return
+    val s = strings(SettingsPageModule.ID)
+    val scope = rememberCoroutineScope()
+    // Null until the menu was looked into, when the button would be a guess.
+    var there by remember(host) { mutableStateOf<Boolean?>(null) }
+    var failure by remember(host) { mutableStateOf<String?>(null) }
+    LaunchedEffect(host) { there = withContext(Dispatchers.IO) { host.menuEntryInstalled } }
+    NxSection(s.text("settingsSectionSystem")) {
+        NxButton(
+            label   = s.text(if (there == true) "settingsMenuEntryThere" else "settingsMenuEntryAdd"),
+            style   = NxButtonStyle.Secondary,
+            compact = true,
+            enabled = there == false,
+            onClick = {
+                scope.launch {
+                    withContext(Dispatchers.IO) { host.installMenuEntry() }
+                        .onSuccess { there = true; failure = null }
+                        .onFailure {
+                            log.warn("The menu entry could not be installed", it)
+                            failure = it.message ?: it.javaClass.simpleName
+                        }
+                }
+            },
+        )
+        failure?.let { NxText(s.text("settingsMenuEntryFailed", it), style = NxType.bodySmall, color = NxColor.status(Status.Error)) }
+    }
+    Spacer(Modifier.height(16.dp))
+}
+
+/** A field for the address of each news channel that takes one, nothing where no channel does. A blank address is a channel switched off. */
+@Composable
+private fun NewsAddresses() {
+    val s = strings(SettingsPageModule.ID)
+    val channels = rememberScopedSource(NewsKeys.Channels).valueOrNull().orEmpty().filter { it.address != null }
+    val ask = rememberScopedCommand(NewsKeys.Ask)
+    if (channels.isEmpty() || ask == null) return
+    NxSection(s.text("settingsSectionNews")) {
+        channels.forEach { channel ->
+            key(channel.id) {
+                var typed by remember { mutableStateOf(channel.address.orEmpty()) }
+                // Read as the page is left too, with whatever was typed and not settled yet.
+                val kept by rememberUpdatedState(channel.address.orEmpty())
+                fun save() {
+                    if (typed.trim() != kept) ask(NewsRequest.SetAddress(channel.id, typed))
+                }
+                DisposableEffect(Unit) { onDispose { save() } }
+                LaunchedEffect(typed) {
+                    delay(400.milliseconds)
+                    save()
+                }
+                NxText(strings(channel.module).text(channel.label), color = NxInk.main, fontWeight = FontWeight.Medium)
+                NxText(s.text("settingsNewsAddressDesc"), style = NxType.bodySmall, color = NxInk.quiet)
+                NxField(
+                    value         = typed,
+                    onValueChange = { typed = it },
+                    placeholder   = ADDRESS_PLACEHOLDER,
+                    modifier      = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+}
+
+/** A URL needs no translation. */
+private const val ADDRESS_PLACEHOLDER = "https://example.com/rss.xml"

@@ -1,24 +1,17 @@
 package dev.hivens.browse.page
 
+import dev.hivens.catalogue.kit.tagLabel
 import dev.hivens.ui.nx.ContentInset
-import dev.hivens.ui.nx.NxSpinner
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -56,18 +49,15 @@ import coil3.compose.LocalPlatformContext
 import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.CataloguePackRef
-import dev.hivens.catalogue.api.InstallProblem
-import dev.hivens.catalogue.api.InstallRefusal
 import dev.hivens.catalogue.api.InstallSubject
 import dev.hivens.catalogue.api.ProjectHit
 import dev.hivens.catalogue.api.ProjectKind
+import dev.hivens.catalogue.api.ProjectRef
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.catalogue.api.ResultsScroll
 import dev.hivens.catalogue.api.ScrollMark
 import dev.hivens.catalogue.api.SearchResults
 import dev.hivens.catalogue.api.SearchStatus
-import dev.hivens.catalogue.api.SkipReason
-import dev.hivens.i18n.api.Strings
 import dev.hivens.content.kit.LoaderGlyph
 import dev.hivens.content.kit.hasLoaderGlyph
 import dev.hivens.content.kit.relativeAge
@@ -75,11 +65,9 @@ import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
-import dev.hivens.ui.layers.layerTrigger
 import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.nx.NxTooltip
-import dev.hivens.ui.nx.RetryStateBlock
 import dev.hivens.ui.nx.Picture
 import dev.hivens.pictures.warm
 import dev.hivens.ui.press.clickable
@@ -96,8 +84,11 @@ import dev.hivens.catalogue.kit.compactCount
 import dev.hivens.catalogue.kit.InstallDialog
 import dev.hivens.catalogue.kit.CardPhase
 import dev.hivens.catalogue.kit.CardInstall
+import dev.hivens.catalogue.kit.heldUp
 import dev.hivens.catalogue.kit.label
-import dev.hivens.catalogue.kit.categoryLabel
+import dev.hivens.catalogue.kit.phase
+import dev.hivens.catalogue.kit.rememberGameHolds
+import dev.hivens.catalogue.kit.tone
 import dev.hivens.catalogue.kit.kitWords
 
 /**
@@ -131,7 +122,7 @@ internal fun ProjectResults(
     var choosing by remember { mutableStateOf<InstallSubject?>(null) }
     // The pack installs go into, where the search has one that takes the kind.
     val packId = results.question?.packId?.takeIf { kind != null }
-
+    val held = rememberGameHolds(packId, mod = kind == ProjectKind.Mod)
 
     choosing?.let { subject -> InstallDialog(subject) { choosing = null } }
 
@@ -146,16 +137,12 @@ internal fun ProjectResults(
 
     when (results.status) {
         SearchStatus.Loading -> BrowseLoading()
-        is SearchStatus.Failed -> RetryStateBlock(
-            title      = s.text("modBrowserErrorTitle"),
-            message    = s.text("modBrowserErrorMessage"),
-            retryLabel = s.text("browseRetry"),
-            onRetry    = { retry?.invoke() },
-            modifier   = modifier.fillMaxSize(),
+        is SearchStatus.Failed -> BrowseEmpty(
+            BrowseNotice(s.text("modBrowserErrorTitle"), s.text("modBrowserErrorMessage")),
+            onRetry = { retry?.invoke() },
+            icon = NxIcon.Warning,
         )
-        SearchStatus.Empty -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            NxText(s.text("contentEmpty"), style = NxType.bodyMedium, color = NxInk.quiet)
-        }
+        SearchStatus.Empty -> BrowseEmpty(BrowseNotice(s.text("contentEmpty")), onRetry = null)
         SearchStatus.NoSource -> BrowseEmpty(notice = checkNotNull(browseNotice(SearchStatus.NoSource, "", s)), onRetry = null)
         SearchStatus.Loaded -> BoxWithConstraints(modifier.fillMaxSize()) {
             // The catalogue's own break: a narrow column takes the small icon so the
@@ -183,17 +170,18 @@ internal fun ProjectResults(
                     LazyColumn(
                         state               = listState,
                         modifier            = Modifier.fillMaxSize(),
-                        contentPadding      = PaddingValues(start = ContentInset, end = ContentInset, bottom = 16.dp),
+                        contentPadding      = PaddingValues(start = ContentInset, end = ContentInset, bottom = FloatingRoom),
                         verticalArrangement = Arrangement.spacedBy(CARD_GAP),
                     ) {
                         items(items = results.projects, key = { it.projectId }) { hit ->
                             val id = hit.projectId
+                            val ref = ProjectRef(results.projectSource.orEmpty(), id)
                             val open = if (kind == null) {
                                 { onOpenPack(modpackOf(hit, question?.origin.orEmpty())) }
                             } else {
-                                { onOpenProject(ProjectTarget.Catalogue(id, packId)) }
+                                { onOpenProject(ProjectTarget.Catalogue(ref, packId)) }
                             }
-                            val subject = InstallSubject(id, hit.title, hit.iconUrl, hit.author, source = results.projectSource)
+                            val subject = InstallSubject(ref, hit.title, hit.iconUrl, hit.author)
                             val install = if (packId != null) {
                                 { installResult?.invoke(id); Unit }
                             } else {
@@ -205,6 +193,7 @@ internal fun ProjectResults(
                                 iconSize = icon,
                                 stacked  = stacked,
                                 note     = problem?.label(kitWords()) ?: results.missing[id]?.let { s.text("modPageInstallMissing", it) },
+                                noteTone = problem?.tone ?: Status.Error,
                                 onOpen   = open,
                                 modifier = Modifier.animateItem(
                                     fadeInSpec    = Motion.fade,
@@ -212,7 +201,7 @@ internal fun ProjectResults(
                                     fadeOutSpec   = Motion.fade,
                                 ).onPointerRest {
                                     if (kind == null) warmPack?.invoke(CataloguePackRef(question?.origin.orEmpty(), id))
-                                    else warmProject?.invoke(id)
+                                    else warmProject?.invoke(ref)
                                 },
                                 action   = if (kind == null) {
                                     null
@@ -222,8 +211,8 @@ internal fun ProjectResults(
                                             phase = when {
                                                 id in results.present -> CardPhase.Installed
                                                 id in results.working -> CardPhase.Working
-                                                problem != null -> CardPhase.Failed
-                                                else -> CardPhase.Offered
+                                                problem != null -> problem.phase.heldUp(held)
+                                                else -> CardPhase.Offered.heldUp(held)
                                             },
                                             onInstall = install,
                                         )
@@ -264,6 +253,7 @@ fun ProjectCard(
     /** The numbers and the action under the text rather than beside it, for a column too narrow to spare the width. */
     stacked: Boolean = false,
     note: String? = null,
+    noteTone: Status = Status.Error,
     onOpen: (() -> Unit)? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
@@ -322,7 +312,7 @@ fun ProjectCard(
                     )
                 }
                 note?.let {
-                    NxText(it, style = NxType.labelMedium, color = NxColor.status(Status.Error), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    NxText(it, style = NxType.labelMedium, color = NxColor.status(noteTone), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 ProjectTags(hit.displayCategories.ifEmpty { hit.categories }, max = if (action != null) TAGS_WITH_ACTION else TAGS)
             }
@@ -402,7 +392,7 @@ private fun ProjectTags(tags: List<String>, max: Int) {
         tags.take(max).forEach { tag ->
             val loader = hasLoaderGlyph(tag)
             NxMetaChip(
-                if (loader) loaderLabel(tag) else kitWords().categoryLabel(tag),
+                if (loader) loaderLabel(tag) else tagLabel(tag),
                 tone    = NxMetaChipTone.Surface,
                 leading = if (loader) {
                     { LoaderGlyph(tag, tint = NxInk.quiet, size = 12.dp) }

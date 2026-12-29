@@ -48,21 +48,25 @@ kotlin {
                 implementation(project(":artifacts:file-manifest"))
                 implementation(project(":artifacts:http"))
                 implementation(project(":artifacts:files"))
-                implementation(project(":artifacts:read-only-stores"))
+                // The former settings file as the modules' settings domains read it and write it, through the service that keeps it.
+                api(project(":artifacts:settings-files"))
                 implementation(project(":artifacts:clock"))
                 implementation(project(":artifacts:cache"))
-                implementation(project(":artifacts:redaction"))
+                // The one Xodus configuration the caches open their databases from, the same one the pack store uses.
+                implementation(project(":artifacts:xodus"))
                 implementation(project(":artifacts:machine"))
                 implementation(project(":engine:launch"))
+                // The snapshot, the journal and the rollback every change to an installed pack runs inside. api: the
+                // updaters take them in their constructors.
+                api(project(":engine:pack-apply"))
+                // The files of an installed pack, and what its archives say of themselves. api: the installer and the
+                // updates name what they work on with their types.
+                api(project(":engine:pack-content"))
+                api(project(":engine:pack-scan"))
+                implementation(project(":artifacts:action-ring"))
                 implementation(project(":engine:client-core"))
-                implementation(project(":engine:client-auth"))
-                implementation(project(":engine:client-auth-smartycraft"))
-                implementation(project(":engine:client-auth-microsoft"))
+                implementation(project(":modules:account-sessions-api"))
 
-                // XML for the syndication news channel. jsoup's XML parser resolves no DTD and
-                // no external entity, which is what parsing a document from a user-supplied
-                // address requires.
-                implementation(libs.jsoup)
                 // Xodus (JetBrains): pure-JVM embedded KV, backs the disk cache. No JNA/JNI --
                 // fits the no-native-in-launcher policy below.
                 implementation(libs.xodus.environment)
@@ -97,6 +101,8 @@ kotlin {
             dependencies {
                 // One copy on one data folder, which the boot takes and a restart lets go of.
                 implementation(project(":modules:app-instance"))
+                // What a start decided about which launcher runs, which a restart leaves out so the installed launcher decides again.
+                implementation(project(":modules:update-sets"))
                 implementation(libs.commons.compress)
                 implementation(libs.jbsdiff)
                 // The secret store the desktop opens: libvault's OS keyring tier with its
@@ -112,6 +118,8 @@ kotlin {
                 // Who this application is: what the code under test reads, answered the way an assembly answers it.
                 runtimeOnly(project(":modules:app-information"))
                 runtimeOnly(project(":modules:app-files"))
+                // The store the graph test puts in a temporary folder in place of the one the assembly finds.
+                implementation(project(":modules:pack-store-xodus"))
                 implementation(libs.ktor.client.mock)
                 implementation(libs.okhttp.tls)
                 implementation(libs.kotlinx.coroutines.test)
@@ -120,6 +128,8 @@ kotlin {
 
                 // MockClientFactory and other test utilities from client-core
                 implementation(project(":engine:client-core-testing"))
+                // The detach and the reattach the mirror's updater is run through.
+                implementation(project(":modules:packs"))
             }
         }
     }

@@ -1,13 +1,16 @@
 package dev.hivens.launch
 
 import dev.hivens.launch.ILauncherService
+import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.jvm.HeapProfile
 import dev.hivens.packs.api.InstanceRuntime
+import dev.hivens.packs.api.LaunchTarget
 import dev.hivens.launch.LauncherLogType
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.GameTerms
+import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.jvm.AutomaticHeap
-import dev.hivens.jvm.HeapDeriver
+import dev.hivens.jvm.JavaFlags
 import dev.hivens.machine.SystemMemory
 import dev.hivens.launch.LaunchError
 import dev.hivens.launch.SpawnResult
@@ -25,6 +28,8 @@ import dev.hivens.launch.runtime.hasLwjglNatives
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.ResolvedRuntime
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path
@@ -45,10 +50,11 @@ class LauncherService(
     private val runtimeProvisioner: RuntimeProvisioner,
     private val profilerStore: ProfilerProfileStore,
     private val agentExtractor: AgentExtractor,
+    private val gameLogs: GameLogConfig,
     private val sharedAssetsDir: Path,
     private val sharedLibrariesDir: Path,
     /** What the mods of an instance are missing, said before a spawn. */
-    private val advisory: ContentAdvisory = ContentAdvisory { _, _ -> emptyList() },
+    private val advisory: ContentAdvisory = ContentAdvisory { _, _, _ -> emptyList() },
 ) : ILauncherService {
 
     private val log = LoggerFactory.getLogger(LauncherService::class.java)
@@ -59,20 +65,14 @@ class LauncherService(
         runtime: InstanceRuntime,
         clientRootPath: Path,
         adaptiveEnabled: Boolean,
-        redirectAuthHost: Boolean,
-        useNetworkAgent: Boolean,
+        terms: GameTerms,
         boundLaunch: Boolean,
         seal: (suspend () -> Boolean)?,
         displayName: String,
-        onLog: (String, LauncherLogType) -> Unit
+        onLog: (String, LauncherLogType) -> Unit,
+        target: LaunchTarget?,
     ): SpawnResult = try {
         val mcVersion = manifest.minecraftVersion
-        val scBound = manifest.authRequirement?.scServerId != null
-        // Whether this launch can join the server it is bound to at all. An offline
-        // session carries no token, so there is no join for either mechanism below to
-        // steer, and requiring one turned a launch that could still reach
-        // singleplayer into a refused one.
-        val joins = joinsBoundServer(scBound, sessionData)
 
         // 1. Heap: pinned -> explicit value, else the machine-aware Automatic
         // baseline that the adaptive sizer refines from.
@@ -90,43 +90,32 @@ class LauncherService(
         // Java major can drive JDK provisioning -- same MC version on a different
         // loader needs a different JDK (Cleanroom-1.12.2 wants 25, not 8).
         val nativesDir = commandBuilder.packNativesDir(mcVersion)
-        val baseRuntime = runtimeProvisioner.ensureRuntime(
+        val resolved = runtimeProvisioner.ensureRuntime(
             mcVersion = mcVersion,
             loaderName = manifest.loaderName,
             loaderVersion = manifest.loaderVersion,
             progress = { current, total, file -> onLog("Runtime $current/$total: $file", LauncherLogType.INFO) },
         )
 
-        // 2b. SC binding: an SC-bound pack provisions the VANILLA authlib (sends the
-        // join to Mojang -> 403 for an SC token). Two mechanisms steer it back to
-        // SC: the authlib-redirect agent (default, attached at step 5 below) and
-        // SC's patched authlib jar (opt-in fallback, swapped onto the classpath
-        // here). No-op for Hivens-native packs. The pack's own mods (open-smrt
-        // interop included) come from the sync; nothing is injected here.
-        if (scBound && !joins) {
-            onLog("Offline launch: the SmartyCraft join is not possible, so no authlib binding is applied", LauncherLogType.INFO)
-        }
-        val resolved = baseRuntime
+        // 2b. What the provider of the session has the game started with. Its agents go
+        // in where there is a token to join by, and an offline game starts without them.
+        val wanted = if (carriesSession(sessionData)) terms.agents else emptyList()
+        val termAgents = wanted.mapNotNull { agent -> agentExtractor.ensure(agent)?.let { it to agent.options } }
 
-        // An SC-bound join needs at least one mechanism; with neither, the vanilla
-        // authlib hits Mojang and the server rejects the session. Surface it rather
-        // than spawn a guaranteed-to-fail join silently. Asked of what was actually
-        // produced: the agent switched on but not extracted is no mechanism either.
-        val authlibAgent = if (joins && useNetworkAgent) agentExtractor.ensureAuthlibAgent() else null
-        joinMechanismWarning(joins, useNetworkAgent, authlibAgent)?.let {
-            onLog(it, LauncherLogType.WARN)
-        }
-
-        // 3. Java. Major precedence: loader-resolved override -> the pack manifest's
-        // own declaration (authoritative for the pack) -> Mojang's per-version field
-        // (captured into the resolved runtime). The heuristic disappears here: the
-        // pack ALWAYS declares its major in the manifest. Which Java that major means,
-        // and whether one has to be fetched, is the host's to answer.
-        val javaMajor = resolved.javaMajor ?: manifest.javaMajor
+        // 3. Java. The one the loader's build is made for first, then what the author of
+        // the pack named, then Mojang's for the version, then a reading of the version.
+        // Which Java that major means, and whether one has to be fetched, is the host's
+        // to answer.
+        val javaMajor = IJavaManager.forLaunch(mcVersion, loader = resolved.loaderJavaMajor, author = manifest.declaredJava, mojang = resolved.javaMajor)
         // Before a Java is fetched for a game that cannot start on it.
         if (!resolved.hasLwjglNatives) {
             log.error("Not starting {}: no LWJGL natives for {} {} among {}", displayName, OS.platform, OS.arch, resolved.natives.map { it.fileName })
-            throw PackPrepBlocked(LaunchError.NoNatives)
+            // The one the pack runs on already is no way out of it.
+            throw PackPrepBlocked(LaunchError.NoNatives(runtimeProvisioner.loaders.movingToLwjgl3(mcVersion) - manifest.loaderName.trim().lowercase()))
+        }
+        if (!resolved.hasWindow) {
+            log.error("Not starting {}: {} opens its window through a library that is not among {}", displayName, mcVersion, resolved.natives.map { it.fileName })
+            throw PackPrepBlocked(LaunchError.NoWindow)
         }
         val prepared = host.prepare(
             RuntimeRequest(
@@ -137,6 +126,17 @@ class LauncherService(
             onLog,
         )
         val javaExec = prepared.description
+
+        // The arguments were written for the Java the pack had then, by hand or by the builder.
+        val typedArgs = runtime.jvmArgs?.split(WHITESPACE)?.filter { it.isNotEmpty() } ?: mojangArgs(resolved, runtime, prepared.javaMajor)
+        if (runtime.jvmArgs == null && typedArgs.isNotEmpty()) onLog("JVM arguments of Mojang for $mcVersion: ${typedArgs.joinToString(" ")}", LauncherLogType.INFO)
+        val unknownArgs = prepared.javaMajor?.let { JavaFlags.refusedBy(it, typedArgs) }.orEmpty()
+        val refusedArgs = unknownArgs - prepared.acceptedOf(unknownArgs, typedArgs)
+        if (refusedArgs.isNotEmpty()) {
+            val left = "Left out of the JVM arguments, Java ${prepared.javaMajor} has no such option: ${refusedArgs.joinToString(" ")}"
+            log.warn("{}: {}", displayName, left)
+            onLog(left, LauncherLogType.WARN)
+        }
 
         val typedHeap = JvmHeapArgs.maxIn(runtime.jvmArgs)
         if (typedHeap.isEmpty()) {
@@ -149,32 +149,36 @@ class LauncherService(
         // 4. Natives stay per-instance, extracted from the jars the provisioner
         // resolved from the manifest -- so the LWJGL version matches the classpath
         // for any MC version. Assets are the shared root the provisioner just
-        // populated.
+        // populated, but for a version that reads them out of the instance.
         envPreparer.prepareNativesFromManifest(clientRootPath, nativesDir, resolved.natives, rebuild = boundLaunch)
+        val laidOut = if (resolved.packAssets.isEmpty()) resolved else resolved.copy(namedAssets = envPreparer.placeAssets(clientRootPath, resolved.packAssets))
 
         // 4a. What the mods need and do not have, said before the game is started
         // and never acted on. The loader refuses such a pack minutes later with a
         // crash that names the mod only in its report, if at all.
-        warnAboutDependencies(clientRootPath, manifest.loaderName, onLog)
+        warnAboutDependencies(clientRootPath, manifest.loaderName, mcVersion, onLog)
 
-        // 4b. FML's loading screen, set for this launch and put back when the game
+        val targetArgs = target?.let { argumentsTo(it, mcVersion, onLog) }.orEmpty()
+
+        // 4b. The loader's loading screen, set for this launch and put back when the game
         // exits. A config that could not be written leaves the screen as the pack
         // had it, which is a risk to this launch on Wayland but no reason to
         // refuse it.
         val earlyScreen = EarlyLoadingScreen.enforced(runtime.earlyLoadingScreen)
         val restoreScreen = {
             runCatching { EarlyLoadingScreen.restore(clientRootPath) }
-                .onFailure { log.warn("Could not put config/fml.toml back for {}", displayName, it) }
+                .onFailure { log.warn("Could not put the config of the loading screen back for {}", displayName, it) }
             Unit
         }
-        if (earlyScreen != null && EarlyLoadingScreen.configurableIn(resolved)) {
-            runCatching { EarlyLoadingScreen.prepare(clientRootPath, earlyScreen) }
+        val screen = resolved.start.loadingScreen
+        if (earlyScreen != null && screen != null) {
+            runCatching { EarlyLoadingScreen.prepare(clientRootPath, screen, earlyScreen) }
                 .onSuccess { changed ->
-                    if (changed) onLog("Loader loading screen set to ${if (earlyScreen) "on" else "off"} in config/fml.toml for this launch", LauncherLogType.INFO)
+                    if (changed) onLog("Loader loading screen set to ${if (earlyScreen) "on" else "off"} in its config for this launch", LauncherLogType.INFO)
                 }
                 .onFailure {
                     log.warn("Could not set the loader loading screen for {}", displayName, it)
-                    onLog("Could not write config/fml.toml: ${it.message}", LauncherLogType.WARN)
+                    onLog("Could not write the config of the loader's loading screen: ${it.message}", LauncherLogType.WARN)
                 }
         } else {
             restoreScreen()
@@ -192,18 +196,20 @@ class LauncherService(
             nativesDirName = nativesDir,
             versionLabel = packVersionLabel(manifest.loaderName, mcVersion),
             javaMajor = javaMajor,
-            runtime = resolved,
+            runtime = laidOut,
             session = sessionData,
-            jvmArgsOverride = runtime.jvmArgs,
-            redirectAuthHost = redirectAuthHost,
+            jvmArgsOverride = (typedArgs - refusedArgs.toSet()).joinToString(" "),
+            terms = terms,
             restrictJvmArgs = boundLaunch,
             agentJarPath = adaptive.agentJar,
             metricsOutPath = adaptive.metricsOut,
-            authlibAgentJarPath = authlibAgent,
+            termAgents = termAgents,
             windowWidth = runtime.windowWidth.takeIf { runtime.windowSizeOverride },
             windowHeight = runtime.windowHeight.takeIf { runtime.windowSizeOverride },
             fullScreen = runtime.fullScreen,
             earlyLoadingScreen = earlyScreen,
+            logArgs = gameLogs.argsFor(resolved.libraries),
+            targetArgs = targetArgs,
         ) } catch (e: Throwable) {
             restoreScreen()
             throw e
@@ -231,9 +237,8 @@ class LauncherService(
             tokenMask.close()
             throw e
         }
-        SpawnResult.Started(handle, resolvedLoaderVersion = resolved.loaderVersion)
+        SpawnResult.Started(handle, resolvedLoaderVersion = resolved.loaderVersion, agentMissing = termAgents.size < wanted.size)
     } catch (e: PackPrepBlocked) {
-        // SC-binding step could not complete; surface the carried reason.
         SpawnResult.Failed(e.error)
     } catch (e: CancellationException) {
         throw e
@@ -243,13 +248,40 @@ class LauncherService(
     }
 
     /**
+     * What Mojang starts the version with, for a pack nobody set arguments for. Only on the Java they were chosen for, and
+     * only on one of the launcher's: a Java of the person's own may be a build without the collector they name.
+     */
+    private fun mojangArgs(resolved: ResolvedRuntime, runtime: InstanceRuntime, javaMajor: Int?): List<String> =
+        resolved.mojangFlags?.takeIf { it.javaMajor == javaMajor && runtime.javaPath.isNullOrBlank() }?.args.orEmpty()
+
+    /** The ones of [unknown] that this build of its Java has all the same, asked of it with what [typed] allows them by. */
+    private suspend fun PreparedRuntime.acceptedOf(unknown: List<String>, typed: List<String>): Set<String> {
+        val varying = unknown.filter(JavaFlags::variesByBuild)
+        if (varying.isEmpty() || !accepts(typed.filter { it == UNLOCK_EXPERIMENTAL } + varying)) return emptySet()
+        return varying.toSet()
+    }
+
+    /** What sends the game to [target] once it is up. Nothing, said in the log, where it has no way there. */
+    private suspend fun argumentsTo(target: LaunchTarget, mcVersion: String, onLog: (String, LauncherLogType) -> Unit): List<String> {
+        val args = runtimeProvisioner.targetArguments(mcVersion).let { withContext(Dispatchers.IO) { it.to(target) } }
+        if (args.isEmpty()) {
+            val where = when (target) {
+                is LaunchTarget.Server -> "the server ${target.address}"
+                is LaunchTarget.World -> "the world ${target.folder}"
+            }
+            onLog("The game opens in its menu: Minecraft $mcVersion cannot be started into $where", LauncherLogType.WARN)
+        }
+        return args
+    }
+
+    /**
      * One warning line per requirement a mod in `mods/` has that nothing enabled
      * meets. A scan that fails is logged and left: the check is advice, and a
      * folder the scanner cannot read is no reason to stop the launch.
      */
-    private suspend fun warnAboutDependencies(clientRootPath: Path, loader: String, onLog: (String, LauncherLogType) -> Unit) {
+    private suspend fun warnAboutDependencies(clientRootPath: Path, loader: String, mcVersion: String, onLog: (String, LauncherLogType) -> Unit) {
         val lines = try {
-            advisory.warnings(clientRootPath, loader)
+            advisory.warnings(clientRootPath, loader, mcVersion)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -270,68 +302,35 @@ class LauncherService(
     private fun resolveAdaptive(enabled: Boolean, instanceDir: Path, baseMemoryMb: Int): AdaptiveLaunch {
         if (!enabled) return AdaptiveLaunch(baseMemoryMb, null, null)
 
-        val profile = profilerStore.readProfile(instanceDir) ?: HeapProfile()
+        val next = profilerStore.nextProfile(instanceDir, baseMemoryMb)
         // Consume the previous session's metrics: fold once, never re-read a stale
         // file (a session that crashed before its shutdown hook wrote leaves none).
-        val last = profilerStore.readMetrics(instanceDir)
         profilerStore.deleteMetrics(instanceDir)
-        // Roll the previous session into the rolling window. foldSample drops zero-signal
-        // records (no GC AND peak 0) so a run of them can't evict good samples and
-        // collapse the heap back to the static base; reliability is filtered per-term in
-        // the deriver.
-        val samples = HeapDeriver.foldSample(profile.recentSamples, last, ProfilerProfileStore.SAMPLE_WINDOW)
-
-        // 1024 == the modded-client floor normalizeMemory also enforces.
-        val derived = HeapDeriver.derive(
-            samples, SystemMemory.heapBudgetMb(), floorMb = 1024, current = profile.derivedHeapMb,
-        )
-        if (samples != profile.recentSamples || derived != profile.derivedHeapMb) {
-            profilerStore.writeProfile(
-                instanceDir,
-                profile.copy(
-                    derivedHeapMb = derived,
-                    recentSamples = samples,
-                    updatedAtEpoch = System.currentTimeMillis(),
-                ),
-            )
+        if (next != (profilerStore.readProfile(instanceDir) ?: HeapProfile())) {
+            profilerStore.writeProfile(instanceDir, next.copy(updatedAtEpoch = System.currentTimeMillis()))
         }
 
         val agentJar = agentExtractor.ensureProfilerAgent()
         val metricsOut = if (agentJar != null) profilerStore.metricsPath(instanceDir) else null
-        return AdaptiveLaunch(derived ?: baseMemoryMb, agentJar, metricsOut)
+        return AdaptiveLaunch(next.derivedHeapMb ?: baseMemoryMb, agentJar, metricsOut)
     }
 
     private data class AdaptiveLaunch(val memoryMb: Int, val agentJar: Path?, val metricsOut: Path?)
 
-    /** Display label for `--version`, e.g. "Forge 1.12.2" / "Fabric 1.20.1". */
+    /** What the game is told it is, for `--version`: the loader as it writes itself, "NeoForge 1.21.1", or its id where it has no name. */
     private fun packVersionLabel(loaderName: String, mcVersion: String): String {
-        val loader = loaderName.trim().ifEmpty { "Minecraft" }.replaceFirstChar { it.uppercaseChar() }
+        val loader = if (LoaderRegistry.isVanilla(loaderName)) "Minecraft" else runtimeProvisioner.loaders.called(loaderName)?.label ?: loaderName.trim()
         return "$loader $mcVersion"
     }
 
     internal companion object {
-        /**
-         * Whether a launch bound to a SmartyCraft server can join it: bound, and
-         * carrying a session with a token. An offline session has none to send.
-         */
-        internal fun joinsBoundServer(scBound: Boolean, session: SessionData): Boolean =
-            scBound && !session.offline && session.accessToken.isNotBlank()
+        private val WHITESPACE = Regex("\\s+")
 
-        /**
-         * What to tell the player when a bound join has nothing to steer it to the
-         * server's auth, or null when it does. [agentJar] is the agent as it was
-         * produced, not the setting: extraction can fail on a full or read-only
-         * disk, and the setting then still reads as covered.
-         */
-        internal fun joinMechanismWarning(
-            joins: Boolean,
-            useNetworkAgent: Boolean,
-            agentJar: Path?,
-        ): String? = when {
-            !joins || agentJar != null -> null
-            useNetworkAgent -> "The network agent could not be prepared; the SmartyCraft join will be rejected"
-            else -> "The network agent is switched off; the SmartyCraft join will be rejected"
-        }
+        /** Without it a Java refuses an option it holds experimental, as one that has a backported collector may. */
+        private const val UNLOCK_EXPERIMENTAL = "-XX:+UnlockExperimentalVMOptions"
+
+        /** Whether [session] has a token a game can join a server by. An offline one has none to send. */
+        internal fun carriesSession(session: SessionData): Boolean = !session.offline && session.accessToken.isNotBlank()
 
         /**
          * A pinned heap as the launch will use it: anything below 768 MB is bumped

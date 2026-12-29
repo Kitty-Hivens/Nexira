@@ -77,6 +77,8 @@ data class SourceView(
     val packType: String? = null,
     /** What the launcher can do with the source's packs beyond listing them, from the work it holds for the source. */
     val abilities: Set<SourceAbility> = emptySet(),
+    /** What the source is called in a sentence, a key into [module]'s words. [label] where one name does for both. */
+    val place: String = label,
 )
 
 /** One option of one filter of one source: what a switch in Browse turns. */

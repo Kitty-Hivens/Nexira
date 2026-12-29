@@ -3,11 +3,11 @@ package dev.hivens.mottie
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import coil3.SingletonImageLoader
+import dev.hivens.diagnostics.api.CrashReports
 import dev.hivens.app.windows.AppWindows
 import dev.hivens.clipboard.api.Clipboard
 import dev.hivens.cursor.api.Cursors
 import dev.hivens.draw.api.DrawTargets
-import dev.hivens.draw.api.DrawsWith
 import dev.hivens.launch.JavaRuntimes
 import dev.hivens.launcher.bootstrap.LogDirectory
 import dev.hivens.launcher.modrinth.ModrinthClient
@@ -22,7 +22,6 @@ import dev.hivens.toolkit.compose.ComposeUi
 import dev.hivens.window.api.WindowChrome
 import dev.hivens.window.api.WindowIcon
 import dev.hivens.window.api.WindowSpec
-import dev.hivens.window.api.WindowSurface
 import dev.hivens.window.api.Windows
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Image
@@ -47,13 +46,13 @@ fun main(args: Array<String>) {
     // One launcher over one data folder, whichever of them it is: the one that runs comes to the front, and this one goes.
     Files.createDirectories(paths.dataDir)
     if (!SingleInstance.acquire(paths.dataDir)) return
-    val falls = Falls.of(paths).apply { watch() }
+    val falls = Falls(CrashReports.found).apply { watch() }
     val asked = args.firstOrNull { it.startsWith("--open=") }?.substringAfter('=')
+    // Before the backend, whose work may reach Dispatchers.Main: the first to read this starts the windowing system, on the thread it reads it on.
+    val platform = Platform.found
     backend().use { modules ->
         SingletonImageLoader.setSafe { modules.own(Pictures::class).loader }
         modules.makeAhead(Pictures::class, SmrtPackClient::class, ModrinthClient::class)
-        // First, since it starts the windowing system as it is made and everything else stands on that.
-        val platform = Platform.found
         val targets = DrawTargets.found()
         val application = AppWindows(platform, Windows.found, targets, ComposeToolkit(platform, Cursors.found, Clipboard.found), TextInput.found)
         val kept = Kept(modules.own(PlatformPaths::class).dataDir.resolve("mottie.json"))
@@ -76,7 +75,7 @@ fun main(args: Array<String>) {
                 val window = open(
                     WindowSpec(
                         title = "Mottie", width = 1600, height = 900, minWidth = 760, minHeight = 560,
-                        chrome = WindowChrome.System, surface = targets.drawsWith.surface, visibility = WindowVisibility.Maximized, icon = icon(),
+                        chrome = WindowChrome.System, visibility = WindowVisibility.Maximized, icon = icon(),
                     ),
                     content(),
                     onCloseRequest = { desk.closed() },
@@ -96,11 +95,3 @@ internal fun icon(): WindowIcon {
     val logo = Bitmap.makeFromImage(Image.makeFromEncoded(checkNotNull(Words::class.java.getResourceAsStream("/mottie/icon.png")).use { it.readBytes() }))
     return WindowIcon(logo.width, logo.height, IntArray(logo.width * logo.height) { logo.getColor(it % logo.width, it / logo.width) })
 }
-
-private val DrawsWith.surface: WindowSurface
-    get() = when (this) {
-        DrawsWith.Processor -> WindowSurface.None
-        DrawsWith.OpenGL -> WindowSurface.OpenGL
-        DrawsWith.Vulkan -> WindowSurface.Vulkan
-        DrawsWith.Metal -> WindowSurface.Metal
-    }

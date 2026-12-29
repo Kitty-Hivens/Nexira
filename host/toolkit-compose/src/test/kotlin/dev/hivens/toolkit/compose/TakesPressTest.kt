@@ -1,5 +1,7 @@
 package dev.hivens.toolkit.compose
 
+import androidx.compose.ui.semantics.dismiss
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,6 +45,19 @@ class TakesPressTest {
         Snapshot.withMutableSnapshot { shown = false }
         root.draw(1L)
         assertFalse(root.takesPress(20f, 20f), "a control that left the tree still took the press")
+        root.close()
+    }
+
+    /** A menu says it is dismissed by any press, and the bar of the window has to let that press through. */
+    @Test
+    fun `what can be dismissed takes a press`() {
+        val root = ComposeToolkit(FakePlatform()).open(
+            FakeWindow(width = 100, height = 60),
+            RasterTarget(100, 60),
+            ComposeUi { Box(Modifier.fillMaxSize().semantics { dismiss { true } }) },
+        )
+        root.draw(0L)
+        assertTrue(root.takesPress(50f, 5f))
         root.close()
     }
 }

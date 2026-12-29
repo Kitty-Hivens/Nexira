@@ -1,13 +1,14 @@
 package dev.hivens.accounts
 
-import dev.hivens.auth.AuthException
-import dev.hivens.auth.TwoFactorRequiredException
-import dev.hivens.auth.AuthProvider
-import dev.hivens.auth.RefreshableAuthProvider
-import dev.hivens.auth.NameAuthProvider
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.AuthException
+import dev.hivens.accounts.provider.api.TwoFactorRequiredException
+import dev.hivens.accounts.provider.api.AuthProvider
+import dev.hivens.accounts.provider.api.NameAuthProvider
+import dev.hivens.accounts.provider.api.SessionCheck
+import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.core.data.SettingsData
-import dev.hivens.core.diag.ActionRing
+import dev.hivens.actions.ActionRing
+import kotlinx.coroutines.CancellationException
 import org.slf4j.LoggerFactory
 
 /**
@@ -21,26 +22,25 @@ import org.slf4j.LoggerFactory
  * - **No saved account, but an offline name was chosen.** The same offline
  *   identity. It is never stored as an account, having no secret, so without
  *   this a player who signed in offline was signed out by every restart.
- * - **Microsoft account active.** The session carries a refresh token (SC
- *   sessions never do). Silent-refresh it for a fresh Minecraft token; on any
- *   failure (or no configured client id) trust the cached token -- the MC
- *   token lives ~24h, and a stale one is rejected at launch, the same recovery
- *   as a stale SC token.
+ * - **The session carries a refresh token.** It is renewed for a fresh token
+ *   without asking. On any failure, or where the build has nothing to renew it
+ *   with, the cached token is trusted: a launch renews it again, and a stale one
+ *   is refused there.
  * - **Two-factor account.** Go with the stored session and make no request at
  *   all: a login mints a new uid and invalidates the previous one, so asking
  *   would revoke the session the player unlocked with a code. Checked before
  *   the password, since the token is what this branch trusts.
+ * - **The session still stands**, as its provider says ([SessionChecks]). Go with
+ *   it, password or none: a login would end it for nothing.
  * - **Cached password present.** Attempt a real login. On
  *   [TwoFactorRequiredException], trust the cached accessToken in `saved` and
- *   return it marked, so the caller can arm the guard above. On
- *   [AuthException] with `isSslError`, stop at [Resolution.CertificateUntrusted]
- *   and leave the decision to the user.
+ *   return it marked, so the caller can arm the guard above.
  *   On any other failure, return null and let the user re-enter manually.
  * - **No cached password, or nothing saved at all.** Return [Resolution.NoCredentials].
  *
  * Returns a [Resolution]: [Resolution.Success] carries the session;
- * [Resolution.NetworkDown] means nothing reached the server (the caller may
- * retry when connectivity returns); [Resolution.Rejected] and
+ * [Resolution.NetworkDown] means nothing reached the server (the caller goes on
+ * as the stored account and retries when connectivity returns); [Resolution.Rejected] and
  * [Resolution.NoCredentials] are terminal -- retrying rejected credentials
  * only hammers the upstream, and there is nothing to retry without any.
  * The caller translates the resolution into its own UI state machine; the
@@ -57,7 +57,7 @@ object AutoLoginCoordinator {
     sealed interface Resolution {
         /**
          * [signedIn] says the session came from a sign-in made here rather than from
-         * the store. A SmartyCraft login retires the uid the store holds, so the
+         * the store. A login may retire the uid the store holds, so the
          * caller writes the fresh one back, the same as a launch that signs in.
          */
         data class Success(val session: SessionData, val signedIn: Boolean = false) : Resolution
@@ -70,23 +70,18 @@ object AutoLoginCoordinator {
 
         /** Network-shaped failure: the server was never reached. Retryable. */
         data object NetworkDown : Resolution
-
-        /**
-         * The host presented a certificate we do not trust. Terminal here on
-         * purpose: disabling certificate verification is the user's call, taken
-         * at the explicit prompt in the login panel, and an attacker who can
-         * present a bad certificate is exactly who benefits from the launcher
-         * making that call on its own.
-         */
-        data object CertificateUntrusted : Resolution
     }
 
     suspend fun resolveSession(
         settings: SettingsData,
         saved: SessionData?,
-        authService: AuthProvider,
-        msaProvider: RefreshableAuthProvider? = null,
+        /** The provider of the account in hand, or null where this build carries none. */
+        authService: AuthProvider?,
+        /** Renews the session of an account that carries a refresh token, or null where nothing does. */
+        renew: (suspend (SessionData) -> SessionData)? = null,
         byName: NameAuthProvider? = null,
+        /** What is known of the session of an account, which its provider is asked. */
+        check: suspend (AuthProvider, SessionData) -> SessionCheck = { _, _ -> SessionCheck.IS_OVER },
     ): Resolution {
         if (settings.isOfflineMode) {
             // The launch takes the token off any session while the mode is on, so where
@@ -104,37 +99,23 @@ object AutoLoginCoordinator {
             return byName?.let { Resolution.Success(it.named(name)) } ?: Resolution.NoCredentials
         }
 
-        // Experimental single-session: trust the saved SmartyCraft token and make no
-        // request. The re-login below is destructive on SmartyCraft -- it mints a new
-        // uid and invalidates the token in hand -- so for a 2FA account whose flag is
-        // not set yet it signs in only to kill the session it was about to open on,
-        // then returns that now-dead session as a success. With reuse on, the token
-        // is used until the server actually refuses it. Microsoft (a refresh token)
-        // keeps its own silent-refresh path; this is for the SC shape only.
-        if (settings.experimentalReuseSession &&
-            saved.refreshToken == null &&
-            !saved.offline &&
-            saved.accessToken.isNotBlank()
-        ) {
-            ActionRing.record("Auto-login: reusing the saved session, no sign-in (experimental)")
-            return Resolution.Success(saved)
-        }
-
-        // Microsoft account: silent-refresh the stored token, falling back to the
-        // cached Minecraft token on any failure (or no configured client id).
-        // Only Microsoft sessions carry a refresh token, so this never shadows SC.
-        saved.refreshToken?.let { refreshToken ->
-            val refreshed = runCatching { msaProvider?.refresh(refreshToken) }
-                .getOrElse {
-                    log.warn("MSA silent refresh failed -- trusting the cached Microsoft token", it)
-                    null
-                }
+        // Renews the stored session without asking, falling back to the cached token on
+        // any failure. One that carries no refresh token is signed in with its password.
+        if (saved.refreshToken != null) {
+            val refreshed = try {
+                renew?.invoke(saved)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.warn("The stored session was not renewed, going with the token there is: {}", signInLineOf(e))
+                null
+            }
             return Resolution.Success(refreshed ?: saved)
         }
 
         // A known two-factor account is never signed in from here. The damage is
-        // the REQUEST, not its refusal: SmartyCraft mints a uid per login and
-        // invalidates the previous one, so this call revokes the session the
+        // the REQUEST, not its refusal: a service may mint a uid per login and
+        // invalidate the previous one, so this call revokes the session the
         // player unlocked with a code, and a game already running is dropped with
         // a username verification error moments after the launcher window opens.
         // Nothing on screen connects the two.
@@ -146,11 +127,18 @@ object AutoLoginCoordinator {
             return Resolution.Success(saved)
         }
 
-        val cachedPass = saved.cachedPassword ?: return Resolution.NoCredentials
-        val server = authService.defaultServerId
+        if (authService == null) return Resolution.NoCredentials
+        val known = check(authService, saved)
+        if (known == SessionCheck.STANDS) {
+            ActionRing.record("Auto-login: no sign-in, the saved session goes on")
+            return Resolution.Success(saved)
+        }
+        // With no password there is nothing to try, and a session nobody could judge may well stand.
+        val cachedPass = saved.cachedPassword ?: return if (known == SessionCheck.CANNOT_TELL) Resolution.NetworkDown else Resolution.NoCredentials
 
         return try {
-            Resolution.Success(authService.login(saved.playerName, cachedPass, server), signedIn = true)
+            Resolution.Success(authService.login(saved.playerName, cachedPass), signedIn = true)
+                .also { log.info("The stored account is signed in") }
         } catch (e: TwoFactorRequiredException) {
             // First contact with the gate: the flag is set by whoever meets it, and
             // an account restored from a build that predates the flag meets it here.
@@ -162,17 +150,13 @@ object AutoLoginCoordinator {
             // paid for it, and a launch demands a session minted for that launch
             // regardless, so a stale one costs a code at launch rather than a sign-in
             // on every start.
+            log.info("The stored account is asked for a second factor, going with the session in hand")
             ActionRing.record(
                 "Auto-login: 2FA account, trusting cached accessToken (continuation ${if (e.continuation.isNullOrBlank()) "<missing>" else "answered"})"
             )
             Resolution.Success(saved.copy(twoFactor = true))
         } catch (e: AuthException) {
             when {
-                e.isSslError -> {
-                    log.warn("Cached-credential auto-login hit a certificate error -- the bypass is the user's to grant")
-                    ActionRing.record("Auto-login stopped: certificate not trusted, awaiting an explicit decision")
-                    Resolution.CertificateUntrusted
-                }
                 e.isNetworkError -> {
                     log.warn("Cached-credential auto-login failed (network down): {}", e.message)
                     Resolution.NetworkDown

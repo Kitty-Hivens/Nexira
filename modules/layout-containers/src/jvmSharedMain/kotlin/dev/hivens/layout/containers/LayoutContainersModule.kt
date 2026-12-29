@@ -10,7 +10,7 @@ import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
- * The layout containers as the application carries them: compiled in, and brought in by a document that names [ID].
+ * The layout containers as the application carries them: compiled in.
  * They bring the widgets `container.fill`, `container.group`, `container.tabs` and `home.new.spacer`.
  */
 object LayoutContainersModule : CompiledModule {

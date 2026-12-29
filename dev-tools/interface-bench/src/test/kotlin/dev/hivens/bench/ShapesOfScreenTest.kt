@@ -1,12 +1,11 @@
 package dev.hivens.bench
 
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
 import dev.hivens.village.VillageSource
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import java.time.LocalDateTime
-import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
@@ -18,8 +17,8 @@ class ShapesOfScreenTest {
     private fun shoot(name: String, width: Int, height: Int, at: LocalDateTime, open: String = "none") {
         VillageSource.clock = { at }
         var png: ByteArray? = null
-        SwingUtilities.invokeAndWait {
-            val scene = ImageComposeScene(width, height, density = Density(1f)) { Bench({ at }, still = true, openAtStart = open) }
+        run {
+            val scene = TestScene(width, height, density = Density(1f)) { Bench({ at }, still = true, openAtStart = open) }
             try {
                 var t = 0L
                 // The village paints off the drawing thread, so frames are drawn until it lands.
@@ -31,7 +30,7 @@ class ShapesOfScreenTest {
         }
         File("build/render").mkdirs()
         File("build/render/bench-$name.png").writeBytes(checkNotNull(png))
-        assertTrue(png!!.size > 10_000)
+        assertTrue(png.size > 10_000)
     }
 
     @Test

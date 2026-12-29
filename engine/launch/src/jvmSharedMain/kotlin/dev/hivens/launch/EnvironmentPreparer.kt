@@ -6,7 +6,6 @@ import dev.hivens.files.deleteTree
 import dev.hivens.files.resolveWithinRoot
 import dev.hivens.machine.OS
 import dev.hivens.files.unzip
-import dev.hivens.launch.ClientFileHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
@@ -17,9 +16,10 @@ import java.nio.file.StandardCopyOption
 import java.util.stream.Collectors
 
 /**
- * The per-instance natives directory: unpacked from the jars the runtime
- * provisioner already resolved and verified, so nothing here reaches the
- * network.
+ * What the folder of an instance needs for its game to start: the natives, and
+ * the assets of a version that reads them there. Both come from files the
+ * runtime provisioner already resolved and verified, so nothing here reaches
+ * the network.
  */
 class EnvironmentPreparer {
     private val log = LoggerFactory.getLogger(EnvironmentPreparer::class.java)
@@ -79,7 +79,7 @@ class EnvironmentPreparer {
         // survived the clear, and the flatten below then moved it over what had
         // just been unpacked, into the folder the JVM loads from.
         deleteTree(nativesDir)
-        ClientFileHelper.ensureDirectoryExists(nativesDir)
+        Files.createDirectories(nativesDir)
 
         if (nativeJars.isEmpty()) {
             log.error("No native libraries resolved from the manifest for $osSuffix -- natives directory will be empty")
@@ -102,6 +102,26 @@ class EnvironmentPreparer {
         }
         writeUtf8(nativesDir.resolve(SOURCE_STAMP), source)
         Files.deleteIfExists(nativesDir.resolve(EXTRACTING_MARKER))
+    }
+
+    /**
+     * Lays [assets] out in `resources/` of the instance, each under its name, and answers with that folder.
+     *
+     * A file that is there stays: another file in its place is how a player changes a sound of these versions. They are
+     * copies for the same reason, since a link would change it for every pack.
+     */
+    suspend fun placeAssets(clientRoot: Path, assets: Map<String, Path>): Path = withContext(Dispatchers.IO) {
+        val folder = clientRoot.resolve("resources")
+        // Written beside the folder, since the game takes whatever lies in it for a sound.
+        val partial = clientRoot.resolve(PARTIAL_ASSET)
+        for ((name, source) in assets) {
+            val dest = resolveWithinRoot(folder, name)
+            if (Files.exists(dest)) continue
+            Files.createDirectories(dest.parent)
+            Files.copy(source, partial, StandardCopyOption.REPLACE_EXISTING)
+            Files.move(partial, dest)
+        }
+        folder
     }
 
     /** The jars a natives folder is built from, by name, which carries the artifact and its version. */
@@ -180,5 +200,8 @@ class EnvironmentPreparer {
 
         /** The jars the folder was last built from, see [sourceStamp]. */
         const val SOURCE_STAMP = ".nexira-natives-from"
+
+        /** The asset that is being copied, see [placeAssets]. */
+        const val PARTIAL_ASSET = ".nexira-asset"
     }
 }

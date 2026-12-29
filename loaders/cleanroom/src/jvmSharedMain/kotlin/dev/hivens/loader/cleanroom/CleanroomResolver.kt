@@ -4,12 +4,14 @@ import dev.hivens.launch.api.loader.LibrarySpec
 import dev.hivens.launch.api.loader.LoaderProfile
 import dev.hivens.launch.api.loader.LoaderResolver
 import dev.hivens.launch.api.loader.LoaderSetup
+import dev.hivens.launch.api.loader.LoaderStart
 import dev.hivens.launch.api.loader.LoaderVersionJson
 import dev.hivens.launch.api.loader.LoaderVersionOption
 import dev.hivens.launch.api.loader.MavenCoord
 import dev.hivens.launch.api.loader.MojangArtifact
 import dev.hivens.launch.api.loader.MojangLibrary
 import dev.hivens.launch.api.loader.libraryRulesAllow
+import dev.hivens.loader.kit.ForgeFamily
 import dev.hivens.loader.kit.extractTweakClassArgs
 import dev.hivens.loader.kit.githubReleaseVersions
 import dev.hivens.machine.Arch
@@ -46,10 +48,8 @@ import java.util.zip.ZipFile
  *    declared; the provisioner keeps this host's), so the extracted binaries
  *    match the LWJGL3 classes instead of vanilla's LWJGL2 `.so`/`.dll`.
  *
- * Java 25 is a fixed override: no Cleanroom artifact states the required Java
- * major machine-readably -- the installer json, `install_profile.json`, and the
- * MMC `compatibleJavaMajors` field are all silent, only the upstream docs say
- * "Java 25+". Revisit when Cleanroom bumps its baseline.
+ * The Java is the one its `version.json` names, which it does since 0.6. The builds
+ * before that name none, and take [CLEANROOM_JAVA_MAJOR].
  */
 class CleanroomResolver(
     private val setup: LoaderSetup,
@@ -91,20 +91,36 @@ class CleanroomResolver(
             }
         }
 
+    override fun knownJava(mcVersion: String, loaderVersion: String): Int {
+        val kept = setup.keep.fileFor(loaderVersion, "installer.jar")?.takeIf { Files.isRegularFile(it) }
+        val version = kept?.let { runCatching { ZipFile(it.toFile()).use { zip -> versionIn(zip, loaderVersion) } }.getOrNull() }
+        return javaOf(version)
+    }
+
+    private fun javaOf(version: LoaderVersionJson?): Int = version?.javaVersion?.majorVersion ?: CLEANROOM_JAVA_MAJOR
+
+    private fun versionIn(installer: ZipFile, loaderVersion: String): LoaderVersionJson {
+        val entry = installer.getEntry("version.json") ?: throw IOException("cleanroom installer $loaderVersion has no version.json")
+        return json.decodeFromString(LoaderVersionJson.serializer(), installer.getInputStream(entry).readBytes().decodeToString())
+    }
+
     private fun profileFrom(installer: Path, loaderVersion: String): LoaderProfile =
         ZipFile(installer.toFile()).use { zip ->
-            val versionEntry = zip.getEntry("version.json")
-                ?: throw IOException("cleanroom installer $loaderVersion has no version.json")
-            val version = json.decodeFromString(
-                LoaderVersionJson.serializer(),
-                zip.getInputStream(versionEntry).readBytes().decodeToString(),
-            )
+            val version = versionIn(zip, loaderVersion)
             buildProfile(
                 version.mainClass,
                 version.minecraftArguments,
                 hostLibraries(version.libraries).flatMap { toSpecs(it, zip) },
-            ).copy(version = loaderVersion)
+            ).copy(version = loaderVersion, javaMajor = javaOf(version))
         }
+
+    /** `foundation` stands in for launchwrapper here, and what it boots through goes ahead of the client all the same. */
+    override fun start(mcVersion: String, profile: LoaderProfile): LoaderStart =
+        LoaderStart(
+            bootsThrough = { "foundation" in it.artifact || ForgeFamily.bootsThrough(it) },
+            splash = ForgeFamily.SPLASH,
+            codeProperties = ForgeFamily.CODE_PROPERTIES,
+        )
 
     override suspend fun availableVersions(mcVersion: String): List<LoaderVersionOption> =
         if (mcVersion != CLEANROOM_MINECRAFT) emptyList()
@@ -129,6 +145,7 @@ class CleanroomResolver(
             libraries = classpath,
             mainClass = mainClass,
             version = "",
+            jvmArgs = listOf(ForgeFamily.ANY_CLIENT_SIGNATURE),
             gameArgs = extractTweakClassArgs(minecraftArguments),
             // Cleanroom's installer version.json is a complete, self-contained set
             // (inheritsFrom null). Replacing the vanilla libraries wholesale drops
@@ -195,7 +212,7 @@ class CleanroomResolver(
         const val CLEANROOM_RELEASES_API = "https://api.github.com/repos/CleanroomMC/Cleanroom/releases?per_page=50"
         /** The one Minecraft version Cleanroom builds on. */
         const val CLEANROOM_MINECRAFT = "1.12.2"
-        /** Required Java major, from upstream docs (not declared in any artifact). */
+        /** What upstream's documentation asks for, for a build whose installer names none. */
         const val CLEANROOM_JAVA_MAJOR = 25
     }
 }

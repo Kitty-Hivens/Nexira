@@ -24,8 +24,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * The module's shape provider answers the shape axis with nx's corners, the ones nx drew before the
- * axis existed, the same before the boot as once the host is up, and asks nothing of the host for them.
+ * The module's shape provider answers the shape axis with nx's corners, the same before the boot as once the host is up, and asks nothing of the host for them.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class NxShapeProviderTest {
@@ -57,18 +56,18 @@ class NxShapeProviderTest {
     }
 
     @Test
-    fun `nx's corners are the ones nx drew before the shape axis`() {
+    fun `nx's corners are nearly square, and round only where a thing is round by nature`() {
         val nx = nxShapeAnswers()
-        assertEquals(RoundedCornerShape(8.dp), nx.control)
-        assertEquals(RoundedCornerShape(12.dp), nx.card)
+        assertEquals(RoundedCornerShape(4.dp), nx.control)
+        assertEquals(RoundedCornerShape(4.dp), nx.card)
         assertEquals(RoundedCornerShape(50), nx.capsule)
         assertEquals(RectangleShape, nx.indicator)
-        assertEquals(RoundedCornerShape(12.dp), nx.menu)
-        assertEquals(RoundedCornerShape(4.dp), nx.tooltip)
-        assertEquals(RoundedCornerShape(16.dp), nx.sheet)
-        assertEquals(RoundedCornerShape(24.dp), nx.dialog)
-        assertEquals(RoundedCornerShape(8.dp), nx.thumb)
-        assertEquals(PlateOutline(12.dp, 0f, 0f), nx.plate)
+        assertEquals(RoundedCornerShape(4.dp), nx.menu)
+        assertEquals(RoundedCornerShape(2.dp), nx.tooltip)
+        assertEquals(RoundedCornerShape(6.dp), nx.sheet)
+        assertEquals(RoundedCornerShape(8.dp), nx.dialog)
+        assertEquals(RoundedCornerShape(2.dp), nx.thumb)
+        assertEquals(PlateOutline(4.dp, 0f, 0f), nx.plate)
     }
 
     private inner class Context(override val services: LevelServices, override val boot: BootContext?) : LookContext {

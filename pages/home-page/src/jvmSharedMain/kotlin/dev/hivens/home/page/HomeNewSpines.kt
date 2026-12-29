@@ -1,5 +1,6 @@
 package dev.hivens.home.page
 
+import dev.hivens.ui.theme.NxShapes
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -54,10 +55,11 @@ import dev.hivens.ui.nx.PlayLayout
 import dev.hivens.ui.press.clickable
 import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.lastPlayedLabel
-import dev.hivens.pack.ui.kit.rememberPackArt
+import dev.hivens.pack.ui.kit.playtimeLabel
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxMedia
 import dev.hivens.ui.theme.NxType
+import dev.hivens.pack.ui.kit.coverSeed
 import dev.hivens.pack.ui.kit.decorativePair
 import dev.hivens.ui.theme.familyForText
 import dev.hivens.scope.rememberScopedCommand
@@ -136,9 +138,8 @@ private fun Spine(
     modifier: Modifier,
 ) {
     val s = strings(HomePageModule.ID)
-    val art = rememberPackArt(pack)
-    val (hueA, hueB) = decorativePair(pack.id)
-    val shape = RoundedCornerShape(16.dp)
+    val (hueA, hueB) = decorativePair(coverSeed(pack))
+    val shape = NxShapes.card
     // The open face fades in only once there is width to set it in, so the spring
     // never shows a name squeezed through a strip on its way out.
     val face by animateFloatAsState(if (open) 1f else 0f)
@@ -148,9 +149,9 @@ private fun Spine(
             .clickable(enabled = !open, onClick = onChoose)
             .pixelArtBackground(pack.id, hueA, hueB),
     ) {
-        if (art.bannerUrl != null) {
+        if (pack.bannerUrl != null) {
             AsyncImage(
-                model              = art.bannerUrl,
+                model              = pack.bannerUrl,
                 contentDescription = null,
                 contentScale       = ContentScale.Crop,
                 modifier           = Modifier.fillMaxSize(),
@@ -188,8 +189,7 @@ private fun Spine(
                     modifier   = Modifier.clickable(onClick = onOpenPage),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                    val hours = pack.playtimeSeconds / 3600
-                    if (hours > 0) OnArtNumeral(s.text("homeFactHours", hours), s.text("homeFactPlaytime"))
+                    playtimeLabel(pack.playtimeSeconds)?.let { OnArtNumeral(it, s.text("homeFactPlaytime")) }
                     OnArtNumeral(lastPlayedLabel(pack.lastPlayedEpochSecond), s.text("homeFactLastSession"))
                     pack.gameVersion?.let { version ->
                         OnArtNumeral(version, loaderLabel(pack.loader ?: "vanilla"))
@@ -208,7 +208,6 @@ private fun Spine(
 /** A closed spine: the name up the strip, the hours under it, a dot when a build waits. */
 @Composable
 private fun ClosedFace(pack: PackView, modifier: Modifier) {
-    val s = strings(HomePageModule.ID)
     Column(modifier.padding(bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         NxText(
             text       = pack.name,
@@ -220,10 +219,9 @@ private fun ClosedFace(pack: PackView, modifier: Modifier) {
             overflow   = TextOverflow.Ellipsis,
             modifier   = Modifier.upTheSpine(),
         )
-        val hours = pack.playtimeSeconds / 3600
-        if (hours > 0) {
+        playtimeLabel(pack.playtimeSeconds)?.let {
             Spacer(Modifier.height(12.dp))
-            NxText(s.text("homeFactHours", hours), style = NxType.labelMedium, color = NxMedia.quiet)
+            NxText(it, style = NxType.labelMedium, color = NxMedia.quiet)
         }
         PendingDot(pack.id)
     }

@@ -1,3 +1,16 @@
+public final class dev/hivens/settings/page/api/SettingValue {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/settings/page/api/SettingValue;
+	public static synthetic fun copy$default (Ldev/hivens/settings/page/api/SettingValue;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/settings/page/api/SettingValue;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/hivens/settings/page/api/SettingsPage {
 	public static final field INSTANCE Ldev/hivens/settings/page/api/SettingsPage;
 	public final fun getScreen-SV3-5KA ()Ljava/lang/String;
@@ -7,5 +20,17 @@ public final class dev/hivens/settings/page/api/SettingsPageApi {
 	public static final field ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/settings/page/api/SettingsPageApi;
 	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
+}
+
+public abstract interface class dev/hivens/settings/page/api/SettingsSectionContribution : dev/hivens/module/api/ModuleContribution {
+	public abstract fun getChange ()Ldev/hivens/scope/CommandKey;
+	public abstract fun getIcon ()Ljava/lang/String;
+	public fun getRank ()I
+	public abstract fun getValues ()Ldev/hivens/scope/SourceKey;
+}
+
+public final class dev/hivens/settings/page/api/SettingsSectionContribution$DefaultImpls {
+	public static fun getRank (Ldev/hivens/settings/page/api/SettingsSectionContribution;)I
+	public static fun getSettings (Ldev/hivens/settings/page/api/SettingsSectionContribution;)Ljava/util/List;
 }
 

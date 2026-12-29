@@ -39,6 +39,7 @@ wardrobe.skins.forEach { look ->
 ## What to know
 
 - **A texture is the path of a PNG.** Read it with whatever your toolkit has. What is at the path never changes while the look keeps its id, so a decoded picture may be kept by that id. A player's skin is the exception, and its `revision` says when it changed.
+- **`PlayerRef` names the provider of the player**, always. Its `key` is the provider and the uuid, or the name where there is no uuid.
 - **A command answers nothing.** Give it a `ticket` of your own and look for the same one in `Wearing` or `Added`.
 - **`account` is null where nobody can be dressed.** The skins are still there to look at, and `Wear` ends in `Failed` with `no-session`.
 - **The wardrobe dresses whoever is playing.** `account` is that player, of any service. When somebody else plays, `wornSkin` and the capes are theirs.
@@ -48,4 +49,4 @@ wardrobe.skins.forEach { look ->
 
 ## What answers it
 
-[`wardrobe`](../wardrobe/README.md). A module outside this tree names the API in its manifest as `nexira.wardrobe=2.0`.
+[`wardrobe`](../wardrobe/README.md). A module outside this tree names the API in its manifest as `nexira.wardrobe=3.0`.

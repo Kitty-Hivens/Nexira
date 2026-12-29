@@ -1,58 +1,5 @@
 {
-    "schema": 2,
-    "modules": [
-        "nexira.i18n",
-        "nexira.themes",
-        "nexira.look.manager",
-        "nexira.look.colour.nx.controls",
-        "nexira.look.motion.nx.controls",
-        "nexira.packs",
-        "nexira.loader.forge",
-        "nexira.loader.fabric",
-        "nexira.loader.cleanroom",
-        "nexira.loader.lwjgl3ify",
-        "nexira.loader.liteloader",
-        "nexira.accounts",
-        "nexira.catalogue",
-        "nexira.source.mirror",
-        "nexira.source.modrinth",
-        "nexira.pages",
-        "nexira.editor",
-        "nexira.history",
-        "nexira.launcher.screens",
-        "nexira.theme.picker.page",
-        "nexira.about.page",
-        "nexira.background.page",
-        "nexira.wardrobe.page",
-        "nexira.profile.page",
-        "nexira.settings.page",
-        "nexira.pack.ui.kit",
-        "nexira.home.page",
-        "nexira.library.page",
-        "nexira.pack.versions.page",
-        "nexira.pack.page",
-        "nexira.content.kit",
-        "nexira.catalogue.kit",
-        "nexira.browse.page",
-        "nexira.catalogue.pack.page",
-        "nexira.project.page",
-        "nexira.project.build.page",
-        "nexira.layout.containers",
-        "nexira.input.bindings",
-        "nexira.decor",
-        "nexira.sessions.strip",
-        "nexira.update",
-        "nexira.boot.screen",
-        "nexira.system.info",
-        "nexira.sessions",
-        "nexira.console",
-        "nexira.console.page",
-        "nexira.notices.nx",
-        "nexira.players",
-        "nexira.news.feed",
-        "nexira.media",
-        "nexira.backgrounds"
-    ],
+    "schema": 3,
     "start": "launcher",
     "compositions": {
         "launcher": {
@@ -135,64 +82,29 @@
                                                                                                                                         }
                                                                                                                                     },
                                                                                                                                     {
-                                                                                                                                        "kind": "home.new.continue",
-                                                                                                                                        "instance_id": "home-new-continue-default",
-                                                                                                                                        "placement": {
-                                                                                                                                            "padding": {
-                                                                                                                                                "top": 20.0,
-                                                                                                                                                "end": 24.0,
-                                                                                                                                                "start": 24.0
-                                                                                                                                            }
-                                                                                                                                        }
+                                                                                                                                        "kind": "home.stage",
+                                                                                                                                        "instance_id": "home-stage-default"
                                                                                                                                     },
                                                                                                                                     {
-                                                                                                                                        "kind": "home.new.whatsnew",
-                                                                                                                                        "instance_id": "home-new-whatsnew-default",
-                                                                                                                                        "placement": {
-                                                                                                                                            "padding": {
-                                                                                                                                                "end": 24.0,
-                                                                                                                                                "start": 24.0
-                                                                                                                                            }
-                                                                                                                                        }
+                                                                                                                                        "kind": "home.places",
+                                                                                                                                        "instance_id": "home-places-default"
                                                                                                                                     },
                                                                                                                                     {
-                                                                                                                                        "kind": "home.new.packlist",
-                                                                                                                                        "instance_id": "home-new-packlist-default",
-                                                                                                                                        "placement": {
-                                                                                                                                            "padding": {
-                                                                                                                                                "end": 24.0,
-                                                                                                                                                "bottom": 20.0,
-                                                                                                                                                "start": 24.0
-                                                                                                                                            }
-                                                                                                                                        }
-                                                                                                                                    }
-                                                                                                                                ]
-                                                                                                                            }
-                                                                                                                        }
-                                                                                                                    }
-                                                                                                                ]
-                                                                                                            },
-                                                                                                            "library": {
-                                                                                                                "widgets": [
-                                                                                                                    {
-                                                                                                                        "kind": "screen.library",
-                                                                                                                        "instance_id": "screen.library",
-                                                                                                                        "children": {
-                                                                                                                            "header": {
-                                                                                                                                "widgets": [
+                                                                                                                                        "kind": "home.updates",
+                                                                                                                                        "instance_id": "home-updates-default"
+                                                                                                                                    },
                                                                                                                                     {
-                                                                                                                                        "kind": "library.header",
-                                                                                                                                        "instance_id": "library-header-default"
-                                                                                                                                    }
-                                                                                                                                ]
-                                                                                                                            },
-                                                                                                                            "body": {
-                                                                                                                                "widgets": [
+                                                                                                                                        "kind": "home.news",
+                                                                                                                                        "instance_id": "home-news-default"
+                                                                                                                                    },
                                                                                                                                     {
-                                                                                                                                        "kind": "library.body",
-                                                                                                                                        "instance_id": "library-body-default"
+                                                                                                                                        "kind": "library.packs",
+                                                                                                                                        "instance_id": "library-packs-default"
                                                                                                                                     }
-                                                                                                                                ]
+                                                                                                                                ],
+                                                                                                                                "viewport": {
+                                                                                                                                    "kind": "scroll"
+                                                                                                                                }
                                                                                                                             }
                                                                                                                         }
                                                                                                                     }
@@ -463,14 +375,6 @@
                                                                                                                                     }
                                                                                                                                 ]
                                                                                                                             },
-                                                                                                                            "motion": {
-                                                                                                                                "widgets": [
-                                                                                                                                    {
-                                                                                                                                        "kind": "motion.reduce",
-                                                                                                                                        "instance_id": "motion-reduce-island"
-                                                                                                                                    }
-                                                                                                                                ]
-                                                                                                                            },
                                                                                                                             "effects": {
                                                                                                                                 "widgets": [
                                                                                                                                     {
@@ -679,23 +583,23 @@
                                 },
                                 {
                                     "kind": "nav.entry",
-                                    "instance_id": "appshell-leftrail-nav-library",
-                                    "props": {
-                                        "target": "Library"
-                                    }
-                                },
-                                {
-                                    "kind": "nav.entry",
                                     "instance_id": "appshell-leftrail-nav-browse",
                                     "props": {
                                         "target": "Browse"
                                     }
                                 },
                                 {
-                                    "kind": "nav.entry",
-                                    "instance_id": "appshell-leftrail-nav-profile",
-                                    "props": {
-                                        "target": "Profile"
+                                    "kind": "accounts.menu",
+                                    "instance_id": "appshell-leftrail-accounts",
+                                    "children": {
+                                        "extras": {
+                                            "widgets": [
+                                                {
+                                                    "kind": "profile.balance",
+                                                    "instance_id": "accounts-menu-balance"
+                                                }
+                                            ]
+                                        }
                                     }
                                 },
                                 {
@@ -703,13 +607,6 @@
                                     "instance_id": "appshell-leftrail-nav-wardrobe",
                                     "props": {
                                         "target": "Wardrobe"
-                                    }
-                                },
-                                {
-                                    "kind": "nav.entry",
-                                    "instance_id": "appshell-leftrail-nav-settings",
-                                    "props": {
-                                        "target": "Settings"
                                     }
                                 },
                                 {
@@ -723,6 +620,13 @@
                         },
                         "bottom": {
                             "widgets": [
+                                {
+                                    "kind": "nav.entry",
+                                    "instance_id": "appshell-leftrail-nav-settings",
+                                    "props": {
+                                        "target": "Settings"
+                                    }
+                                },
                                 {
                                     "kind": "nav.entry",
                                     "instance_id": "appshell-leftrail-nav-console",
@@ -760,6 +664,10 @@
                 "appshell.region.right": {
                     "kind": "appshell.region.right",
                     "instance_id": "appshell-region-right-default",
+                    "hidden_on": [
+                        "home",
+                        "pack"
+                    ],
                     "props": {
                         "widthDp": 265
                     },
@@ -1110,10 +1018,6 @@
                     {
                         "kind": "account.twofactor.prompt",
                         "instance_id": "account-twofactor-prompt-default"
-                    },
-                    {
-                        "kind": "net.certificate.prompt",
-                        "instance_id": "net-certificate-prompt-default"
                     },
                     {
                         "kind": "update.manager",

@@ -8,6 +8,7 @@ import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.catalogue.kit.CatalogueKitModule
 import dev.hivens.catalogue.pack.page.api.CataloguePackPageApi
 import dev.hivens.content.kit.ContentKitModule
+import dev.hivens.history.api.HistoryApi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
@@ -29,7 +30,7 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
 /**
- * The catalogue's browse as the application carries it: compiled in, and brought in by a document that names [ID]. It
+ * The catalogue's browse as the application carries it: compiled in. It
  * contributes the browse's screen to the pages, drawn by its widget `screen.browse` with the search box and the
  * results in its slots, brings the right rail's choice of what is searched and its filters, and answers the browse's
  * page API: it declares the value the page is opened with.
@@ -53,10 +54,11 @@ object BrowsePageModule : CompiledModule {
     )
 
     // Each read where it is brought in: the catalogue it searches, the pages a result and the pack installed into
-    // open, the words by the language module and the look the kits read.
+    // open and the way back to that pack, the words by the language module and the look the kits read.
     override val uses: Map<String, ApiVersion> = mapOf(
         CatalogueApi.ID to CatalogueApi.VERSION,
         PackPageApi.ID to PackPageApi.VERSION,
+        HistoryApi.ID to HistoryApi.VERSION,
         CataloguePackPageApi.ID to CataloguePackPageApi.VERSION,
         ProjectPageApi.ID to ProjectPageApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,

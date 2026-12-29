@@ -8,7 +8,7 @@ plugins {
 
 // The Hivens mirror as a source of the catalogue: its listing, its own packs and its
 // community's, a pack's page and its builds, in the catalogue API's plain values. It
-// brings them as a PackSource contribution, so a document that does not name it lists
+// brings them as a PackSource contribution, so a build without it lists
 // nothing from the mirror. Compiled into the application and handed to the host as a
 // CompiledModule.
 //
@@ -73,6 +73,8 @@ kotlin {
                 implementation(libs.ktor.client.mock)
                 // The engine's transfers over the mock engine, for an install and an update run end to end.
                 implementation(project(":engine:client-core-testing"))
+                // What installs and updates a source's packs, run over the source under test.
+                implementation(project(":modules:packs"))
             }
         }
     }

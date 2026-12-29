@@ -1,5 +1,7 @@
 package dev.hivens.console
 
+import dev.hivens.i18n.api.Strings
+import dev.hivens.launch.LaunchError
 import dev.hivens.launch.LauncherLogType
 import dev.hivens.launch.LaunchLogEvent
 import dev.hivens.i18n.api.Translator
@@ -40,19 +42,40 @@ class LaunchLogCollectorTest {
 
     @Test
     fun `a launch is written to the console in the words in use, with no interface drawn`() {
-        LaunchLogCollector(events, console) { Translator.KEYS.strings("nexira.console") }.start(scope)
+        LaunchLogCollector(events, console, { it }) { Translator.KEYS.strings("nexira.console") }.start(scope)
         runBlocking { events.subscriptionCount.first { it > 0 } }
         events.tryEmit(LaunchLogEvent.Launching)
         assertEquals(listOf("console.launching"), lines(1))
     }
 
     @Test
+    fun `a join a server will refuse is told of`() {
+        LaunchLogCollector(events, console, { it }) { Translator.KEYS.strings("nexira.console") }.start(scope)
+        runBlocking { events.subscriptionCount.first { it > 0 } }
+        events.tryEmit(LaunchLogEvent.JoinWillFail)
+        assertEquals(listOf("console.join.not.prepared"), lines(1))
+    }
+
+    @Test
     fun `the launcher's own progress folds into one line`() {
-        LaunchLogCollector(events, console) { Translator.KEYS.strings("nexira.console") }.start(scope)
+        LaunchLogCollector(events, console, { it }) { Translator.KEYS.strings("nexira.console") }.start(scope)
         runBlocking { events.subscriptionCount.first { it > 0 } }
         events.tryEmit(LaunchLogEvent.ProcessOutput("Runtime 1/3", LauncherLogType.INFO))
         events.tryEmit(LaunchLogEvent.ProcessOutput("Runtime 2/3", LauncherLogType.INFO))
         events.tryEmit(LaunchLogEvent.ProcessOutput("[main/INFO]: Loading 5/100", LauncherLogType.INFO))
         assertEquals(listOf("Runtime 2/3", "[main/INFO]: Loading 5/100"), lines(2))
+    }
+
+    @Test
+    fun `a game with no natives here names the loaders that help, and says so where there are none`() {
+        val keys = Translator.KEYS.strings("nexira.console")
+        val saying = object : Strings by keys {
+            override fun text(key: String, vararg args: Any?): String = (listOf(key) + args).joinToString(" ")
+        }
+        LaunchLogCollector(events, console, { if (it == "unheard") "UnHeard Of" else it }) { saying }.start(scope)
+        runBlocking { events.subscriptionCount.first { it > 0 } }
+        events.tryEmit(LaunchLogEvent.Error(LaunchError.NoNatives(listOf("unheard", "other"))))
+        events.tryEmit(LaunchLogEvent.Error(LaunchError.NoNatives()))
+        assertEquals(listOf("console.no.natives UnHeard Of, other", "console.no.natives.no.loader"), lines(2))
     }
 }

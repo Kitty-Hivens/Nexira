@@ -2,17 +2,19 @@ package dev.hivens.ui.layers
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.unit.Density
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
@@ -35,7 +37,7 @@ internal class LayerScene(
     content: @Composable () -> Unit,
 ) : AutoCloseable {
     private val backInput = DirectNavigationEventInput()
-    private val scene = ImageComposeScene(width = 300, height = 300, density = Density(1f)) {
+    private val scene = TestScene(width = 300, height = 300, density = Density(1f)) {
         val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
         DisposableEffect(dispatcher) {
             dispatcher?.addInput(backInput)
@@ -45,12 +47,11 @@ internal class LayerScene(
     }
     private var time = 0L
 
-    fun settle() {
-        repeat(4) {
-            Snapshot.sendApplyNotifications()
-            time += 16_000_000L
-            scene.render(time)
-        }
+    fun settle(frames: Int = 4) = repeat(frames) { frame() }
+
+    fun frame() {
+        time += 16_000_000L
+        scene.render(time)
     }
 
     fun click(x: Float, y: Float) {
@@ -86,12 +87,17 @@ internal class LayerScene(
         settle()
     }
 
+    /** Runs [block] on the scene's thread, where the focus, a list's scroll and the window's key hooks are touched. */
+    fun <T> onScene(block: () -> T): T = scene.onSceneThread(block)
+
     /** One edge of Escape through the window, with Ctrl held when [ctrl]. */
     fun escape(type: KeyEventType, ctrl: Boolean = false) {
         val event = escapeEvent(type, ctrl)
-        layers?.dismiss?.onPreviewKeyEvent(event)
-        val used = scene.sendKeyEvent(event) || layers?.dismiss?.onKeyEvent(event) == true
-        if (!used && type == KeyEventType.KeyDown) backInput.backCompleted()
+        onScene {
+            layers?.dismiss?.onPreviewKeyEvent(event)
+            val used = scene.sendKeyEvent(event) || layers?.dismiss?.onKeyEvent(event) == true
+            if (!used && type == KeyEventType.KeyDown) backInput.backCompleted()
+        }
         settle()
     }
 
@@ -102,6 +108,15 @@ internal class LayerScene(
     fun pressEscape(ctrl: Boolean = false) {
         escape(KeyEventType.KeyDown, ctrl)
         escape(KeyEventType.KeyUp, ctrl)
+    }
+
+    /** Where something says it can be dismissed. With [dismiss] each of them is. */
+    fun dismissable(dismiss: Boolean = false): List<Rect> = scene.semantics { owners ->
+        fun of(node: SemanticsNode): List<SemanticsNode> = listOf(node).filter { SemanticsActions.Dismiss in it.config } + node.children.flatMap(::of)
+        owners.flatMap { of(it.unmergedRootSemanticsNode) }.map { node ->
+            if (dismiss) { val _ = node.config[SemanticsActions.Dismiss].action?.invoke() }
+            node.boundsInWindow
+        }
     }
 
     override fun close() = scene.close()

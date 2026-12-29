@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,8 +17,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -63,6 +66,8 @@ fun NxButton(
     enabled: Boolean = true,
     compact: Boolean = false,
     minHeight: Dp? = null,
+    /** What [label] turns into. The button is as wide as the widest of them, so its edge stays where it was pressed. */
+    turnsInto: List<String> = emptyList(),
 ) {
     val shape = Shape.control
     val edge = Stroke.edge
@@ -94,6 +99,20 @@ fun NxButton(
     val dim = if (enabled) 1f else Feedback.disabledAlpha
     val pad = if (compact) PaddingValues(horizontal = 12.dp, vertical = 6.dp)
               else PaddingValues(horizontal = 18.dp, vertical = 10.dp)
+    val apart = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)
+    val face = @Composable { text: String ->
+        if (icon != null) {
+            Symbol(icon, contentDescription = null, tint = content.copy(alpha = dim), size = if (compact) 16.dp else 18.dp)
+        }
+        NxText(
+            text       = text,
+            color      = content.copy(alpha = dim),
+            style      = NxType.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            maxLines   = 1,
+            overflow   = TextOverflow.Ellipsis,
+        )
+    }
 
     // Hover and press as the feedback axis answers a control at the button's own
     // outline, provided as LocalIndication so the clickable picks it up.
@@ -113,19 +132,18 @@ fun NxButton(
                 .clickable(interactionSource = interaction, indication = LocalIndication.current, enabled = enabled, onClick = onClick)
                 .padding(pad),
             verticalAlignment     = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
+            horizontalArrangement = apart,
         ) {
-            if (icon != null) {
-                Symbol(icon, contentDescription = null, tint = content.copy(alpha = dim), size = if (compact) 16.dp else 18.dp)
+            if (turnsInto.isEmpty()) {
+                face(label)
+            } else {
+                Box(contentAlignment = Alignment.Center) {
+                    turnsInto.forEach {
+                        Row(Modifier.alpha(0f).clearAndSetSemantics {}, horizontalArrangement = apart, verticalAlignment = Alignment.CenterVertically) { face(it) }
+                    }
+                    Row(horizontalArrangement = apart, verticalAlignment = Alignment.CenterVertically) { face(label) }
+                }
             }
-            NxText(
-                text       = label,
-                color      = content.copy(alpha = dim),
-                style      = NxType.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                maxLines   = 1,
-                overflow   = TextOverflow.Ellipsis,
-            )
         }
     }
 }

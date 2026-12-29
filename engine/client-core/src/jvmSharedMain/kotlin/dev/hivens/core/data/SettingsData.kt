@@ -5,18 +5,6 @@ import dev.hivens.packs.api.InstanceRuntime
 import kotlinx.serialization.Serializable
 
 /**
- * What the auto-updater does when a pending pack update is graded amber (a
- * Minecraft or loader change that could invalidate worlds/configs). Green
- * updates always apply automatically; this governs only the risky ones.
- *
- * - [Ask] -- do not auto-apply; surface it so the user applies it deliberately.
- * - [SnapshotThenApply] -- apply automatically (a snapshot is always taken first).
- * - [Hold] -- never auto-apply amber; leave the instance on its current build.
- */
-@Serializable
-enum class AmberUpdatePolicy { Ask, SnapshotThenApply, Hold }
-
-/**
  * Folds the retired experimental master into the knobs it used to suppress.
  *
  * That master was read at several launch-path sites, so a user who switched it
@@ -112,31 +100,11 @@ data class SettingsData(
     val launcherUpdates: String = "Background",
 
     /**
-     * Auto-update installed mirror packs to the latest build in the background.
-     * A green (safe re-sync) update applies silently; an amber (MC/loader change)
-     * update follows [amberUpdatePolicy]. On by default -- a stale pack desyncs
-     * from the live server. Per-instance opt-out is `PackInstance.followLatest`.
+     * The two fields below are the packs module's now, kept here the same way: whether the packs update by themselves,
+     * and what is done with a build that changes Minecraft or the loader, by the name of the module's own policy.
      */
     val autoUpdatePacks: Boolean = true,
-
-    /**
-     * How the unattended pass treats a pending update that changes Minecraft or the
-     * loader family, as graded by `classifyCompat` against the installed manifest.
-     * See [AmberUpdatePolicy].
-     */
-    val amberUpdatePolicy: AmberUpdatePolicy = AmberUpdatePolicy.Ask,
-
-    /**
-     * Reveals the visual JVM-args builder in a pack's settings.
-     * [InstanceRuntime.jvmArgs] is free-text, which requires knowing
-     * what `-XX:+UseG1GC -XX:MaxGCPauseMillis=200` means;
-     * `JvmArgsBuilderDialog` presents a curated preset picker + GC tabs +
-     * per-knob explanations, output still writes back to
-     * [InstanceRuntime.jvmArgs] unchanged. Off by default -- power-user
-     * surface; the free-text field is enough for users who know what
-     * they want.
-     */
-    val jvmBuilderEnabled: Boolean = false,
+    val amberUpdatePolicy: String = "Ask",
 
     /**
      * Adaptive memory: let the profiler agent size each instance's heap from its
@@ -159,77 +127,15 @@ data class SettingsData(
 
     // ── Audio ────────────────────────────────────────────────────────────
 
-    /**
-     * Playback loudness, 0..1, as the player widgets last left it.
-     *
-     * Stored because loudness belongs to the listener rather than to the track:
-     * it used to be full on every launch, so someone who keeps it at a tenth got
-     * the first second of the next session at ten times what they set. Written
-     * once a drag settles rather than on every frame of it -- see AudioPlayer.
-     */
+    /** The volume and the queue of the music, kept by the music module now and written here for a build from before it. */
     val audioVolume: Float = 1.0f,
-
-    /**
-     * The queue as it stood, and which entry of it was loaded.
-     *
-     * Kept for the same reason the loudness is: what somebody was listening to is
-     * theirs rather than the session's, and a player that comes back empty every
-     * launch asks them to find the folder again before it is a player at all.
-     *
-     * Paths as text, because a queue is a list of files on this machine and
-     * nothing here needs to be portable. An entry that has since been moved or
-     * deleted is dropped on the way back in rather than kept as a row that cannot
-     * play.
-     */
     val audioQueue: List<String> = emptyList(),
-
-    /** Which entry of [audioQueue] was loaded, or -1 for none. */
     val audioQueueIndex: Int = -1,
 
     // ── News ───────────────────────────────────────────────────────
 
-    /**
-     * RSS or Atom address for the news widget's alternate channel.
-     *
-     * Null by default and nothing reads it until it is set: no default feed
-     * ships, and the launcher makes no request for this channel while the field
-     * is empty. Only http and https are honoured -- the field is hand-editable,
-     * and a local-file address in it would turn a news rail into a disk reader.
-     *
-     * The channel it feeds is deliberately narrow: its rows do not open at their
-     * source and only their text is fetched. See NewsChannelPolicy.
-     */
+    /** Kept by the news syndication module now, and written here for a build from before it. */
     val altNewsFeedUrl: String? = null,
-
-    // ── Smarty server controls ───────────────────────────────────────────
-
-    /**
-     * Attach the network-support `-javaagent` when launching an SC-bound pack.
-     * The agent redirects the game's authlib endpoints to SmartyCraft at
-     * class-load -- the in-game join and the skin/texture whitelist -- so the
-     * join authenticates against SC and skins still load, WITHOUT shipping or
-     * swapping SC's patched authlib jar. On by default: this is how an SC-bound
-     * pack reaches the server. No effect on non-SC packs. Turning it off leaves an
-     * SC join with the vanilla authlib, which the server rejects.
-     */
-    val useNetworkAgent: Boolean = true,
-
-
-    /**
-     * Experimental: trust the session already in hand at pack launch instead of
-     * re-authenticating just before spawn. Off by default.
-     *
-     * The pre-spawn re-login exists because the token lifetime was unknown, so the
-     * launcher minted a fresh one every launch to be safe. In practice one sign-in
-     * lasts at least a day, and the re-login is what makes a two-factor account ask
-     * for a code on every launch (a new login mints a new uid and invalidates the
-     * one confirmed with the code). With this on, an SC-bound pack launches with
-     * the saved token and only re-authenticates when the server actually refuses
-     * the join -- one code per sign-in, not per launch. Experimental because the
-     * refusal is only seen at join time; if it turns out reliable it becomes the
-     * default.
-     */
-    val experimentalReuseSession: Boolean = false,
 
     // ── Onboarding state (not a user-facing toggle) ──────────────────────
 
@@ -244,8 +150,7 @@ data class SettingsData(
 
     /**
      * Which signed-in account fronts the shell -- the provider id of the chosen
-     * "face", or null for automatic licence-priority (the Microsoft account
-     * before SmartyCraft). With several accounts active at once, this pins whose
+     * "face", or null for the order of the providers. With several accounts active at once, this pins whose
      * name and skin the shell shows; the launch still routes per content.
      */
     val preferredFaceProvider: String? = null,

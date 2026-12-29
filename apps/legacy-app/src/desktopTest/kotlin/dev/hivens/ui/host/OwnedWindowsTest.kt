@@ -7,12 +7,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
 import dev.hivens.ui.ProvideComposition
 import dev.hivens.ui.layout.DocumentStore
 import dev.hivens.ui.navigation.LauncherConfigs
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.settle
 import dev.hivens.ui.widgets.ChildLevel
 import dev.hivens.widget.api.CompositionKeys
@@ -68,8 +67,8 @@ class OwnedWindowsTest {
         val first = Seen()
         val second = Seen()
         var drawn by mutableStateOf(true)
-        onEventThread {
-            val scene = ImageComposeScene(100, 100, density = Density(1f)) {
+        run {
+            val scene = TestScene(100, 100, density = Density(1f)) {
                 HostGraph(graph) {
                     CompositionLocalProvider(LocalScope provides graph.get<LevelScope>()) {
                         listOf(first, second).forEach { seen ->

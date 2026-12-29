@@ -65,6 +65,19 @@ class LookApiTest {
     }
 
     @Test
+    fun `the size is a part of the choice that every other change keeps, and a file cannot take it out of its bounds`() {
+        fun read(text: String) = Json.decodeFromString(LookChoice.serializer(), text)
+        assertEquals(100, LookChoice.DEFAULT.scale)
+        assertEquals(100, read("""{"pack":"material"}""").scale, "a file from before there was a size")
+        val larger = LookChoice.build { scale = 125 }
+        assertEquals(larger, LookChoice.DEFAULT.withScale(125))
+        assertEquals(125, larger.withPack("material").withOverride("colour", "nx").scale)
+        assertEquals(125, larger.overlaidWith(LookChoice.build { pack = "material" }).scale, "a subtree is drawn at the size around it")
+        assertEquals(larger, read(Json.encodeToString(LookChoice.serializer(), larger)))
+        assertEquals(listOf(80, 150), listOf(0, 9000).map { read("""{"scale":$it}""").scale })
+    }
+
+    @Test
     fun `a choice has no public constructor a module could be built against`() {
         val constructors = LookChoice::class.java.constructors.filter { Modifier.isPublic(it.modifiers) && !it.isSynthetic }
         assertEquals(emptyList(), constructors.map { it.toGenericString() }, "a field added later would break a module that called it")

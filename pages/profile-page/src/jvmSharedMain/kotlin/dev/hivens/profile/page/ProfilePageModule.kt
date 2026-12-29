@@ -1,7 +1,10 @@
 package dev.hivens.profile.page
 
+import dev.hivens.system.api.SystemApi
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.accounts.api.AccountsApi
+import dev.hivens.accounts.nx.AccountsNxModule
+import dev.hivens.filepicker.api.FilePickerApi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.icon.api.IconApi
@@ -23,10 +26,10 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
 /**
- * The player's profile as the application carries it: compiled in, and brought in by a document that names [ID]. It
- * contributes the screen to the pages, brings the widget `screen.profile` that draws it with the sections it is made
- * of, the sign-in form among them, declares the section the page shows ([ProfilePageKeys]), and answers the profile
- * page's API. The skin it shows is the wardrobe's.
+ * The player's profile as the application carries it: compiled in. It
+ * contributes the screen to the pages, brings the widget `screen.profile` that draws it with the sections it is made of,
+ * declares the section the page shows ([ProfilePageKeys]), and answers the profile page's API. The skin it shows is the
+ * wardrobe's.
  */
 object ProfilePageModule : CompiledModule {
     const val ID: String = ProfilePageApi.ID
@@ -36,19 +39,24 @@ object ProfilePageModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(ProfilePageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(ProfilePageApi.ID to ProfilePageApi.VERSION)
 
-    // The wardrobe keeps the skins the profile shows, SmartyCraft the balance of its own account, and the host offers where the launcher keeps its files, which a
-    // picked skin is copied under, with the engine.
+    // The sign-in forms are drawn by the module that draws the accounts, the wardrobe keeps the skins the profile shows,
+    // and the host offers where the launcher keeps its files, which a
+    // picked skin is copied under.
     override val requires: Map<String, ApiVersion> = mapOf(
         NxUi.ID to NxUi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         WardrobePageApi.ID to WardrobePageApi.VERSION,
         WardrobeApi.ID to WardrobeApi.VERSION,
-        SmartyCraftApi.ID to SmartyCraftApi.VERSION,
+        AccountsNxModule.ID to AccountsNxModule.version,
     )
 
-    // The accounts the sections show and sign in, the words and the look of the kit, read where they are brought in.
+    // The accounts the sections show and sign in, the balance of SmartyCraft's, the words and the look of the kit, read
+    // where they are brought in.
     override val uses: Map<String, ApiVersion> = mapOf(
+        SmartyCraftApi.ID to SmartyCraftApi.VERSION,
+        SystemApi.ID to SystemApi.VERSION,
         AccountsApi.ID to AccountsApi.VERSION,
+        FilePickerApi.ID to FilePickerApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,
         MotionApi.ID to MotionApi.VERSION,

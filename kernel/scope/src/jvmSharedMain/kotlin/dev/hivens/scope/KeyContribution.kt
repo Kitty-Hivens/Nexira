@@ -4,11 +4,11 @@ package dev.hivens.scope
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.HostFiles
 import dev.hivens.module.api.ModuleContribution
+import dev.hivens.services.Offer
 import dev.hivens.services.ServiceContext
 import dev.hivens.services.SettingsDomain
 import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsStores
-import dev.hivens.module.ApiVersion
 import dev.hivens.scope.CommandKey
 import dev.hivens.services.ScopeLevel
 import dev.hivens.scope.SourceKey
@@ -18,9 +18,9 @@ import kotlin.reflect.KClass
  * What a module answers: the source and command keys it brings, the level each lives
  * at, the factories that make them, and the services those factories are built on.
  *
- * The host asks every key contribution of every module the document names to
+ * The host asks every key contribution of every module to
  * [declare] its keys once, before anything is drawn, and registers them beside its
- * own. A module the document does not name brings none, so its keys are absent and a
+ * own. The keys of a module that is not there are absent and a
  * widget that needs one stands misplaced. The keys themselves and the value types they
  * carry live in the module's own API artifact, which other modules compile against.
  *
@@ -85,9 +85,19 @@ interface ModuleKeys {
      * read it through [LevelContext.services].
      */
     fun <T : Any> service(level: ScopeLevel, type: KClass<T>, make: (ServiceContext) -> T)
+
+    /**
+     * The same, read by whom [offer] names besides this module, where a service declared without one is offered to every
+     * module that depends on this one ([Offer.Dependents]). One that holds a secret is [Offer.Owner]'s.
+     */
+    fun <T : Any> service(level: ScopeLevel, type: KClass<T>, offer: Offer, make: (ServiceContext) -> T) = service(level, type, make)
 }
 
 /** Declares a service of type [T]. See [ModuleKeys.service]. */
 inline fun <reified T : Any> ModuleKeys.service(level: ScopeLevel, noinline make: (ServiceContext) -> T) =
     service(level, T::class, make)
+
+/** Declares a service of type [T] read by whom [offer] names. See [ModuleKeys.service]. */
+inline fun <reified T : Any> ModuleKeys.service(level: ScopeLevel, offer: Offer, noinline make: (ServiceContext) -> T) =
+    service(level, T::class, offer, make)
 

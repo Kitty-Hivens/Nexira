@@ -17,6 +17,7 @@ class LaunchApiTest {
     fun `the key carries the id its constant names, at the app level`() {
         assertEquals(LaunchKeys.LAUNCH_ID, LaunchKeys.Launch.id)
         assertEquals(ScopeLevel.App, LaunchKeys.Launch.level)
+        assertEquals(LaunchKeys.LOADERS_ID, LaunchKeys.Loaders.id)
         assertEquals(LaunchKeys.DEFAULTS_ID, LaunchKeys.Defaults.id)
         assertEquals(LaunchKeys.UPDATE_DEFAULTS_ID, LaunchKeys.UpdateDefaults.id)
     }

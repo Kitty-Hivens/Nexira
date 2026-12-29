@@ -1,7 +1,11 @@
 package dev.hivens.pack.page.content
 
-import dev.hivens.pack.page.PackPageHost
-import dev.hivens.pack.page.packPageEngine
+import dev.hivens.packs.api.EntryProblem
+import dev.hivens.ui.nx.StandInWords
+import dev.hivens.ui.nx.NxStandIn
+import dev.hivens.ui.nx.GhostShape
+import dev.hivens.pack.content.ContentKind
+import dev.hivens.pack.content.ContentRef
 import dev.hivens.pack.page.PackPageModule
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
@@ -19,8 +23,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,7 +45,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.snapshotFlow
 import dev.hivens.ui.theme.Motion
 import kotlinx.coroutines.flow.collectLatest
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -59,34 +65,29 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
-import coil3.request.ImageRequest
-import coil3.compose.LocalPlatformContext
-import dev.hivens.core.api.dto.modrinth.ModrinthProject
-import dev.hivens.core.data.OptionalContentRules
+import dev.hivens.catalogue.api.ProjectDetails
 import dev.hivens.packs.api.PackInstance
-import dev.hivens.core.api.dto.modrinth.ModrinthVersion
+import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.ProjectKind
 import dev.hivens.catalogue.api.ProjectTarget
-import dev.hivens.launcher.content.ContentKind
-import dev.hivens.launcher.instance.ContentRef
-import dev.hivens.launcher.instance.DependencyIssue
-import dev.hivens.launcher.instance.InstalledContent
-import dev.hivens.launcher.instance.InstanceContentScanner
+import dev.hivens.pack.scan.DependencyIssue
+import dev.hivens.pack.scan.InstalledContent
+import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.ModUpdate
-import dev.hivens.launcher.instance.loadersFor
-import androidx.compose.runtime.DisposableEffect
+import dev.hivens.activity.api.ActivityKeys
 import dev.hivens.activity.api.Selection
+import dev.hivens.activity.api.SelectionRequest
+import dev.hivens.scope.PublishCommand
+import dev.hivens.scope.PublishSource
 import dev.hivens.pack.page.content.dragSelect
 import dev.hivens.activity.api.SelectionAction
 import dev.hivens.activity.api.SelectionActionKind
@@ -94,6 +95,7 @@ import dev.hivens.activity.api.SelectionItem
 import dev.hivens.ui.nx.ConfirmDialog
 import dev.hivens.ui.nx.DestructiveConfirmDialog
 import dev.hivens.pack.ui.kit.rememberRunningPackGuard
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.NxAnchoredCard
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxChoiceChip
@@ -118,7 +120,7 @@ import dev.hivens.pack.ui.kit.rememberLinkFollower
 import dev.hivens.pack.page.picker.pickerIntentFor
 import dev.hivens.pack.page.picker.pickerVersionsOf
 import dev.hivens.pack.page.picker.VersionPickerWindow
-import dev.hivens.widget.api.WindowKeys
+import dev.hivens.filepicker.api.FilePickerKeys
 import dev.hivens.scope.rememberScopedCommand
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -149,10 +151,8 @@ internal fun ContentTabPane(
      * blocks live in the shell's right rail and a dialog has no rail beside it.
      */
     onOpenProject: (ProjectTarget) -> Unit,
-    /** Opens the launcher's browse aimed at this pack. */
-    onFindProjects: () -> Unit,
-    /** Where the tab says what it has selected: the window's, handed down by whoever draws the page. */
-    host: PackPageHost,
+    /** Opens the launcher's browse aimed at this pack, on the kind the tab shows, null where it shows every kind. */
+    onFindProjects: (ProjectKind?) -> Unit,
     modifier: Modifier = Modifier,
     /** Opens the pack's settings where detaching lives, offered from a locked row's menu. */
     onOpenPackSettings: () -> Unit = {},
@@ -163,7 +163,7 @@ internal fun ContentTabPane(
     // next start finds two builds of one mod.
     val runningGuard = rememberRunningPackGuard(instance.id)
     val scope = rememberCoroutineScope()
-    val pick = rememberScopedCommand(WindowKeys.PickFiles)
+    val pick = rememberScopedCommand(FilePickerKeys.Pick)
 
     LaunchedEffect(state) { state.load() }
     // Separate from load(): this one runs for as long as the tab is on screen,
@@ -180,36 +180,31 @@ internal fun ContentTabPane(
         if (state.items != null && !state.checked && !state.checkingUpdates) state.checkUpdates()
     }
 
-    // The selection lives on the activity surface, so this view publishes it and
-    // takes it back down on the way out. Leaving the tab with rows still ticked
-    // would otherwise leave a bar offering to delete things the user can no
-    // longer see.
+    // Shown and acted on by the window's activity surface, for as long as this tab is
+    // on screen: a bar left behind would offer to delete rows nobody can see.
     val picked = state.picked
     val blocked = if (state.lockedCount > 0) s.text("selectionBlockedByPack", state.lockedCount) else null
-    DisposableEffect(picked, blocked) {
-        val published = if (picked.isEmpty()) null else Selection(
-            items = picked.map {
-                SelectionItem(it.selectionKey(), it.displayName, state.iconFor(it)?.model())
-            },
-            actions = listOf(
-                SelectionAction(SelectionActionKind.Enable, blockedReason = blocked) {
-                    state.setEnabledForSelection(picked, true)
-                },
-                SelectionAction(SelectionActionKind.Disable, blockedReason = blocked) {
-                    state.setEnabledForSelection(picked, false)
-                },
-                SelectionAction(SelectionActionKind.Delete, blockedReason = blocked) { state.requestBulkDelete() },
-            ),
-            clear = { state.clearSelection() },
-        )
-        host.select(published)
-        onDispose { host.clearSelection(published) }
+    val selection = if (picked.isEmpty()) null else Selection(
+        items = picked.map { SelectionItem(it.selectionKey(), state.nameOf(it), state.iconFor(it)?.model()) },
+        // A resource or shader pack is selected in the game, so there is nothing to switch among those alone.
+        actions = SelectionActionKind.entries
+            .filter { it == SelectionActionKind.Delete || blocked != null || picked.any { row -> state.rulesFor(row).showToggle } }
+            .map { SelectionAction(it, blocked) },
+    )
+    PublishSource(ActivityKeys.Selection, selection)
+    PublishCommand(ActivityKeys.ActOnSelection) { request ->
+        when (request) {
+            SelectionRequest.Clear -> state.clearSelection()
+            is SelectionRequest.Run -> if (state.lockedCount == 0) when (request.kind) {
+                SelectionActionKind.Enable -> state.setEnabledForSelection(state.picked, true)
+                SelectionActionKind.Disable -> state.setEnabledForSelection(state.picked, false)
+                SelectionActionKind.Delete -> state.requestBulkDelete()
+            }
+        }
     }
 
     Column(
-        // Inset from the plane the tab host draws, which the rows used to take off a
-        // panel of this tab's own.
-        modifier            = modifier.fillMaxSize().padding(8.dp),
+        modifier            = modifier.fillMaxSize().padding(bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Toolbar(
@@ -228,11 +223,11 @@ internal fun ContentTabPane(
             canAdd         = state.canAddContent ||
                 state.filter.kind == ContentKind.ResourcePack ||
                 state.filter.kind == ContentKind.ShaderPack,
-            // A mirror pack refuses the player's mods and still takes their resource
-            // packs and shaders, so the browse aimed at it opens on those.
-            canFindProjects = state.canAddContent || state.isMirror,
+            // A pack held to its build refuses the player's mods and still takes their resource
+            // packs and shaders, so the browse aimed at it never opens on mods.
+            canFindProjects = state.canAddContent || state.keepsMods,
             onAddFiles     = { state.addFiles(pick, s.text("contentAddFiles")) },
-            onFindProjects = onFindProjects,
+            onFindProjects = { onFindProjects(state.filter.kind?.toProjectKind()) },
             // Updating is offered wherever replacing a file is: on a tracked pack
             // the pack decides what its mods are, and a swap behind its back is
             // undone by the next sync.
@@ -251,24 +246,20 @@ internal fun ContentTabPane(
 
         val visible = state.visible
         when {
-            state.items == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                NxSpinner(color = NxColor.wash(NxColor.lead(), 0.6f), strokeWidth = 2.dp, modifier = Modifier.size(26.dp))
-            }
-            visible.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                NxText(s.text("contentEmpty"), style = NxType.bodyMedium, color = NxInk.quiet)
-            }
+            state.items == null -> NxStandIn(GhostShape.Row, Modifier.fillMaxSize())
+            state.scannedCount == 0 -> NxStandIn(GhostShape.Row, Modifier.fillMaxSize(), StandInWords(NxIcon.Widgets, s.text("contentNone")))
+            visible.isEmpty() -> NxStandIn(GhostShape.Row, Modifier.fillMaxSize(), StandInWords(NxIcon.Search, s.text("contentEmpty")))
             else -> {
                 val listState = rememberLazyListState()
                 val settle = Motion.scroll
                 LaunchedEffect(listState, settle) { listState.settleOnRows(settle.of()) }
                 val hover = remember { MutableInteractionSource() }
-                val hovered by hover.collectIsHoveredAsState()
                 Box(Modifier.fillMaxSize().hoverable(hover)) {
                     LazyColumn(
                         state               = listState,
-                        // Inset by padding rather than content padding: the list clips at
-                        // its own edge, so a row settled at the top has nothing above it.
-                        // Content padding is drawn into, and the row before showed a sliver.
+                        // No content padding at the top: the list clips at its own edge, so a
+                        // row settled there has nothing above it. Content padding is drawn
+                        // into, and the row before showed a sliver.
                         modifier            = Modifier.fillMaxSize().dragSelect(
                             listState   = listState,
                             keyAt       = { index -> visible.getOrNull(index)?.selectionKey() },
@@ -276,6 +267,7 @@ internal fun ContentTabPane(
                             setSelected = state::setSelected,
                             selecting   = state.selectedKeys.isNotEmpty(),
                         ),
+                        contentPadding      = PaddingValues(bottom = FloatingRoom),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         itemsIndexed(items = visible, key = { _, c -> c.selectionKey() }) { index, c ->
@@ -283,6 +275,8 @@ internal fun ContentTabPane(
                             val ref = ContentRef(c.kind, c.fileName)
                             ContentRow(
                                 content        = c,
+                                name           = state.nameOf(c),
+                                about          = state.aboutOf(c),
                                 striped        = index % 2 == 1,
                                 selected       = c.selectionKey() in state.selectedKeys,
                                 iconState      = state.iconFor(c),
@@ -294,7 +288,8 @@ internal fun ContentTabPane(
                                 },
                                 resolveProject = { state.resolveProject(c) },
                                 update         = state.liveUpdates[ref],
-                                warning        = rules.problem?.let { problemReason(it, s) }
+                                warning        = (if (c.packPath() in state.unswitched) s.text("contentSwitchFailed") else null)
+                                    ?: rules.problem?.let { problemReason(it, s) }
                                     ?: state.dependencyProblems[ref]?.firstOrNull()?.let { dependencyReason(it, state::providerName, s) }
                                     ?: state.liveBehind[ref]?.let { s.text("contentBehindPin", it.neededBy, it.pinned.versionNumber) },
                                 onUpdate       = { runningGuard.run { state.update(c) } },
@@ -305,11 +300,7 @@ internal fun ContentTabPane(
                             )
                         }
                     }
-                    NxVerticalScrollbar(
-                        state    = listState,
-                        revealed = hovered || listState.isScrollInProgress,
-                        modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
-                    )
+                    RowsScrollbar(listState, hover, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                 }
             }
         }
@@ -320,7 +311,7 @@ internal fun ContentTabPane(
     if (state.pendingUpdateAll > 0) {
         ConfirmDialog(
             title        = s.text("contentUpdateConfirmTitle"),
-            body         = s.text("contentUpdateConfirmBody", state.pendingUpdateAll),
+            body         = s.text("contentUpdateConfirmBody", state.pendingUpdateAll) + "\n\n" + updateLines(state.items.orEmpty(), state.liveUpdates, state::nameOf),
             confirmLabel = s.text("contentUpdateConfirmAction"),
             dismissLabel = s.text("editorCancel"),
             onConfirm    = { runningGuard.run(state::updateAll) },
@@ -354,6 +345,13 @@ internal fun ContentTabPane(
 
 }
 
+/** Reads the scroll and the pointer in a scope of its own, or each start and stop of a scroll composes the whole tab again. */
+@Composable
+private fun RowsScrollbar(state: LazyListState, hover: MutableInteractionSource, modifier: Modifier) {
+    val hovered by hover.collectIsHoveredAsState()
+    NxVerticalScrollbar(state = state, revealed = hovered || state.isScrollInProgress, modifier = modifier)
+}
+
 /**
  * The Content tab's version picker, hosted by the SCREEN rather than by the tab.
  *
@@ -370,6 +368,7 @@ internal fun ContentVersionsOverlay(instance: PackInstance, state: ContentTabSta
     val target = state.versionsOf ?: return
     ModVersionsWindow(
         content       = target,
+        name          = state.nameOf(target),
         versions      = state.versionList,
         failed        = state.versionsFailed,
         unknown       = state.versionsUnknown,
@@ -377,16 +376,14 @@ internal fun ContentVersionsOverlay(instance: PackInstance, state: ContentTabSta
         icon          = state.iconFor(target)?.model(),
         busyVersionId = state.switchingTo,
         mcVersion     = instance.cachedManifest?.minecraftVersion.orEmpty(),
-        loader        = instance.cachedManifest?.loaderName
-            ?.takeIf { it.isNotBlank() && !it.equals("vanilla", ignoreCase = true) }
-            ?.lowercase().orEmpty(),
+        runs          = state.runs,
         onPick        = { v -> runningGuard.run { state.switchTo(target, v) } },
         onDismiss     = state::closeVersions,
     )
 }
 
 /**
- * Every build Modrinth has of one installed file, in the picker the pack's own
+ * Every build its source has of one installed file, in the picker the pack's own
  * version switch uses.
  *
  * The same window on purpose: picking a build of a mod and picking a build of a
@@ -402,19 +399,21 @@ internal fun ContentVersionsOverlay(instance: PackInstance, state: ContentTabSta
 @Composable
 internal fun ModVersionsWindow(
     content: InstalledContent,
-    versions: List<ModrinthVersion>?,
+    name: String = content.displayName,
+    versions: List<ProjectBuild>?,
     failed: Boolean,
     unknown: Boolean,
     installedId: String?,
     icon: Any?,
     busyVersionId: String?,
     mcVersion: String,
-    loader: String,
-    onPick: (ModrinthVersion) -> Unit,
+    runs: List<String>,
+    onPick: (ProjectBuild) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val s = strings(PackPageModule.ID)
-    val loaders = loadersFor(content.kind, loader, mcVersion)
+    // A pack that has not said what it runs holds the builds to nothing.
+    val loaders = runs.takeUnless { mcVersion.isBlank() }
     // Everything with a file, marked rather than filtered. Dropping the builds
     // that do not fit answered "is there one for me" by making it unaskable: an
     // absence read the same whether the project never shipped one or shipped one
@@ -427,7 +426,7 @@ internal fun ModVersionsWindow(
 
     VersionPickerWindow(
         title       = s.text("contentVersionsTitle"),
-        packName    = content.displayName,
+        packName    = name,
         packIcon    = icon,
         packIconKey = iconMemoryKey(content.fileName),
         versions    = rows,
@@ -438,7 +437,7 @@ internal fun ModVersionsWindow(
         // The window opens on the click and the listing is a request behind it.
         loading     = versions == null && !unknown && !failed,
         // The list is empty for two different reasons and they need different
-        // words: Modrinth has never seen this file, or it has and the fetch
+        // words: no source has ever seen this file, or it has and the fetch
         // failed. Neither is "this mod has no versions".
         warning     = when {
             unknown -> s.text("contentVersionsUnknown")
@@ -474,58 +473,81 @@ internal fun Toolbar(
 ) {
     val s = strings(PackPageModule.ID)
     var filtersOpen by remember { mutableStateOf(false) }
-    // On a panel of its own, like the project page's header: laid straight over the
-    // page, the outlined buttons and the unselected chips were ink on whatever the
-    // wallpaper had there, and no ink the theme picks reads on a picture it has
-    // never seen.
-    NxSurface(SurfaceKind.Panel, modifier = Modifier.fillMaxWidth()) {
-    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        ContentSearch(query, onQuery, s.text("contentSearchPlaceholder"))
-        Row(
-            modifier              = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment     = Alignment.CenterVertically,
-        ) {
-            Row(
-                modifier              = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment     = Alignment.CenterVertically,
-            ) {
-                FilterChip(s.text("contentFilterAll"), filter == ContentFilter.All) { onFilter(ContentFilter.All) }
-                FilterChip(s.text("contentFilterMods"), filter == ContentFilter.Mods) { onFilter(ContentFilter.Mods) }
-                FilterChip(s.text("contentFilterResourcePacks"), filter == ContentFilter.ResourcePacks) { onFilter(ContentFilter.ResourcePacks) }
-                FilterChip(s.text("contentFilterShaderPacks"), filter == ContentFilter.ShaderPacks) { onFilter(ContentFilter.ShaderPacks) }
-            }
-            // The chips answer what kind of thing a row is; everything that
-            // narrows WITHIN a section lives in one panel, so the row does not
-            // grow a control per axis.
-            ContentFilterButton(
-                filters        = filters,
-                onFilters      = onFilters,
-                offersOptional = offersOptional,
-                offersOwner    = offersOwner,
-                shownCount     = shownCount,
-                scannedCount   = scannedCount,
+    val kinds: @Composable RowScope.() -> Unit = {
+        FilterChip(s.text("contentFilterAll"), filter == ContentFilter.All) { onFilter(ContentFilter.All) }
+        FilterChip(s.text("contentFilterMods"), filter == ContentFilter.Mods) { onFilter(ContentFilter.Mods) }
+        FilterChip(s.text("contentFilterResourcePacks"), filter == ContentFilter.ResourcePacks) { onFilter(ContentFilter.ResourcePacks) }
+        FilterChip(s.text("contentFilterShaderPacks"), filter == ContentFilter.ShaderPacks) { onFilter(ContentFilter.ShaderPacks) }
+    }
+    // The chips answer what kind of thing a row is. Everything that
+    // narrows WITHIN a section lives in one panel, so the row does not
+    // grow a control per axis.
+    val narrowing: @Composable () -> Unit = {
+        ContentFilterButton(
+            filters        = filters,
+            onFilters      = onFilters,
+            offersOptional = offersOptional,
+            offersOwner    = offersOwner,
+            shownCount     = shownCount,
+            scannedCount   = scannedCount,
+        )
+    }
+    val actions: @Composable RowScope.() -> Unit = {
+        if (offersUpdates) {
+            UpdateControls(
+                count       = updateCount,
+                checkFailed = checkFailed,
+                run         = run,
+                onUpdateAll = onUpdateAll,
+                onCheck     = onCheck,
             )
-            if (offersUpdates) {
-                UpdateControls(
-                    count       = updateCount,
-                    checkFailed = checkFailed,
-                    run         = run,
-                    onUpdateAll = onUpdateAll,
-                    onCheck     = onCheck,
-                )
+        }
+        if (canFindProjects) {
+            NxButton(label = s.text("contentFindProjects"), onClick = onFindProjects, style = NxButtonStyle.Secondary, icon = NxIcon.Search, compact = true)
+        }
+        if (canAdd) {
+            NxButton(label = s.text("contentAddFiles"), onClick = onAddFiles, style = NxButtonStyle.Secondary, icon = NxIcon.Add, compact = true)
+        }
+    }
+    val apart = Arrangement.spacedBy(6.dp)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val room = maxWidth
+        if (room >= ONE_LINE_TOOLBAR) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = apart, verticalAlignment = Alignment.CenterVertically) {
+                kinds()
+                Box(Modifier.weight(1f).padding(horizontal = 10.dp)) { ContentSearch(query, onQuery, s.text("contentSearchPlaceholder")) }
+                narrowing()
+                actions()
             }
-            if (canFindProjects) {
-                NxButton(label = s.text("contentFindProjects"), onClick = onFindProjects, style = NxButtonStyle.Secondary, icon = NxIcon.Search, compact = true)
-            }
-            if (canAdd) {
-                NxButton(label = s.text("contentAddFiles"), onClick = onAddFiles, style = NxButtonStyle.Secondary, icon = NxIcon.Add, compact = true)
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = apart, verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { ContentSearch(query, onQuery, s.text("contentSearchPlaceholder")) }
+                    narrowing()
+                }
+                if (room >= TWO_LINE_TOOLBAR) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = apart, verticalAlignment = Alignment.CenterVertically) {
+                        // The actions keep their width, and the kinds scroll in what is left where a language makes them longer.
+                        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = apart, content = kinds)
+                        actions()
+                    }
+                } else {
+                    // Side by side the actions left the kinds no width at all, so here the line scrolls.
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = apart, verticalAlignment = Alignment.CenterVertically) {
+                        kinds()
+                        actions()
+                    }
+                }
             }
         }
     }
-    }
 }
+
+/** From this width the kinds, the search and the actions of a pack's content stand in one line. */
+private val ONE_LINE_TOOLBAR = 1100.dp
+
+/** From this width the kinds and the actions fit one line without the search. */
+private val TWO_LINE_TOOLBAR = 820.dp
 
 /**
  * The toolbar's update control: one button, and only when there is something to
@@ -764,6 +786,10 @@ private val UPDATE_CHIP_MAX = 200.dp
 @Composable
 internal fun ContentRow(
     content: InstalledContent,
+    /** What the row is called, see [contentName]. */
+    name: String = content.displayName,
+    /** What the pack says of a file of its own, for one that says nothing itself. */
+    about: String? = null,
     iconState: ContentIconState?,
     rules: ContentRowRules,
     // Every row selects. A control that appears on some rows and not others
@@ -782,7 +808,7 @@ internal fun ContentRow(
      * eye keeps its line across a row as wide as the window.
      */
     striped: Boolean = false,
-    resolveProject: suspend () -> ModrinthProject?,
+    resolveProject: suspend () -> ProjectDetails?,
     update: ModUpdate?,
     onUpdate: () -> Unit,
     onVersions: (() -> Unit)?,
@@ -808,7 +834,8 @@ internal fun ContentRow(
     var cardAt by remember(content.fileName) { mutableStateOf<Offset?>(null) }
     var cardFromKebab by remember(content.fileName) { mutableStateOf(false) }
     val currentLock by rememberUpdatedState(lock)
-    var rowOrigin by remember(content.fileName) { mutableStateOf(Offset.Zero) }
+    // Where the row is, asked when it is pressed. Worked out as it moved, it was a state written per row in every frame of a scroll.
+    val placed = remember(content.fileName) { arrayOfNulls<LayoutCoordinates>(1) }
     NxSurface(SurfaceKind.Card, modifier = Modifier.fillMaxWidth(), shape = NxShapes.control) {
         val rowFill = when {
             selected -> NxColor.wash(NxColor.lead(), 0.14f)
@@ -821,7 +848,7 @@ internal fun ContentRow(
                 modifier              = Modifier
                     .fillMaxWidth()
                     .background(rowFill)
-                    .onGloballyPositioned { rowOrigin = it.boundsInWindow().topLeft }
+                    .onPlaced { placed[0] = it }
                     .pointerInput(content.fileName) {
                         awaitPointerEventScope {
                             while (true) {
@@ -829,7 +856,8 @@ internal fun ContentRow(
                                 if (event.type != PointerEventType.Press) continue
                                 if (!event.buttons.isSecondaryPressed) continue
                                 val change = event.changes.first()
-                                val at = rowOrigin + change.position
+                                val row = placed[0]?.takeIf { it.isAttached } ?: continue
+                                val at = row.boundsInWindow().topLeft + change.position
                                 if (currentLock != null) cardAt = at else menuAt = at
                                 change.consume()
                             }
@@ -843,7 +871,7 @@ internal fun ContentRow(
                 // is what keeps every row the same shape whether or not anything is
                 // selected. Messaging apps settled on this for the same reason.
                 Box {
-                    ContentIcon(iconState, content.fileName, content.displayName, dim)
+                    ContentIcon(iconState, content.fileName, name, dim)
                     if (selected) {
                         Box(
                             Modifier.matchParentSize().clip(NxShapes.control)
@@ -856,16 +884,16 @@ internal fun ContentRow(
                 }
                 Column(Modifier.weight(1f)) {
                     NxText(
-                        text       = content.displayName,
-                        fontFamily = familyForText(content.displayName),
+                        text       = name,
+                        fontFamily = familyForText(name),
                         style      = NxType.bodyMedium,
                         color      = if (rules.effectiveEnabled) NxInk.main else NxInk.quiet,
                         fontWeight = FontWeight.SemiBold,
                         maxLines   = 1,
                         overflow   = TextOverflow.Ellipsis,
                     )
-                    content.version?.let { v ->
-                        NxText(v, style = NxType.labelSmall, color = if (rules.effectiveEnabled) NxInk.quiet else NxInk.off, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    (content.version ?: about)?.let { line ->
+                        NxText(line, style = NxType.labelSmall, color = if (rules.effectiveEnabled) NxInk.quiet else NxInk.off, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     // Said on the row and left to the player: the switch still does what
                     // they ask, and an update on offer is the chip beside it.
@@ -922,8 +950,10 @@ internal fun ContentRow(
                         NxAnchoredCard(expanded = cardFromKebab, onDismissRequest = { cardFromKebab = false }) {
                             PackLockCard(
                                 content            = content,
+                                name               = name,
+                                about              = about,
                                 lock               = lock,
-                                mark               = { ContentIcon(iconState, content.fileName, content.displayName, 1f) },
+                                mark               = { ContentIcon(iconState, content.fileName, name, 1f) },
                                 resolveProject     = resolveProject,
                                 onDetails          = onDetails,
                                 onOpenPackSettings = onOpenPackSettings,
@@ -956,8 +986,10 @@ internal fun ContentRow(
         NxAnchoredCard(anchorInWindow = at, expanded = true, onDismissRequest = { cardAt = null }) {
             PackLockCard(
                 content            = content,
+                name               = name,
+                about              = about,
                 lock               = held,
-                mark               = { ContentIcon(iconState, content.fileName, content.displayName, 1f) },
+                mark               = { ContentIcon(iconState, content.fileName, name, 1f) },
                 resolveProject     = resolveProject,
                 onDetails          = onDetails,
                 onOpenPackSettings = onOpenPackSettings,
@@ -975,7 +1007,7 @@ internal fun ContentRow(
 private fun ContentRowMenuItems(
     content: InstalledContent,
     update: ModUpdate?,
-    resolveProject: suspend () -> ModrinthProject?,
+    resolveProject: suspend () -> ProjectDetails?,
     onDetails: () -> Unit,
     onUpdate: () -> Unit,
     onDelete: (() -> Unit)?,
@@ -988,8 +1020,7 @@ private fun ContentRowMenuItems(
         NxMenuItem(label = s.text("contentUpdateTo", update.versionNumber), icon = NxIcon.Download, onClick = { dismiss(); onUpdate() })
     }
     // "Open page" is kind-agnostic: the embedded homepage if the archive declared
-    // one, else the canonical Modrinth page (mod / resourcepack / shader all
-    // resolve by file hash). Resolved while the menu is open, so it appears once a
+    // one, else the page of the project the file is of, found by its hash. Resolved while the menu is open, so it appears once a
     // URL is known and never sits there dead for content with no page anywhere.
     var page by remember(content.fileName) { mutableStateOf(content.homepageUrl) }
     if (page == null) {
@@ -997,8 +1028,7 @@ private fun ContentRowMenuItems(
             // A lookup that could not be made leaves the entry off the menu, the
             // same as a file the catalogue does not know. Nothing here can report
             // a failure, and a menu is not where someone would read one.
-            page = runCatching { resolveProject() }.getOrNull()
-                ?.let { "https://modrinth.com/${it.projectType}/${it.slug}" }
+            page = runCatching { resolveProject() }.getOrNull()?.pageUrl
         }
     }
     page?.let { url ->
@@ -1046,29 +1076,37 @@ private const val STRIPE_WASH = 0.035f
 private const val SETTLE_AFTER_MS = 140L
 
 /**
- * Brings the list to rest on a row boundary each time a scroll stops, to whichever
- * boundary is nearer, so the top row is never cut. A list scrolled to its end stays
- * there: settling would pull the last row back out of view.
+ * Brings the list to rest on a row boundary each time a scroll stops, so the top row is
+ * never cut: on to the next one the way it went, since a notch of the wheel can be less
+ * than half a row and the nearer boundary would take it back. A list scrolled to its end
+ * stays there: settling would pull the last row back out of view.
  */
-private suspend fun LazyListState.settleOnRows(spec: AnimationSpec<Float>) {
-    snapshotFlow { isScrollInProgress }.collectLatest { moving ->
+internal suspend fun LazyListState.settleOnRows(spec: AnimationSpec<Float>) {
+    // Settling is a scroll as well. Taken for one by hand it called itself off with its first frame, and began again.
+    var settling by mutableStateOf(false)
+    snapshotFlow { isScrollInProgress && !settling }.collectLatest { moving ->
         if (moving) return@collectLatest
         delay(SETTLE_AFTER_MS)
         val offset = firstVisibleItemScrollOffset
         val first = layoutInfo.visibleItemsInfo.firstOrNull() ?: return@collectLatest
         if (offset == 0 || !canScrollForward) return@collectLatest
-        val delta = if (offset > first.size / 2) first.size + layoutInfo.mainAxisItemSpacing - offset else -offset
-        animateScrollBy(delta.toFloat(), spec)
+        val delta = if (lastScrolledForward) first.size + layoutInfo.mainAxisItemSpacing - offset else -offset
+        settling = true
+        try {
+            animateScrollBy(delta.toFloat(), spec)
+        } finally {
+            settling = false
+        }
     }
 }
 
 /** The sentence under a mod the pack's rules have something to say about. */
-internal fun problemReason(problem: OptionalContentRules.Problem, s: Strings): String {
-    val name = problem.other.display?.name ?: problem.other.filename
+internal fun problemReason(problem: EntryProblem, s: Strings): String {
+    val name = problem.other.label
     return when (problem) {
-        is OptionalContentRules.Problem.ConflictsWith -> s.text("optionalConflictsWith", name)
-        is OptionalContentRules.Problem.NeedsDisabled -> s.text("optionalNeedsOff", name)
-        is OptionalContentRules.Problem.NeededBy -> s.text("optionalNeededBy", name)
+        is EntryProblem.ConflictsWith -> s.text("optionalConflictsWith", name)
+        is EntryProblem.NeedsDisabled -> s.text("optionalNeedsOff", name)
+        is EntryProblem.NeededBy -> s.text("optionalNeededBy", name)
     }
 }
 
@@ -1090,7 +1128,7 @@ private fun ContentIconState.model(): Any? = when (this) {
 }
 
 /** What a row's folder holds, as the catalogue names it for a page opened on the file. */
-private fun ContentKind.toProjectKind(): ProjectKind = when (this) {
+internal fun ContentKind.toProjectKind(): ProjectKind = when (this) {
     ContentKind.Mod -> ProjectKind.Mod
     ContentKind.ResourcePack -> ProjectKind.ResourcePack
     ContentKind.ShaderPack -> ProjectKind.ShaderPack

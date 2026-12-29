@@ -214,6 +214,7 @@ public abstract interface class dev/hivens/scope/ModuleKeys {
 	public abstract fun owned (Ldev/hivens/scope/CommandKey;)V
 	public abstract fun owned (Ldev/hivens/scope/SourceKey;Lkotlin/jvm/functions/Function0;)V
 	public static synthetic fun owned$default (Ldev/hivens/scope/ModuleKeys;Ldev/hivens/scope/SourceKey;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+	public fun service (Ldev/hivens/services/ScopeLevel;Lkotlin/reflect/KClass;Ldev/hivens/services/Offer;Lkotlin/jvm/functions/Function1;)V
 	public abstract fun service (Ldev/hivens/services/ScopeLevel;Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function1;)V
 	public abstract fun settings (Ldev/hivens/services/SettingsDomain;Ldev/hivens/scope/SourceKey;Ldev/hivens/scope/CommandKey;)V
 	public abstract fun source (Ldev/hivens/scope/SourceKey;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
@@ -223,6 +224,7 @@ public abstract interface class dev/hivens/scope/ModuleKeys {
 public final class dev/hivens/scope/ModuleKeys$DefaultImpls {
 	public static fun files (Ldev/hivens/scope/ModuleKeys;[Ljava/lang/String;)V
 	public static synthetic fun owned$default (Ldev/hivens/scope/ModuleKeys;Ldev/hivens/scope/SourceKey;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+	public static fun service (Ldev/hivens/scope/ModuleKeys;Ldev/hivens/services/ScopeLevel;Lkotlin/reflect/KClass;Ldev/hivens/services/Offer;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun source$default (Ldev/hivens/scope/ModuleKeys;Ldev/hivens/scope/SourceKey;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 }
 

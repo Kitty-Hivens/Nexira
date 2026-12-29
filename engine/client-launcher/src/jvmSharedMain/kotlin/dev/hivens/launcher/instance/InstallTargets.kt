@@ -1,12 +1,10 @@
 package dev.hivens.launcher.instance
 
-import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.InstanceFolders
+import dev.hivens.pack.content.PackFileRecord
+import dev.hivens.catalogue.api.ProjectBuild
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
-import dev.hivens.launcher.modrinth.ModrinthClient
-import dev.hivens.launcher.modrinth.Placement
-import dev.hivens.launcher.modrinth.chooseBuild
-import dev.hivens.launcher.modrinth.placementIn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -26,18 +24,19 @@ import java.nio.file.Path
  * the ones it does not fit included: a list that quietly leaves a pack out reads as
  * a launcher that forgot the pack exists.
  *
- * The project's build list is asked for once and every pack is judged against it
+ * Every pack is judged against the project's one build list, which the caller has,
  * with the same rule an install uses, [chooseBuild]. Whether a pack already has the
  * project is read against that same list ([InstalledIndex.readAgainst]), on this
- * machine: the catalogue is not told what any pack holds just because a dialog
+ * machine: no source is told what any pack holds just because a dialog
  * opened.
  */
 class InstallTargets(
-    private val modrinth: ModrinthClient,
     private val index: InstalledIndex,
-    private val repository: IPackRepository,
+    private val repository: PackRepository,
     /** The launcher's data directory, whose `instances/` holds every pack's folder. */
     private val dataDir: Path,
+    /** The loaders whose builds a loader runs on a Minecraft version. */
+    private val buildsFor: (loader: String, mcVersion: String) -> List<String>,
 ) {
     private val log = LoggerFactory.getLogger(InstallTargets::class.java)
 
@@ -52,7 +51,7 @@ class InstallTargets(
 
     sealed interface Verdict {
         /** [build] is what an install would put in, the same build the install picks. */
-        data class Fits(val build: ModrinthVersion) : Verdict
+        data class Fits(val build: ProjectBuild) : Verdict
 
         /** The pack already carries the project, as [entry]. */
         data class Present(val entry: InstalledIndex.Entry) : Verdict
@@ -66,23 +65,17 @@ class InstallTargets(
     data class Candidate(val pack: PackInstance, val destination: ContentDestination.Pack, val verdict: Verdict)
 
     /**
-     * Every pack with its answer for [projectId], packs that fit first, then those
-     * that already have it, then the rest. Throws when the project's build list could
-     * not be read, which is a question nobody answered rather than a project that
-     * fits nowhere.
-     *
-     * [knownListing] is the project's build list when the caller already holds it,
-     * so a screen that needs the list for itself does not ask the catalogue twice.
+     * Every pack with its answer for [projectId], whose builds are [listing]: packs that
+     * fit first, then those that already have it, then the rest.
      */
-    suspend fun forProject(projectId: String, knownListing: List<ModrinthVersion>? = null): List<Candidate> = withContext(Dispatchers.IO) {
-        val listing = knownListing ?: modrinth.listVersions(projectId)
-        val instancesDir = dataDir.resolve(INSTANCES_DIR)
+    suspend fun forProject(projectId: String, listing: List<ProjectBuild>): List<Candidate> = withContext(Dispatchers.IO) {
+        val instancesDir = InstanceFolders.under(dataDir)
         val packs = repository.list()
         val gate = Semaphore(READ_CONCURRENCY)
         coroutineScope {
             packs.map { pack ->
                 async {
-                    val destination = ContentDestination.Pack.of(pack, instancesDir)
+                    val destination = ContentDestination.Pack.of(pack, instancesDir, buildsFor)
                     Candidate(pack, destination, gate.withPermit { verdictFor(projectId, listing, destination) })
                 }
             }.awaitAll()
@@ -91,7 +84,7 @@ class InstallTargets(
 
     private suspend fun verdictFor(
         projectId: String,
-        listing: List<ModrinthVersion>,
+        listing: List<ProjectBuild>,
         destination: ContentDestination.Pack,
     ): Verdict {
         val snapshot = try {
@@ -106,10 +99,10 @@ class InstallTargets(
         // A file that could not be seen or hashed could be a build of this very
         // project, so the pack is not called a fit.
         if (!snapshot.complete) return Verdict.Unknown
-        val build = chooseBuild(listing, destination.mcVersion, destination.loader)
+        val build = chooseBuild(listing, destination.mcVersion, destination.runs)
             ?: return Verdict.NotFit(Unfit.NoBuild)
-        val kind = (build.placementIn(destination.loader, destination.mcVersion) as Placement.Into).kind
-        val keepsRecord = PackPlacedContent.paths(destination.dir) != null
+        val kind = (build.placementIn(destination.runs) as Placement.Into).kind
+        val keepsRecord = PackFileRecord.placedIn(destination.dir) != null
         if (!takesFromPlayer(destination.origin, kind, keepsRecord)) return Verdict.NotFit(Unfit.NotTaken)
         return Verdict.Fits(build)
     }
@@ -122,8 +115,6 @@ class InstallTargets(
     }
 
     private companion object {
-        const val INSTANCES_DIR = "instances"
-
         /** Packs read at once. Each reading lists a folder and hashes what the hash cache has not seen. */
         const val READ_CONCURRENCY = 4
     }

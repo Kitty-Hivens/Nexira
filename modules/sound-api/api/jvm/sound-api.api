@@ -1,5 +1,6 @@
 public final class dev/hivens/sound/api/LocalSoundOutKt {
 	public static final fun getLocalSoundOut ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun rememberSoundOut (Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
 }
 
 public final class dev/hivens/sound/api/SoundApi {
@@ -26,6 +27,17 @@ public final class dev/hivens/sound/api/SoundClip$Companion {
 	public final fun wav ([B)Ldev/hivens/sound/api/SoundClip;
 }
 
+public final class dev/hivens/sound/api/SoundKeys {
+	public static final field $stable I
+	public static final field HEARD_ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/sound/api/SoundKeys;
+	public static final field SETTINGS_ID Ljava/lang/String;
+	public static final field UPDATE_ID Ljava/lang/String;
+	public final fun getHeard ()Ldev/hivens/scope/SourceKey;
+	public final fun getSettings ()Ldev/hivens/scope/SourceKey;
+	public final fun getUpdate ()Ldev/hivens/scope/CommandKey;
+}
+
 public abstract interface class dev/hivens/sound/api/SoundLoop : java/lang/AutoCloseable {
 	public static final field Companion Ldev/hivens/sound/api/SoundLoop$Companion;
 	public abstract fun close ()V
@@ -48,11 +60,45 @@ public abstract interface class dev/hivens/sound/api/SoundOut {
 }
 
 public final class dev/hivens/sound/api/SoundOut$Companion {
+	public final fun getFound ()Ldev/hivens/sound/api/SoundOut;
 	public final fun getSilent ()Ldev/hivens/sound/api/SoundOut;
 }
 
 public final class dev/hivens/sound/api/SoundOut$DefaultImpls {
 	public static synthetic fun loop$default (Ldev/hivens/sound/api/SoundOut;Ldev/hivens/sound/api/SoundClip;FFILjava/lang/Object;)Ldev/hivens/sound/api/SoundLoop;
 	public static synthetic fun play$default (Ldev/hivens/sound/api/SoundOut;Ldev/hivens/sound/api/SoundClip;FFFILjava/lang/Object;)V
+}
+
+public final class dev/hivens/sound/api/SoundSettings {
+	public static final field $stable I
+	public static final field Companion Ldev/hivens/sound/api/SoundSettings$Companion;
+	public fun <init> ()V
+	public fun <init> (ZF)V
+	public synthetic fun <init> (ZFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()F
+	public final fun copy (ZF)Ldev/hivens/sound/api/SoundSettings;
+	public static synthetic fun copy$default (Ldev/hivens/sound/api/SoundSettings;ZFILjava/lang/Object;)Ldev/hivens/sound/api/SoundSettings;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnabled ()Z
+	public final fun getVolume ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/sound/api/SoundSettings$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/hivens/sound/api/SoundSettings$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/sound/api/SoundSettings;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/sound/api/SoundSettings;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/sound/api/SoundSettings$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 

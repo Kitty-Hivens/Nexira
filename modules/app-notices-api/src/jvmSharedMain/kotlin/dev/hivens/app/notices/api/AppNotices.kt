@@ -2,48 +2,41 @@ package dev.hivens.app.notices.api
 
 import java.util.ServiceLoader
 
-/**
- * What this application ships from others and the licenses it is under, as the build of the assembly that is running
- * wrote it: nothing of what the repository holds and the assembly does not ship.
- */
+/** What the running assembly ships from others and the licenses, as its build recorded them. */
 public interface AppNotices {
 
-    /** The libraries and what the modules carry in their own files, as the assembly ships them. */
     public val shipped: Shipped
 
-    /** A license expression read out, each license by its name: alternatives parted by a slash, ones together by a plus. */
+    /** The license names of [expression]: alternatives joined by a slash, combined licenses by a plus. */
     public fun licenseName(expression: String): String
 
-    /** What kind of terms the first license of an expression sets, which is what a reader is told it allows and asks. */
+    /** The family of the first license in [expression]. */
     public fun family(expression: String): LicenseFamily
 
-    /** The text of [library]'s license, its own file where it has one and the license's standard text otherwise. */
+    /** The license text of [library]: its own file, else the standard text of the license. */
     public suspend fun text(library: Library): String?
 
-    /** The text of [component]'s license, its own file where it has one and the license's standard text otherwise. */
+    /** The license text of [component]: its own file, else the standard text of the license. */
     public suspend fun text(component: Component): String?
 
-    /** The license the application itself is under, as the repository holds it. */
+    /** The application's own license text. */
     public suspend fun ownLicense(): String
 
     public companion object {
-        /**
-         * The provider's answer, found on the class path, or null where none is: an assembly that brings no provider
-         * has nothing to say about what it ships, which a page shows by naming the application's own license alone.
-         */
+        /** The provider on the class path, or null where the assembly brings none. A page then shows the application's license only. */
         public val found: AppNotices? by lazy {
             ServiceLoader.load(AppNotices::class.java, AppNotices::class.java.classLoader).firstOrNull()
         }
     }
 }
 
-/** The libraries of the class path, one a project, and what the modules carry in their own files. */
+/** The [libraries] on the class path, and the [components] modules carry in their own files. */
 public data class Shipped(
     val libraries: List<Library> = emptyList(),
     val components: List<Component> = emptyList(),
 )
 
-/** A library, one however many of its artifacts ship: its name, license expression, address, versions and artifacts. */
+/** A library, one entry for all its shipped artifacts. [license] is an SPDX-like expression. */
 public data class Library(
     val name: String,
     val license: String,
@@ -52,7 +45,7 @@ public data class Library(
     val artifacts: List<String>,
 )
 
-/** What a module carries in its own files: its kind, name, license expression, address, and the module by its path. */
+/** Third-party material a module carries in its own files. [module] is the module's path. */
 public data class Component(
     val kind: ComponentKind,
     val name: String,
@@ -61,11 +54,10 @@ public data class Component(
     val module: String?,
 )
 
-/** What a module carries from others. */
 public enum class ComponentKind { Font, Icons, Native, Other }
 
 /**
- * The kind of terms a license sets: what it allows, what it asks in return. The words for each are a reader's own.
+ * The kind of terms a license sets.
  *
  * - [Gpl]: changes and the whole program shared alike, with the source.
  * - [WeakCopyleft]: the library's own changes shared alike, a program linking it under any license (LGPL, EPL, MPL).
@@ -77,6 +69,6 @@ public enum class ComponentKind { Font, Icons, Native, Other }
 public enum class LicenseFamily {
     Gpl, WeakCopyleft, Font, Apache, Notice, Unknown;
 
-    /** Whether it asks for changes to be shared alike. */
+    /** True when changes must be shared under the same terms. */
     public val copyleft: Boolean get() = this == Gpl || this == WeakCopyleft || this == Font
 }

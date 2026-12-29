@@ -1,5 +1,6 @@
 package dev.hivens.launch
 
+import dev.hivens.launch.runtime.BellSoftSource
 import dev.hivens.launch.runtime.RuntimeTarget
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.test.buildMockClient
@@ -134,6 +135,12 @@ class JavaManagerServiceTest {
     }
 
     @Test
+    fun `what Mojang names Java 16 for runs on 17, and every other major on its own`() {
+        assertEquals(17, IJavaManager.runsOn(16))
+        for (major in listOf(8, 17, 21, 25)) assertEquals(major, IJavaManager.runsOn(major))
+    }
+
+    @Test
     fun `detectJavaVersion maps 1_17 to Java 17`() {
         assertEquals(17, svc.detectJavaVersion("1.17.1"))
     }
@@ -171,16 +178,16 @@ class JavaManagerServiceTest {
     // client-core OSTest. The URL-matrix tests below exercise the live
     // os.name/os.arch path end-to-end through OS.
 
-    // ── getDownloadUrl: BellSoft URL matrix ──────────────────────────────
+    // ── BellSoftSource: URL matrix ──────────────────────────────
 
     @Test
-    fun `getDownloadUrl returns BellSoft url for known os arch combos`() {
+    fun `BellSoft has a url for known os arch combos`() {
         // Spot-check one combo per Java major. Full matrix coverage isn't
         // needed -- the when() arms are repetitive and the value is
         // catching "url constant rotted" not "logic mistake".
         withSystemProp("os.name", "Linux") {
             withSystemProp("os.arch", "amd64") {
-                val url = svc.getDownloadUrl(8)
+                val url = BellSoftSource.url(8, RuntimeTarget.current())
                 assertNotNull(url)
                 assertEquals(true, url.startsWith("https://download.bell-sw.com/java/"))
                 assertEquals(true, url.contains("linux-amd64"))
@@ -189,14 +196,14 @@ class JavaManagerServiceTest {
         }
         withSystemProp("os.name", "Mac OS X") {
             withSystemProp("os.arch", "aarch64") {
-                val url = svc.getDownloadUrl(21)
+                val url = BellSoftSource.url(21, RuntimeTarget.current())
                 assertNotNull(url)
                 assertEquals(true, url.contains("macos-aarch64"))
             }
         }
         withSystemProp("os.name", "Windows 10") {
             withSystemProp("os.arch", "amd64") {
-                val url = svc.getDownloadUrl(17)
+                val url = BellSoftSource.url(17, RuntimeTarget.current())
                 assertNotNull(url)
                 assertEquals(true, url.contains("windows-amd64"))
                 assertEquals(true, url.endsWith(".zip"))
@@ -205,25 +212,25 @@ class JavaManagerServiceTest {
     }
 
     @Test
-    fun `getDownloadUrl returns null for unsupported os arch combos`() {
+    fun `BellSoft has no url for unsupported os arch combos`() {
         // Linux/x32 not supported (BellSoft no longer ships).
         withSystemProp("os.name", "Linux") {
             withSystemProp("os.arch", "i386") {
-                assertNull(svc.getDownloadUrl(17))
-                assertNull(svc.getDownloadUrl(21))
+                assertNull(BellSoftSource.url(17, RuntimeTarget.current()))
+                assertNull(BellSoftSource.url(21, RuntimeTarget.current()))
             }
         }
     }
 
     @Test
-    fun `getDownloadUrl returns null for unknown Java major`() {
+    fun `BellSoft has no url for an unknown Java major`() {
         // Anything outside the wired-in matrix {8, 17, 21, 25} -- e.g. Java 11,
         // which nothing in our target MC/loader graph needs -- falls through to
         // null. The download path surfaces this as a clear "no Java build for
         // this system" error.
         withSystemProp("os.name", "Linux") {
             withSystemProp("os.arch", "amd64") {
-                assertNull(svc.getDownloadUrl(11))
+                assertNull(BellSoftSource.url(11, RuntimeTarget.current()))
             }
         }
     }
@@ -618,11 +625,11 @@ class JavaManagerServiceTest {
         assertEquals("hello", Files.readString(symlink.toRealPath()))
     }
 
-    // ── getJavaPath: orchestrator (find -> download -> find -> +x) ────────
+    // ── getJavaPathForMajor: orchestrator (find -> download -> find -> +x) ────────
 
     @Test
     @EnabledOnOs(OS.LINUX, OS.MAC)
-    fun `getJavaPath returns existing executable without triggering download`() {
+    fun `getJavaPathForMajor returns existing executable without triggering download`() {
         // Pre-place a valid-looking java binary in the version-specific
         // runtime dir. The dead-HttpClient provider catches a regression
         // where the early-return gate fails and the orchestrator falls
@@ -639,7 +646,7 @@ class JavaManagerServiceTest {
         val runtimesRoot = workDir
         withSystemProp("os.name", "Linux") {
             withSystemProp("os.arch", "amd64") {
-                val folderName = "java-21-linux-x64"  // matches getJavaPath naming
+                val folderName = "java-21-linux-x64"  // matches getJavaPathForMajor naming
                 val targetDir = runtimesRoot / "runtimes" / folderName
                 val binDir = (targetDir / "bin").also { Files.createDirectories(it) }
                 Files.writeString(binDir / "java", "#!/bin/sh\necho fake")
@@ -647,7 +654,7 @@ class JavaManagerServiceTest {
 
                 val resolved = runBlocking {
                     JavaManagerService(runtimesRoot, testTransferEngine(deadHttpClientProvider()))
-                        .getJavaPath("1.21.1")
+                        .getJavaPathForMajor(21)
                 }
                 assertEquals("java", resolved.fileName.toString())
                 assertTrue(Files.exists(resolved))
@@ -655,9 +662,28 @@ class JavaManagerServiceTest {
         }
     }
 
+    /** Nobody builds Java 8 for it, and the games up to 1.16.5 and the installer of Forge ask for that one. */
     @Test
     @EnabledOnOs(OS.LINUX, OS.MAC)
-    fun `getJavaPath downloads tar-gz and locates java executable when missing`() {
+    fun `on Windows for arm64 Java 11 answers for 8, and is among the ones kept there`() {
+        withSystemProp("os.name", "Windows 11") {
+            withSystemProp("os.arch", "aarch64") {
+                val java = Files.createDirectories(workDir / "runtimes" / "java-11-win-arm64" / "bin") / "java"
+                Files.writeString(java, "#!/bin/sh\necho fake")
+                assertTrue(java.toFile().setExecutable(true))
+
+                assertEquals(java, runBlocking { svc.getJavaPathForMajor(8) })
+                assertEquals(listOf(11, 17, 21, 25), svc.majors)
+            }
+        }
+        withSystemProp("os.name", "Linux") {
+            withSystemProp("os.arch", "amd64") { assertEquals(listOf(8, 17, 21, 25), svc.majors) }
+        }
+    }
+
+    @Test
+    @EnabledOnOs(OS.LINUX, OS.MAC)
+    fun `getJavaPathForMajor downloads tar-gz and locates java executable when missing`() {
         // Synthesise a JDK tarball with the canonical jdk-XX/bin/java
         // layout. The tar entry's mode (0o755) marks the binary executable,
         // and untargz's per-entry mode check sets +x post-extraction so
@@ -665,7 +691,7 @@ class JavaManagerServiceTest {
         //
         // Linux/Mac only: POSIX-permissions plumbing doesn't apply on
         // Windows. The orchestrator is exercised on the other paths via
-        // [getJavaPath returns existing executable...] above.
+        // [getJavaPathForMajor returns existing executable...] above.
         val runtimesRoot = workDir
         val tarGz = synthesiseJdkTarGz("jdk-21.0.9+15/bin/java")
         val provider = mockClientWithBytes(tarGz)
@@ -673,7 +699,7 @@ class JavaManagerServiceTest {
         withSystemProp("os.name", "Linux") {
             withSystemProp("os.arch", "amd64") {
                 val resolved = runBlocking {
-                    JavaManagerService(runtimesRoot, testTransferEngine(provider)).getJavaPath("1.21.1")
+                    JavaManagerService(runtimesRoot, testTransferEngine(provider)).getJavaPathForMajor(21)
                 }
                 assertEquals("java", resolved.fileName.toString())
                 assertTrue(Files.isExecutable(resolved),
@@ -715,7 +741,7 @@ class JavaManagerServiceTest {
     }
 
     @Test
-    fun `getJavaPath throws when no BellSoft URL exists for the os arch combo`() {
+    fun `getJavaPathForMajor throws when no BellSoft URL exists for the os arch combo`() {
         // Linux/i386 + Java 21 is not in the BellSoft URL matrix --
         // getDownloadUrl returns null and downloadAndUnpack throws
         // IOException("no Java build for this system..."). Test pins os.arch
@@ -726,7 +752,7 @@ class JavaManagerServiceTest {
                 val ex = assertFails {
                     runBlocking {
                         JavaManagerService(runtimesRoot, testTransferEngine(buildMockClient("")))
-                            .getJavaPath("1.21.1")
+                            .getJavaPathForMajor(21)
                     }
                 }
                 assertTrue(
@@ -740,10 +766,10 @@ class JavaManagerServiceTest {
 
     @Test
     @EnabledOnOs(OS.LINUX, OS.MAC)
-    fun `getJavaPath throws when downloaded archive lacks a java executable`() {
+    fun `getJavaPathForMajor throws when downloaded archive lacks a java executable`() {
         // Server returns a syntactically valid tarball that has zero
         // recognisable java binaries. downloadAndUnpack succeeds, the
-        // second findJavaExecutable returns null, and getJavaPath throws
+        // second findJavaExecutable returns null, and getJavaPathForMajor throws
         // a clear IOException so the calling pipeline surfaces a meaningful
         // error instead of dying later with a missing-binary message.
         val runtimesRoot = workDir
@@ -754,7 +780,7 @@ class JavaManagerServiceTest {
             withSystemProp("os.arch", "amd64") {
                 val ex = assertFails {
                     runBlocking {
-                        JavaManagerService(runtimesRoot, testTransferEngine(provider)).getJavaPath("1.21.1")
+                        JavaManagerService(runtimesRoot, testTransferEngine(provider)).getJavaPathForMajor(21)
                     }
                 }
                 assertTrue(
@@ -768,7 +794,7 @@ class JavaManagerServiceTest {
 
     @Test
     @EnabledOnOs(OS.LINUX, OS.MAC)
-    fun `getJavaPath re-downloads when existing executable fails -version check`() {
+    fun `getJavaPathForMajor re-downloads when existing executable fails -version check`() {
         // Pre-place a "java" with the +x bit but content that cannot
         // execute (no shebang, no interpreter). isJavaUsable rejects it,
         // the orchestrator must fall through to download instead of
@@ -786,7 +812,7 @@ class JavaManagerServiceTest {
         withSystemProp("os.name", "Linux") {
             withSystemProp("os.arch", "amd64") {
                 val resolved = runBlocking {
-                    JavaManagerService(runtimesRoot, testTransferEngine(provider)).getJavaPath("1.21.1")
+                    JavaManagerService(runtimesRoot, testTransferEngine(provider)).getJavaPathForMajor(21)
                 }
                 assertEquals("java", resolved.fileName.toString())
                 assertTrue(
@@ -799,7 +825,7 @@ class JavaManagerServiceTest {
 
     @Test
     @EnabledOnOs(OS.LINUX, OS.MAC)
-    fun `getJavaPath throws when freshly downloaded java fails -version check`() {
+    fun `getJavaPathForMajor throws when freshly downloaded java fails -version check`() {
         // Server returns a tarball whose "java" exists at the expected
         // path with the +x bit but cannot run. This is the libjli-missing
         // shape: findJavaExecutable returns a path, isJavaUsable rejects
@@ -816,7 +842,7 @@ class JavaManagerServiceTest {
             withSystemProp("os.arch", "amd64") {
                 val ex = assertFails {
                     runBlocking {
-                        JavaManagerService(runtimesRoot, testTransferEngine(provider)).getJavaPath("1.21.1")
+                        JavaManagerService(runtimesRoot, testTransferEngine(provider)).getJavaPathForMajor(21)
                     }
                 }
                 assertTrue(
@@ -861,7 +887,7 @@ class JavaManagerServiceTest {
 
     /**
      * MockEngine-backed provider that returns the same [bytes] for any
-     * URL. JavaManagerService only ever issues one GET per getJavaPath
+     * URL. JavaManagerService only ever issues one GET per getJavaPathForMajor
      * call, so URL matching isn't necessary -- the test just needs the
      * download step to consume well-formed archive bytes.
      */
@@ -882,7 +908,7 @@ class JavaManagerServiceTest {
 
     /**
      * Provider whose HttpClient errors on any request. Used in tests that
-     * expect getJavaPath to short-circuit (existing executable on disk) so
+     * expect getJavaPathForMajor to short-circuit (existing executable on disk) so
      * a regression where the early-return fails throws loudly instead of
      * silently exercising the download path against a real BellSoft URL.
      */
@@ -890,7 +916,7 @@ class JavaManagerServiceTest {
         val client = HttpClient(MockEngine) {
             engine {
                 addHandler {
-                    error("unexpected HTTP call -- getJavaPath should have short-circuited on the pre-existing binary")
+                    error("unexpected HTTP call -- getJavaPathForMajor should have short-circuited on the pre-existing binary")
                 }
             }
         }
@@ -1033,7 +1059,7 @@ class JavaManagerServiceTest {
     fun `a bad download through the real path leaves the previous runtime installed`() {
         // The three cases above drive installUnpacked directly, which pins its
         // contract but not that the download path still uses it. This one goes
-        // through getJavaPath, so it fails if that wiring is ever undone.
+        // through getJavaPathForMajor, so it fails if that wiring is ever undone.
         // Under runtimes/, which is where the service derives its target from
         // baseDir -- putting the stub anywhere else makes the whole test pass
         // for the wrong reason, because nothing ever touches that path.

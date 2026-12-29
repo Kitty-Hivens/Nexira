@@ -1,5 +1,6 @@
 package dev.hivens.ui.feature.catalogue
 
+import dev.hivens.catalogue.api.BuildContent
 import dev.hivens.catalogue.api.BuildFile
 import dev.hivens.catalogue.api.Disclosure
 import dev.hivens.catalogue.api.DisclosureSource
@@ -18,7 +19,7 @@ import dev.hivens.core.api.dto.modrinth.ModrinthSearchHit
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
 
 // The catalogue's own answers, read from the fixtures, as the catalogue API carries
-// them. The same mapping the catalogue module makes, kept here because the module's
+// them. The same mapping the source module makes, kept here because the module's
 // own is internal to it and a render sheet starts from the fixtures.
 
 internal fun ModrinthGameVersion.toTag(): GameVersionTag = GameVersionTag(version, versionType, major, date)
@@ -47,6 +48,7 @@ internal fun List<ModrinthGalleryImage>.toGallery(): List<GalleryItem> =
     }
 
 internal fun ModrinthProject.toDetails(): ProjectDetails = ProjectDetails(
+    source = "Modrinth",
     id = id,
     slug = slug,
     title = title,
@@ -87,6 +89,8 @@ internal fun ModrinthVersion.toBuild(): ProjectBuild = ProjectBuild(
     downloads = downloads,
     changelog = changelog,
     files = files.map { BuildFile(it.filename, it.size, it.primary) },
+    projectId = projectId,
+    content = setOf(BuildContent.Mod),
 )
 
 internal fun ModrinthSearchHit.toHit(): ProjectHit = ProjectHit(

@@ -49,6 +49,7 @@ kotlin {
                 implementation(project(":pages:profile-page-api"))
                 implementation(project(":pages:pack-versions-page-api"))
                 implementation(project(":modules:i18n-api"))
+                implementation(project(":modules:system-api"))
                 implementation(project(":engine:launch"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-launcher"))
@@ -56,6 +57,8 @@ kotlin {
                 implementation(libs.compose.foundation)
                 // The kit's buttons still name Material's types in their parameters.
                 implementation(libs.compose.material3)
+                // The colours of a pack's banner, asked of the image loader the host sets up.
+                implementation("io.coil-kt.coil3:coil-compose:${libs.versions.coil.get()}") { exclude(group = "org.jetbrains.skiko") }
                 implementation(libs.slf4j.api)
             }
         }
@@ -63,6 +66,7 @@ kotlin {
         getByName("jvmTest") {
             dependencies {
                 implementation(kotlin("test"))
+                implementation(project(":modules:i18n"))
             }
         }
     }

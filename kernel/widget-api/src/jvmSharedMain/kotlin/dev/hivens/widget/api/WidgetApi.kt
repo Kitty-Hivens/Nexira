@@ -65,7 +65,7 @@ import dev.hivens.services.SettingsDomain
  *    host is up ([BootAnswers], [BootContext], [BootValues]), and
  *    makes what it owns from the host's data directory ([HostFiles]), naming a file of its
  *    own a newer build wrote in its own words, and the words every owner ships
- *    ([TakenWords]), both host services. Before the host is up it is handed what the modules
+ *    (`TakenWords`), both host services. Before the host is up it is handed what the modules
  *    compiled in carry of the kinds they take as well ([BootContext.services]), for the look
  *    manager to open the window the launcher boots in with the providers the choice names,
  *    and another compiled module's view of that context (`BootContext.ofModule`), the twin of
@@ -93,7 +93,7 @@ import dev.hivens.services.SettingsDomain
  *    history's keys moved to the pages and history APIs (`dev.hivens.pages.api`, `dev.hivens.history.api`),
  *    and a composition answers its name, the config it starts on, its configs and the config it
  *    draws ([CompositionKeys]) and the windows it owns. The host answers how often the interface
- *    started over after a crash ([InterfaceKeys.Restarts]). A level made per key answers a key with
+ *    started over after a crash ([RecoveryKeys.Restarts]). A level made per key answers a key with
  *    the value it was asked for with ([PageLevels.levelFor]).
  *    Every module has the same rights, compiled in or a jar: no module is trusted with the host's own
  *    services, so `hostService`, `ServiceContext.hostServices`, `ServiceContext.servicesOf` and
@@ -102,7 +102,7 @@ import dev.hivens.services.SettingsDomain
  *    among it, and a module finds there the kinds of contribution it takes, each carrying what its own module
  *    sees ([TakenContribution.services], [TakenContribution.boot]), which it is opened with. Whoever arranges
  *    a composition hooks into how its slots are drawn ([Arrangement], [CompositionKeys.Arrangement],
- *    [LocalArranging]), and a press nothing took is the window's input ([InputEvent.Button.at]).
+ *    [LocalArranging]), and a press nothing took is the window's input (`InputEvent.Button.at`).
  *    What a module sees of another's services follows what it declared it depends on
  *    ([ContributedServices.see]), and a widget sees none. A module may not declare a service the host
  *    offers itself, and a host that runs a module over a stand-in of its own says so
@@ -110,16 +110,15 @@ import dev.hivens.services.SettingsDomain
  *    ([InterfaceDocument]) and what it may do to the widgets' state ([WidgetStates]), and what the module
  *    list is to a module that manages the modules ([ModuleList]), each handed only to a module that
  *    declares its API. The widgets' words ([WidgetWords]), a gallery's pictures ([WidgetPreviewer]) and
- *    the room a composition's content stands in ([CompositionKeys.ContentPane]) are the kernel's, the
+ *    the room a composition's content stands in (`CompositionKeys.ContentPane`) are the kernel's, the
  *    surface renderer of the day said what opacity it drew a plane at,
- *    and a window's state says whether it can wear a frame of its own ([WindowState.framesItself]).
+ *    and a window's state says whether it can wear a frame of its own (`WindowState.framesItself`).
  * 5: the services a level carries are the kernel's own module, `dev.hivens.services`, apart from Compose, so the
  *    engine declares its services there the way a module does: [dev.hivens.services.LevelServices],
  *    [dev.hivens.services.LevelServicesHost], [ServiceContext], [ContributedServices], the settings domains and
  *    their stores ([SettingsDomain], [dev.hivens.services.SettingsStores]) and the host marker
  *    ([dev.hivens.services.HostApi]) moved there from this package.
- * 6: the host and any module tell the person something through the kernel ([NoticeKeys], [Notice]), answered by
- *    whatever keeps the notices, so the host names no notices module. [PickedCopies] turns picked files into files on
+ * 6: the host and any module told the person something through the kernel, gone in 10. `PickedCopies` turns picked files into files on
  *    disk for any module, where it sat in one kit that modules outside it reached into.
  * 7: the kernel moved into the package dev.hivens, beside the domain the project has, so a module built for 6 finds
  *    none of its classes. A frame a module draws now SAYS where it can be grabbed (WindowKeys.Frame) instead of
@@ -154,9 +153,22 @@ import dev.hivens.services.SettingsDomain
  *    kernel places it, measures it and says when it arrives. `SurfaceInsets` stays as [dev.hivens.widget.model.Insets]:
  *    `Placement.padding` reserves room AROUND a widget and was never a surface's. A saved document that carries a
  *    plane still reads, since the reader ignores a key it does not know, and the plane is not drawn.
+ * 10: what is no widget's left. A notice is told through the notices API (`dev.hivens.notices.api`), whose buttons are
+ *    data, so `NoticeKeys`, `Notice`, `NoticeAction` and `NoticeSeverity` are gone. A screen effect and a field of
+ *    particles are brought through the decor API (`dev.hivens.decor.api`), under their old names, and a jar names
+ *    `nexira.decor`. Files are picked through the file picker API (`dev.hivens.filepicker.api`), where `FileRequest`,
+ *    `PickedFile`, `FilePick`, `pickFiles` and `PickedCopies` moved and `WindowKeys.PickFiles` is `FilePickerKeys.Pick`.
+ *    A window is the window API's (`dev.hivens.window.api`), and the one a widget is drawn in is `HostSystemKeys.Window`
+ *    of the system API, so `WindowKeys`, `WindowState`, `WindowCapabilities` and `FramePart` are gone. What nothing in a
+ *    window took is the window input API's (`dev.hivens.window.input.api`). `SystemKeys` moved to the system API,
+ *    `TakenWords` to [dev.hivens.module.api.TakenWords], the content pane to the rails API as `RailsKeys.Content`, and how
+ *    often the interface started over to the recovery API as `RecoveryKeys.Restarts`.
+ *    [DerivedWidgets] is how a module makes widgets of what others bring, and
+ *    [TakenContribution.moduleName] is what the person knows the module by. A module says who reads a service it
+ *    declares ([dev.hivens.services.Offer]), so one that holds a secret stays its own.
  */
 object WidgetApi {
-    const val VERSION: Int = 9
+    const val VERSION: Int = 10
 
     /** Jar manifest attribute carrying [VERSION]. */
     const val MANIFEST_VERSION = "Nexira-Widget-Api"

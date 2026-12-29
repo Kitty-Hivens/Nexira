@@ -1,5 +1,6 @@
 package dev.hivens.launch.api.loader
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -30,6 +31,12 @@ import kotlinx.serialization.json.jsonPrimitive
 data class MojangArguments(
     val jvm: List<JsonElement> = emptyList(),
     val game: List<JsonElement> = emptyList(),
+    /**
+     * What Mojang's own launcher starts the version with where a person set no options of the JVM, present from 26.1 on:
+     * a heap, a collector and its tuning. Its rules also tell systems apart by their version, which [flattenArguments]
+     * does not read.
+     */
+    @SerialName("default-user-jvm") val defaultUserJvm: List<JsonElement> = emptyList(),
 )
 
 /**
@@ -91,6 +98,14 @@ data class LoaderVersionJson(
     val minecraftArguments: String? = null,
     val inheritsFrom: String? = null,
     val arguments: MojangArguments? = null,
+    /** The Java the build is made for. Null for a loader that leaves it to the Minecraft version. */
+    val javaVersion: MojangJavaVersion? = null,
+)
+
+/** The Java a version json names. */
+@Serializable
+data class MojangJavaVersion(
+    val majorVersion: Int,
 )
 
 /**
@@ -127,7 +142,7 @@ private val X64_ARCHES = setOf("x64", "x86_64", "amd64")
  * `dev.hivens.machine.Platform.mojang` value). `${...}` placeholders are PRESERVED: whoever builds the command
  * substitutes them once the final paths are known. A bare string passes through; a conditional object contributes
  * its value only when its rules allow. Feature-gated entries (demo, custom resolution, quick-play) are dropped,
- * since no optional feature is enabled here and their rules can never apply.
+ * since a feature is no part of a version. The launch reads the ones it starts a game with by the feature itself.
  */
 fun flattenArguments(elements: List<JsonElement>, mojangOs: String): List<String> {
     val out = ArrayList<String>()

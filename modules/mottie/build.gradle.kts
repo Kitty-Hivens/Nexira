@@ -34,6 +34,9 @@ dependencies {
     implementation(project(":kernel:services"))
     implementation(project(":modules:wardrobe"))
     implementation(project(":modules:accounts"))
+    // What went wrong is posted on the board, in the language chosen.
+    implementation(project(":modules:notices"))
+    implementation(project(":modules:i18n"))
     // The catalogue, and the two it lists: the Hivens mirror and Modrinth.
     implementation(project(":modules:catalogue"))
     implementation(project(":modules:source-mirror"))
@@ -41,10 +44,13 @@ dependencies {
     implementation(project(":modules:packs-api"))
     implementation(project(":artifacts:pictures"))
     implementation("io.coil-kt.coil3:coil-compose:${libs.versions.coil.get()}") { exclude(group = "org.jetbrains.skiko") }
-    // What the accounts still ask of the engine: the store of them, the settings, and the channels.
+    // What the accounts still ask of the engine: the settings, and the channels.
     implementation(project(":engine:client-launcher"))
+    implementation(project(":engine:pack-apply"))
+    implementation(project(":engine:pack-content"))
     implementation(project(":modules:app-instance"))
-    implementation(project(":engine:client-auth"))
+    // What writes a crash down, found on the class path.
+    implementation(project(":modules:diagnostics-api"))
     implementation(project(":engine:client-core"))
     implementation(project(":artifacts:http"))
     implementation(project(":artifacts:files"))
@@ -55,11 +61,13 @@ dependencies {
     implementation(project(":engine:launch"))
     implementation(project(":engine:launch-api"))
     implementation(project(":artifacts:settings-files"))
+    implementation(project(":artifacts:declared-modules"))
     implementation(libs.libvault.core)
     implementation(libs.slf4j.api)
     runtimeOnly(libs.logback.classic)
 
     testImplementation(kotlin("test"))
+    testImplementation(testFixtures(project(":host:toolkit-compose")))
 }
 
 tasks.withType<Test>().configureEach {

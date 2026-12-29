@@ -52,10 +52,13 @@ kotlin {
                 implementation(project(":modules:packs-api"))
                 implementation(project(":modules:accounts-api"))
                 implementation(project(":modules:update-api"))
+                implementation(project(":modules:news-api"))
+                implementation(project(":modules:worlds-api"))
                 implementation(project(":pages:pack-page-api"))
                 implementation(project(":pages:pack-versions-page-api"))
                 implementation(project(":pages:browse-page-api"))
                 implementation(project(":modules:i18n-api"))
+                implementation(project(":modules:system-api"))
                 // The launcher's name, which the line about its own update says.
                 implementation(project(":engine:launch"))
                 implementation(project(":engine:client-core"))
@@ -79,6 +82,8 @@ kotlin {
                 // The fit of the lists, measured in one theme.
                 implementation(project(":ui:nx-ui-testing"))
                 implementation(project(":look:colour-nx"))
+                // A band in a page of the kernel's, drawn without a window.
+                implementation(project.dependencies.testFixtures(project(":host:toolkit-compose")))
                 implementation(compose.desktop.currentOs)
             }
         }

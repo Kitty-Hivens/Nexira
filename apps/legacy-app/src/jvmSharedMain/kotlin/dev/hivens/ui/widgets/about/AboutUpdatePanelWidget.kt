@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import dev.hivens.update.api.ReleaseChannel
 import dev.hivens.pack.ui.kit.ChannelHeat
 import dev.hivens.pack.ui.kit.channelColor
-import dev.hivens.core.update.VersionChannel
+import dev.hivens.catalogue.api.VersionChannel
 import androidx.compose.ui.graphics.Color
 import dev.hivens.ui.i18n.nexiraStrings
 import dev.hivens.ui.icons.NxIcon
@@ -98,6 +98,11 @@ private fun AboutUpdatePanelWidgetBody(instance: WidgetInstance) {
 
         val target = view.target ?: return@Column
         if (view.phase is UpdatePhase.UpToDate || view.phase is UpdatePhase.Unavailable) return@Column
+        if (view.phase == UpdatePhase.NotBuiltHere) {
+            Spacer(Modifier.height(16.dp))
+            NxText(s.text("updateNotBuiltHere", "v$target"), color = NxInk.quiet, style = NxType.bodyMedium)
+            return@Column
+        }
         val critical = view.urgency != UpdateUrgency.Normal
         val targetAccent = if (critical) NxColor.status(Status.Error) else launcherChannelColor(ReleaseChannel.classify(target))
 

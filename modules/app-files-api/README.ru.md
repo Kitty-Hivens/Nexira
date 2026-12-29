@@ -30,6 +30,6 @@ val skins = AppFiles.found.folder.resolve("skins")
 
 ## Кто отвечает
 
-На десктопе [`app-files`](../app-files/README.ru.md). Чтобы вместо него отвечал ваш модуль, реализуйте `AppFiles` и назовите класс в `META-INF/services/dev.hivens.app.files.api.AppFiles`.
+На десктопе [`app-files`](../app-files/README.ru.md). На телефоне отвечает само приложение папкой, которую ему даёт система, перенести её нельзя. Чтобы вместо него отвечал ваш модуль, реализуйте `AppFiles` и назовите класс в `META-INF/services/dev.hivens.app.files.api.AppFiles`.
 
 Модуль вне этого дерева называет API в своём манифесте как `nexira.app.files=1.0`.

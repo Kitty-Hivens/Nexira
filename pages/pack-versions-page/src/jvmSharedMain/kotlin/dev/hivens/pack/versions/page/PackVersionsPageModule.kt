@@ -1,11 +1,13 @@
 package dev.hivens.pack.versions.page
 
 import dev.hivens.ui.nx.NxUi
+import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.packs.api.PacksApi
 import dev.hivens.history.api.HistoryApi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
+import dev.hivens.look.motion.api.MotionApi
 import dev.hivens.look.surface.api.SurfaceApi
 import dev.hivens.pack.page.api.PackPageApi
 import dev.hivens.pack.ui.kit.PackUiKitModule
@@ -22,8 +24,7 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
 /**
- * The builds of an installed pack as the application carries them: compiled in, and brought in by a document that names
- * [ID]. It contributes the builds' screen to the pages, drawn by its widget `screen.pack.versions`, and answers the
+ * The builds of an installed pack as the application carries them: compiled in. It contributes the builds' screen to the pages, drawn by its widget `screen.pack.versions`, and answers the
  * builds' page API.
  */
 object PackVersionsPageModule : CompiledModule {
@@ -46,10 +47,13 @@ object PackVersionsPageModule : CompiledModule {
     override val uses: Map<String, ApiVersion> = mapOf(
         // The record it reads the installed build off, which the packs API publishes.
         PacksApi.ID to PacksApi.VERSION,
+        // The release channel a build is labelled with, which is the catalogue's word.
+        CatalogueApi.ID to CatalogueApi.VERSION,
         PackPageApi.ID to PackPageApi.VERSION,
         HistoryApi.ID to HistoryApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,
+        MotionApi.ID to MotionApi.VERSION,
         SurfaceApi.ID to SurfaceApi.VERSION,
         IconApi.ID to IconApi.VERSION,
     )

@@ -20,7 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -170,7 +170,7 @@ class CursedPlayerProbe {
     fun probe() {
         // No background: the card is composited over the source footage, and the
         // codec then has to pay for both at 374 kbit.
-        val scene = ImageComposeScene(362, 297, density = Density(1.55f)) {
+        val scene = TestScene(362, 297, density = Density(1.55f)) {
             NxThemed(TestTheme, dark = true) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Cursed() }
             }

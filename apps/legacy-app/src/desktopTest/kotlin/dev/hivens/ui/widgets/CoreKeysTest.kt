@@ -1,9 +1,12 @@
 package dev.hivens.ui.widgets
 
 import dev.hivens.console.api.ConsoleKeys
+import dev.hivens.packs.api.CreatePackRequest
+import dev.hivens.packs.api.ImportPackRequest
+import dev.hivens.packs.api.PackOperationKind
+import dev.hivens.packs.api.SourceBuild
 import dev.hivens.ui.testGraph
 import dev.hivens.launcher.di.LauncherGraph
-import dev.hivens.ui.levelServices
 import dev.hivens.ui.launcherServices
 import dev.hivens.ui.widgets.modules.only
 import dev.hivens.ui.widgets.modules.kindsOf
@@ -11,25 +14,21 @@ import dev.hivens.widget.api.AppWindowKeys
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
-import dev.hivens.accounts.AccountsHost
 import dev.hivens.accounts.AccountsModule
 import dev.hivens.accounts.SessionStore
 import dev.hivens.accounts.api.AccountKeys
-import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.accounts.api.SessionState
 import dev.hivens.accounts.api.SignInError
 import dev.hivens.accounts.api.SignInFlow
-import dev.hivens.auth.AccountStore
-import dev.hivens.auth.AuthCapabilities
-import dev.hivens.auth.AuthProvider
-import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.NameAuthProvider
-import dev.hivens.auth.offline.OfflineAuthProvider
-import dev.hivens.auth.StoredAccount
+import dev.hivens.accounts.AccountStore
+import dev.hivens.accounts.provider.api.AuthCapabilities
+import dev.hivens.accounts.provider.api.AuthProvider
+import dev.hivens.accounts.AuthProviderRegistry
+import dev.hivens.ui.accounts.NameOnly
+import dev.hivens.accounts.StoredAccount
 import dev.hivens.catalogue.CatalogueModule
-import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.PackDetails
@@ -40,62 +39,50 @@ import dev.hivens.catalogue.api.SourceFilter
 import dev.hivens.catalogue.api.SourceFilterOption
 import dev.hivens.catalogue.api.SourceView
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.core.api.catalogue.CataloguePack
-import dev.hivens.core.api.catalogue.CataloguePackVersion
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
-import dev.hivens.auth.SessionData
-import dev.hivens.auth.SkinUploaders
+import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.core.data.SettingsData
-import dev.hivens.core.diag.ActionRing
+import dev.hivens.actions.ActionRing
 import dev.hivens.launch.LaunchState
 import dev.hivens.transfer.TransferEngine
-import dev.hivens.core.security.SslBypassEntry
-import dev.hivens.core.security.SslBypassStore
-import dev.hivens.core.update.CompatChange
-import dev.hivens.core.update.PackUpdateStatus
-import dev.hivens.core.update.PackUpdateStatusHub
-import dev.hivens.core.update.UpdateDirection
+import dev.hivens.packs.api.CompatChange
+import dev.hivens.packs.update.PackStartup
+import dev.hivens.packs.update.PackUpdateStatusHub
+import dev.hivens.packs.api.UpdateDirection
 import dev.hivens.i18n.I18nModule
 import dev.hivens.i18n.I18nSettingsDomain
-import dev.hivens.i18n.api.I18nApi
 import dev.hivens.i18n.api.I18nKeys
-import dev.hivens.launcher.InstallSnapshot
-import dev.hivens.launcher.PackOperation
-import dev.hivens.launcher.PackOperationKind
-import dev.hivens.launcher.PackOperationPhase
-import dev.hivens.launcher.instance.PackInstanceService.DeleteOutcome
+import dev.hivens.packs.InstallSnapshot
+import dev.hivens.packs.instance.PackInstanceService.DeleteOutcome
 import dev.hivens.launcher.modrinth.ModrinthClient
-import dev.hivens.launcher.network.CertificateTrustGate
 import dev.hivens.launcher.platform.PlatformPaths
-import dev.hivens.launcher.update.ReattachConfirmation
-import dev.hivens.launcher.update.ReattachPreview
+import dev.hivens.packs.api.ReattachConfirmation
+import dev.hivens.packs.api.ReattachPreview
 import dev.hivens.packs.PackActions
 import dev.hivens.packs.PackOutcomes
-import dev.hivens.packs.PacksHost
 import dev.hivens.packs.PacksModule
-import dev.hivens.packs.ReattachPreviewState
 import dev.hivens.packs.ReattachPreviews
 import dev.hivens.packs.api.InstallRequest
+import dev.hivens.packs.api.LaunchIntoRequest
+import dev.hivens.packs.api.LaunchTarget
 import dev.hivens.packs.api.OperationStatus
 import dev.hivens.launch.LaunchModule
 import dev.hivens.launch.LaunchStates
-import dev.hivens.launch.api.LaunchApi
 import dev.hivens.launch.api.LaunchKeys
 import dev.hivens.packs.api.PackKeys
-import dev.hivens.packs.api.PackLaunch
 import dev.hivens.packs.api.PackOperationView
 import dev.hivens.packs.api.PackUpdateView
 import dev.hivens.packs.api.PackView
 import dev.hivens.packs.api.PacksApi
-import dev.hivens.packs.api.ReattachConfirmation as ConfirmationView
 import dev.hivens.packs.api.ReattachPreviewView
 import dev.hivens.packs.api.ReattachRequest
+import dev.hivens.packs.api.RollbackRequest
+import dev.hivens.packs.api.SwitchRequest
 import dev.hivens.packs.toPackView
-import dev.hivens.packs.toView
 import dev.hivens.test.stopThenDelete
 import dev.hivens.themes.SystemScheme
 import dev.hivens.themes.ThemeLibraryFile
@@ -105,14 +92,10 @@ import dev.hivens.themes.ThemesModule
 import dev.hivens.themes.ThemesSettingsDomain
 import dev.hivens.themes.api.ThemeInputs
 import dev.hivens.themes.api.ThemeMode
-import dev.hivens.themes.api.ThemesApi
 import dev.hivens.themes.api.ThemesKeys
 import dev.hivens.ui.HostKeys
-import dev.hivens.ui.accounts.ClientAccountsHost
-import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.ui.host.CompositionWindows
 import dev.hivens.ui.host.HostWords
-import dev.hivens.ui.host.LauncherFiles
 import dev.hivens.ui.host.LauncherHostAccess
 import dev.hivens.ui.host.launcherServices
 import dev.hivens.ui.i18n.NexiraStrings
@@ -121,14 +104,11 @@ import dev.hivens.ui.navigation.LauncherConfigs
 import dev.hivens.ui.notifications.CorePart
 import dev.hivens.ui.notifications.CoreProblem
 import dev.hivens.ui.notifications.CoreProblems
-import dev.hivens.ui.notifications.IndicationCenter
-import dev.hivens.ui.notifications.IndicationCenter.LaunchIndication
-import dev.hivens.ui.notifications.NotificationCenter
 import dev.hivens.ui.notifications.NotifiedCoreProblems
+import dev.hivens.notices.NoticeBoard
+import dev.hivens.notices.api.Notices
+import dev.hivens.notices.api.NoticesKeys
 import dev.hivens.notices.api.PersistedNotification
-import dev.hivens.ui.onEventThread
-import dev.hivens.ui.packs.ClientPacksHost
-import dev.hivens.ui.packs.withdrawNoticesOfInstalledPacks
 import dev.hivens.ui.reportedTo
 import dev.hivens.settings.files.SettingsDomainFiles
 import dev.hivens.ui.settle
@@ -138,8 +118,6 @@ import dev.hivens.ui.uiDataRegistry
 import dev.hivens.ui.utils.PreferenceWriter
 import dev.hivens.ui.widgets.modules.fixedTakenWords
 import dev.hivens.ui.widgets.modules.launcherWords
-import dev.hivens.services.ContributedServices
-import dev.hivens.module.api.HostFiles
 import dev.hivens.scope.KeyContribution
 import dev.hivens.scope.KeyOrigin
 import dev.hivens.services.LevelServices
@@ -153,9 +131,8 @@ import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsStores
 import dev.hivens.module.api.TakenContribution
 import dev.hivens.module.api.TakenContributions
-import dev.hivens.widget.api.TakenWords
+import dev.hivens.module.api.TakenWords
 import dev.hivens.scope.LevelScope
-import dev.hivens.widget.api.WindowKeys
 import dev.hivens.scope.current
 import dev.hivens.services.find
 import dev.hivens.scope.flowSource
@@ -172,6 +149,7 @@ import dev.hivens.scope.SourceKey
 import dev.hivens.widget.model.StandardDocument
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -183,14 +161,12 @@ import kotlinx.serialization.json.Json
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
-import java.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
-import kotlin.reflect.KClass
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -263,8 +239,8 @@ class CoreKeysTest {
         override fun accountFor(providerId: String): SessionData? = saved
         override fun refreshStored(providerId: String, session: SessionData) = Unit
         override fun saveAccount(session: SessionData, providerId: String, makeActive: Boolean) = Unit
-        override fun markTwoFactor(providerId: String) = Unit
-        override fun clearTwoFactor(providerId: String) = Unit
+        override fun markTwoFactor(providerId: String, session: SessionData) = Unit
+        override fun clearTwoFactor(providerId: String, session: SessionData) = Unit
         override fun listAccounts(): List<StoredAccount> = emptyList()
         override fun activeAccountId(): String? = null
         override fun primarySession(preferredProviderId: String?): SessionData? {
@@ -283,14 +259,7 @@ class CoreKeysTest {
         }
     }
 
-    private class Grants : SslBypassStore {
-        override val bypasses = MutableStateFlow<List<SslBypassEntry>>(emptyList())
-        override fun isBypassed(host: String): Boolean = false
-        override fun grant(host: String, until: Instant) = Unit
-        override fun revoke(host: String) = Unit
-    }
-
-    private class Packs(list: List<PackInstance>) : IPackRepository {
+    private class Packs(list: List<PackInstance>) : PackRepository {
         private val all = MutableStateFlow(list)
         override fun observe(): StateFlow<List<PackInstance>> = all
         override suspend fun list(): List<PackInstance> = all.value
@@ -305,25 +274,40 @@ class CoreKeysTest {
 
     /** What the launcher's controller and services were asked to do, by the commands. */
     private class RecordingActions : PackActions {
-        val launched = CopyOnWriteArrayList<Pair<SessionData, PackInstance>>()
+        val launched = CopyOnWriteArrayList<Pair<PackInstance, Boolean>>()
+        val targets = CopyOnWriteArrayList<LaunchTarget?>()
         val stopped = CopyOnWriteArrayList<String>()
-        val installed = CopyOnWriteArrayList<Pair<CataloguePack, CataloguePackVersion>>()
+        val installed = CopyOnWriteArrayList<SourceBuild>()
+        val created = CopyOnWriteArrayList<CreatePackRequest>()
+        val imported = CopyOnWriteArrayList<ImportPackRequest>()
         val dismissed = CopyOnWriteArrayList<String>()
         val cancelled = CopyOnWriteArrayList<String>()
         val updated = CopyOnWriteArrayList<PackInstance>()
         val deleted = CopyOnWriteArrayList<PackInstance>()
+        val switched = CopyOnWriteArrayList<Pair<String, String>>()
+        val repaired = CopyOnWriteArrayList<PackInstance>()
+        val detached = CopyOnWriteArrayList<PackInstance>()
+        val checked = CopyOnWriteArrayList<PackInstance>()
+        val forgotten = CopyOnWriteArrayList<String>()
         val reattached = CopyOnWriteArrayList<Pair<PackInstance, ReattachConfirmation>>()
         override val launchState = MutableStateFlow<LaunchState>(LaunchState.Idle)
         override val installs = MutableStateFlow<Map<String, InstallSnapshot>>(emptyMap())
-        override fun launch(session: SessionData, pack: PackInstance): Boolean {
-            launched += session to pack
+        override fun launch(pack: PackInstance, offline: Boolean, target: LaunchTarget?): Boolean {
+            launched += pack to offline
+            targets += target
             return true
         }
         override fun stop(packId: String) {
             stopped += packId
         }
-        override fun install(pack: CataloguePack, version: CataloguePackVersion) {
-            installed += pack to version
+        override fun install(build: SourceBuild) {
+            installed += build
+        }
+        override fun create(request: CreatePackRequest) {
+            created += request
+        }
+        override fun import(request: ImportPackRequest) {
+            imported += request
         }
         override fun dismissInstall(key: String) {
             dismissed += key
@@ -333,6 +317,25 @@ class CoreKeysTest {
         }
         override fun update(pack: PackInstance) {
             updated += pack
+        }
+        override fun switchTo(pack: PackInstance, build: String) {
+            switched += pack.id to build
+        }
+        override fun rollback(pack: PackInstance, snapshotId: String) {
+            switched += pack.id to "snapshot $snapshotId"
+        }
+        override fun repair(pack: PackInstance) {
+            repaired += pack
+        }
+        override suspend fun detach(pack: PackInstance): OperationStatus {
+            detached += pack
+            return OperationStatus.Done()
+        }
+        override suspend fun check(pack: PackInstance) {
+            checked += pack
+        }
+        override fun dismissOperation(packId: String) {
+            forgotten += packId
         }
         override suspend fun delete(pack: PackInstance): DeleteOutcome {
             deleted += pack
@@ -345,15 +348,8 @@ class CoreKeysTest {
 
     private class Problems : CoreProblems {
         val reported = CopyOnWriteArrayList<CoreProblem>()
-        val withdrawn = CopyOnWriteArrayList<KClass<out CoreProblem>>()
         override fun report(problem: CoreProblem) {
             reported += problem
-        }
-        override fun withdraw(kind: KClass<out CoreProblem>) {
-            withdrawn += kind
-        }
-        override fun withdraw(problem: CoreProblem) {
-            withdrawn += problem::class
         }
     }
 
@@ -383,9 +379,6 @@ class CoreKeysTest {
 
         val BUILD = ProjectBuild("v5", "5", "5", "release", emptyList(), emptyList(), "")
 
-        /** The build as the engine's installer is handed it. */
-        val INSTALLED = CataloguePackVersion("v5", "5", "5")
-
         /** What the module that brings it is called by: the namespace of its words. */
         const val MODULE = "test.shelf"
 
@@ -409,9 +402,12 @@ class CoreKeysTest {
     }
 
     private class Hub : PackUpdateStatusHub {
-        override val statuses = MutableStateFlow<Map<String, PackUpdateStatus>>(emptyMap())
-        override fun report(id: String, status: PackUpdateStatus) {
+        override val statuses = MutableStateFlow<Map<String, PackUpdateView>>(emptyMap())
+        override fun report(id: String, status: PackUpdateView) {
             statuses.value += id to status
+        }
+        override fun forget(id: String) {
+            statuses.value = statuses.value - id
         }
     }
 
@@ -426,7 +422,7 @@ class CoreKeysTest {
     )
 
     /** Work on the packs as the operation service would publish it. */
-    private val operations = MutableStateFlow<Map<String, PackOperation>>(emptyMap())
+    private val operations = MutableStateFlow<Map<String, PackOperationView>>(emptyMap())
 
     private val pack = PackInstance(
         id = "p1",
@@ -440,7 +436,7 @@ class CoreKeysTest {
      * The launcher's services with stand-ins under the services the factories read, the
      * launcher's own level module, and nothing of any shell. The packs and accounts
      * modules bring their keys the way the launcher brings them, through their key
-     * contributions, for a document that names them, which [withPacks],
+     * contributions, for a build that carries them, which [withPacks],
      * [withAccounts], [withCatalogue] and [withThemes] false do not. With [withActions]
      * false the pack actions are missing, the way a broken install would leave them.
      *
@@ -457,8 +453,10 @@ class CoreKeysTest {
         withI18n: Boolean = true,
         withThemes: Boolean = true,
         notified: Boolean = false,
+        /** Whether something keeps notices. What the packs read for it does not end, so [drain] is for a launcher without. */
+        withBoard: Boolean = true,
         /** What signs a stored account in at startup. */
-        auth: AuthProvider = OfflineAuthProvider(),
+        auth: AuthProvider = NameOnly(),
         configure: Accounts.() -> Unit = {},
     ) {
         val settings = Settings(settings)
@@ -472,23 +470,16 @@ class CoreKeysTest {
          * the time the call that made it returns, and nothing arrives after.
          */
         val archived = CopyOnWriteArrayList<PersistedNotification>()
-        val center = NotificationCenter(archive = { archived += it })
+        val center = NoticeBoard(archive = { archived += it })
         val reporter: CoreProblems =
-            if (notified) NotifiedCoreProblems(center, scope, Dispatchers.Unconfined) { NexiraStrings.shipped("en") } else problems
+            if (notified) NotifiedCoreProblems({ center }, scope, Dispatchers.Unconfined) { NexiraStrings.shipped("en") } else problems
         val packs = Packs(listOf(pack))
         val measured = AtomicInteger()
         val previews = ReattachPreviews(measure = { measured.incrementAndGet(); shownPreview }, operations = operations, scope = scope)
         val preferences = PreferenceWriter("core-keys-test").also { writers += it }
-        val indications = IndicationCenter()
         val hub = Hub()
-        val data = uiDataRegistry(
-            activity         = MutableStateFlow(emptyList()),
-            notifications    = MutableStateFlow(emptyList()),
-            doNotDisturb     = MutableStateFlow(false),
-            sslBypass        = flowSource(MutableStateFlow(false)),
-            background       = MutableStateFlow(BackgroundSettings()),
-        )
-        val commands = uiCommandRegistry({}, {}, {})
+        val data = uiDataRegistry().apply { if (withBoard) register(NoticesKeys.Board, flowSource(MutableStateFlow<Notices>(center))) }
+        val commands = uiCommandRegistry()
 
         /** The modules' settings, written where the launcher writes them, under the test's data folder. */
         val domains = SettingsDomainFiles(dir.resolve(SettingsDomainFiles.DIRECTORY), dir.resolve(SettingsService.FILE), preferences::write).also {
@@ -504,18 +495,25 @@ class CoreKeysTest {
             if (withActions) standIn(PackActions::class, actions)
             standIn(ReattachPreviews::class, previews)
             standIn(PackOutcomes::class, PackOutcomes(operations, scope))
+            standIn(PackUpdateStatusHub::class, hub)
+            standIn(PackStartup::class, PackStartup({}, {}))
+            standIn(AccountStore::class, accounts)
+            standIn(AuthProviderRegistry::class, AuthProviderRegistry(listOf(auth, NameOnly()).distinctBy { it.id }))
         }
         val keys = HostKeys(data, commands, offered).also { keys ->
             moduleKeys(
                 keys     = keys,
-                named    = setOfNotNull(
-                    // The launch comes in with the packs, which require it, the way the host brings it in.
-                    PacksApi.ID.takeIf { withPacks }, LaunchApi.ID.takeIf { withPacks },
-                    AccountsApi.ID.takeIf { withAccounts },
-                    CatalogueApi.ID.takeIf { withCatalogue }, I18nApi.ID.takeIf { withI18n },
-                    ThemesApi.ID.takeIf { withThemes },
-                ),
-                compiled = compiled,
+                compiled = compiled.filter { module ->
+                    when (module) {
+                        // The launch is what the packs start a game with.
+                        PacksModule, LaunchModule -> withPacks
+                        AccountsModule -> withAccounts
+                        CatalogueModule -> withCatalogue
+                        I18nModule -> withI18n
+                        ThemesModule -> withThemes
+                        else -> true
+                    }
+                },
                 jars     = emptyList(),
                 nameOf   = { moduleId, key -> words.strings(moduleId).text(key) },
             )
@@ -524,21 +522,13 @@ class CoreKeysTest {
         val windows = CompositionWindows { StandardDocument.load() }
 
         val application: LauncherGraph = testGraph { graph ->
-            levelServices()
             single<CoroutineScope> { scope }
             single<ISettingsService> { this@Launcher.settings }
             // Answered whatever withActions says: this test's point is one notice for one service that cannot be
             // made, so only the pack actions are ever missing.
             single<LaunchStates> { object : LaunchStates { override val states: StateFlow<LaunchState> = MutableStateFlow(LaunchState.Idle) } }
-            single<AccountStore> { accounts }
-            single<AuthProvider> { auth }
-            single<NameAuthProvider> { OfflineAuthProvider() }
-            single { AuthProviderRegistry(listOf(get<NameAuthProvider>())) }
-            single<SslBypassStore> { Grants() }
-            single { SkinUploaders(emptyMap()) }
             single<CoreProblems> { reporter }
-            single<IPackRepository> { packs }
-            single<PackUpdateStatusHub> { hub }
+            single<PackRepository> { packs }
             single<TakenContributions> { Shelf.taken }
             single { paths }
             // Stood up and never reached: whatever a page asks of the network fails.
@@ -546,9 +536,6 @@ class CoreKeysTest {
                 val offline = HttpClientProvider { error("no network in a keys test") }
                 ModrinthClient(offline, TransferEngine(offline))
             }
-            single { indications }
-            single<PacksHost> { ClientPacksHost({}, indications, reporter, scope) }
-            single<AccountsHost> { ClientAccountsHost(reporter, preferences, CertificateTrustGate(Grants()), "smartycraft.example") }
             single { windows }
             single<SettingsStores> { domains }
             single<TakenWords> { fixedTakenWords(launcherWords(compiled)) }
@@ -575,7 +562,22 @@ class CoreKeysTest {
         val themes: ThemeManager get() = app.launcherServices.get<ThemeManager>()
 
         /** The app's session store, the accounts module's, made the way the first read of the session makes it. */
-        val session: SessionStore get() = app.launcherServices.get<SessionStore>()
+        val session: SessionStore get() {
+            val _ = app.find(AccountKeys.Session)
+            return app.launcherServices.get<SessionStore>()
+        }
+
+        /** Whether the notice [key] of the accounts is up. */
+        fun tells(key: String): Boolean = center.groups.value.any { it.sourceKey == key }
+
+        /** What the sources read so far follow for as long as the app level lives, which [drain] does not wait for. */
+        private var following: Set<Job> = emptySet()
+
+        /** Reads [key], whose source follows something for good, ahead of the command that reads it. */
+        fun follow(key: SourceKey<*>) {
+            val _ = source(app, key)
+            following = app.coroutineScope.coroutineContext.job.children.toSet()
+        }
 
         /**
          * Waits for the work the app level's commands launched so far. The app level
@@ -583,7 +585,7 @@ class CoreKeysTest {
          * nothing to wait on, so what they left running is joined here.
          */
         fun drain() = runBlocking {
-            withTimeout(5.seconds) { app.coroutineScope.coroutineContext.job.children.toList().forEach { it.join() } }
+            withTimeout(5.seconds) { (app.coroutineScope.coroutineContext.job.children.toList() - following).forEach { it.join() } }
         }
 
         /** What only the host tells the themes module, reached the way the host reaches it. */
@@ -603,9 +605,9 @@ class CoreKeysTest {
         override val id: String = "unreachable"
         override val displayName: String = "Unreachable"
         override val capabilities = AuthCapabilities(supports2FA = false)
-        override suspend fun login(username: String, password: String, serverId: String): SessionData =
+        override suspend fun login(username: String, password: String): SessionData =
             throw IOException("no route to host")
-        override suspend fun completeTwoFactor(username: String, password: String, serverId: String, continuation: String, code: String): SessionData =
+        override suspend fun completeTwoFactor(username: String, password: String, continuation: String, code: String): SessionData =
             throw IOException("no route to host")
     }
 
@@ -647,14 +649,14 @@ class CoreKeysTest {
 
     /** Every source the accounts module brings. */
     private val accountSources: List<SourceKey<*>> = listOf(
-        AccountKeys.Session, AccountKeys.Accounts, AccountKeys.Providers, AccountKeys.Face, AccountKeys.Remember,
-        AccountKeys.SignIns, AccountKeys.SecondFactor, AccountKeys.SkinUploads,
+        AccountKeys.Session, AccountKeys.Accounts, AccountKeys.Providers, AccountKeys.Remember,
+        AccountKeys.KeptInFile, AccountKeys.SignIns, AccountKeys.SecondFactor, AccountKeys.SkinUploads,
     )
 
     /** Every command the accounts module brings. */
     private val accountCommands: List<CommandKey<*>> = listOf(
-        AccountKeys.SignInSmartyCraft, AccountKeys.SignInMicrosoft, AccountKeys.SignInOffline, AccountKeys.SignInCode,
-        AccountKeys.CancelSignIn, AccountKeys.SignOut, AccountKeys.RemoveAccount, AccountKeys.SetFace, AccountKeys.PlayAs, AccountKeys.ChooseCape, AccountKeys.SetRemember,
+        AccountKeys.SignInPassword, AccountKeys.SignInDeviceCode, AccountKeys.SignInOffline, AccountKeys.SignInCode,
+        AccountKeys.CancelSignIn, AccountKeys.SignOut, AccountKeys.RemoveAccount, AccountKeys.PlayAs, AccountKeys.ChooseCape, AccountKeys.SetRemember,
         AccountKeys.AnswerSecondFactor, AccountKeys.DismissSecondFactor, AccountKeys.UploadSkin,
     )
 
@@ -720,9 +722,9 @@ class CoreKeysTest {
     @Test
     fun `one cause reported from many threads at once is one notice`() {
         val archived = CopyOnWriteArrayList<PersistedNotification>()
-        val center = NotificationCenter(archive = { archived += it })
+        val center = NoticeBoard(archive = { archived += it })
         // Pushed on the reporting thread, so every report has landed once its thread is joined.
-        val reporter = NotifiedCoreProblems(center, scope, Dispatchers.Unconfined) { NexiraStrings.shipped("en") }
+        val reporter = NotifiedCoreProblems({ center }, scope, Dispatchers.Unconfined) { NexiraStrings.shipped("en") }
         val start = CyclicBarrier(16)
         val threads = (1..16).map { n ->
             thread {
@@ -793,12 +795,12 @@ class CoreKeysTest {
     }
 
     @Test
-    fun `a network that is down leaves the sign-in form usable and keeps trying`() {
+    fun `a network that is down leaves the stored account signed in and keeps trying`() {
         ActionRing.clear()
         val launcher = Launcher(saved = stored, auth = Unreachable())
-        assertIs<SessionState.SignedOut>(settled(launcher), "loading covers the first attempt only")
+        assertEquals("Steve", settled(launcher).name(), "loading covers the first attempt only, and nobody has refused the account")
         awaitTrue("a retry planned") { ActionRing.snapshot().any { it.text.contains("network down, retry #1") } }
-        assertTrue(launcher.problems.reported.isEmpty(), "a network that is down is not a failure of the launcher")
+        assertTrue(launcher.center.groups.value.isEmpty(), "a network that is down is not a failure of the launcher")
     }
 
     @Test
@@ -818,16 +820,16 @@ class CoreKeysTest {
     fun `a startup sign-in that throws leaves the launcher signed out and says so`() {
         val launcher = Launcher(SettingsData(offlinePlayerName = "Steve")) { failRead = true }
         assertIs<SessionState.SignedOut>(settled(launcher))
-        assertIs<CoreProblem.SignInFailed>(launcher.problems.reported.single())
+        awaitTrue("the notice") { launcher.tells("accounts:sign-in") }
     }
 
     @Test
     fun `a sign-in that works takes back the notice that one failed`() {
-        val launcher = Launcher(notified = true) { failRead = true }
+        val launcher = Launcher { failRead = true }
         settled(launcher)
-        awaitTrue("the sign-in failure notice") { launcher.center.groups.value.any { it.sourceKey == "core:sign-in" } }
+        awaitTrue("the sign-in failure notice") { launcher.tells("accounts:sign-in") }
         launcher.session.signIn(SessionData(playerName = "Alex"))
-        awaitTrue("the notice taken back") { launcher.center.groups.value.none { it.sourceKey == "core:sign-in" } }
+        awaitTrue("the notice taken back") { !launcher.tells("accounts:sign-in") }
     }
 
     @Test
@@ -841,7 +843,7 @@ class CoreKeysTest {
         assertTrue(launcher.accounts.cleared)
         assertNull(launcher.settings.current.preferredFaceProvider)
         assertNull(launcher.settings.current.offlinePlayerName)
-        assertTrue(launcher.problems.reported.isEmpty())
+        assertTrue(launcher.center.groups.value.isEmpty())
     }
 
     @Test
@@ -851,7 +853,7 @@ class CoreKeysTest {
         launcher.session.signIn(SessionData(playerName = "Alex"))
         // The whole sign-out, finished, before anything is looked at.
         runBlocking { withTimeout(5.seconds) { launcher.session.signOut().join() } }
-        assertIs<CoreProblem.SignOutFailed>(launcher.problems.reported.single())
+        assertEquals(listOf("accounts:sign-out"), launcher.center.groups.value.map { it.sourceKey })
         assertIs<SessionState.SignedIn>(launcher.session.state.value, "the accounts are still there, so the session is")
     }
 
@@ -866,24 +868,22 @@ class CoreKeysTest {
         assertIs<SessionState.SignedOut>(launcher.session.state.value)
         assertTrue(launcher.accounts.cleared)
         assertEquals("Alex", launcher.settings.current.offlinePlayerName, "the name really is still there")
-        assertIs<CoreProblem.SignedOutNameKept>(launcher.problems.reported.single(), "it says what happened, not that sign-out failed")
+        assertEquals(listOf("accounts:sign-out:name"), launcher.center.groups.value.map { it.sourceKey }, "it says what happened, not that sign-out failed")
     }
 
     // A notice the person dismissed said nothing about the next attempt, and one that
     // stood said the opposite of what the next attempt did.
     @Test
     fun `every failed sign-out is told, and one that works takes the notice back`() {
-        val launcher = Launcher(notified = true) { failClear = true }
+        val launcher = Launcher { failClear = true }
         settled(launcher)
         launcher.session.signIn(SessionData(playerName = "Alex"))
         fun signOut() = runBlocking { withTimeout(5.seconds) { launcher.session.signOut().join() } }
-        fun standing() = launcher.center.groups.value.any { it.sourceKey == "core:sign-out" }
+        fun standing() = launcher.tells("accounts:sign-out")
 
-        // The notice is pushed from the reporter's own coroutine, which may land after
-        // the sign-out's job has ended, so each one is waited for, not read at once.
         signOut()
         awaitTrue("the first failure told") { standing() }
-        launcher.center.dismiss("core:sign-out")
+        launcher.center.dismiss("accounts:sign-out")
         signOut()
         awaitTrue("the second failure told too") { standing() }
         awaitTrue("both in the history") { launcher.archived.size == 2 }
@@ -911,52 +911,32 @@ class CoreKeysTest {
     // ── Packs ─────────────────────────────────────────────────────────
 
     @Test
-    fun `launch runs as the launcher's session, and offline as the chosen name when nobody is signed in`() {
-        val launcher = Launcher()
+    fun `nothing is launched while nobody is signed in, whatever name is kept, and offline is asked for by its own command`() {
+        val launcher = Launcher(withBoard = false)
         settled(launcher)
+        launcher.follow(AccountKeys.Providers)
 
         launcher.settings.current = launcher.settings.current.copy(offlinePlayerName = "Steve")
         launcher.fire(launcher.app, PackKeys.LaunchPack, pack.id)
-        awaitTrue("the offline launch") { launcher.actions.launched.isNotEmpty() }
-        val (offline, launchedPack) = launcher.actions.launched.single()
-        assertEquals("Steve", offline.playerName)
-        assertTrue(offline.offline)
-        assertEquals(pack, launchedPack)
+        launcher.drain()
+        assertTrue(launcher.actions.launched.isEmpty())
 
         launcher.session.signIn(SessionData(playerName = "Alex"))
         launcher.fire(launcher.app, PackKeys.LaunchPack, pack.id)
-        assertEquals("Alex", launcher.actions.launched.last().first.playerName, "a signed-in launch runs as the session, at once")
-    }
+        launcher.fire(launcher.app, PackKeys.PlayOffline, pack.id)
+        assertEquals(listOf(pack to false, pack to true), launcher.actions.launched.toList())
 
-    @Test
-    fun `launching a pack that is not installed fails out loud`() {
-        val launcher = Launcher()
-        launcher.fire(launcher.app, PackKeys.LaunchPack, "not-installed")
-        assertEquals(listOf<CoreProblem>(CoreProblem.PackNotInstalled("not-installed")), launcher.problems.reported.toList())
-        assertTrue(launcher.actions.launched.isEmpty())
-    }
-
-    // Under a key of its own, so taking it back cannot take the launch driver's
-    // notices for the pack with it, and told each time, since each is a press of Play.
-    @Test
-    fun `a pack that is not installed is told under its own key each time it is launched`() {
-        val launcher = Launcher(notified = true)
-        launcher.fire(launcher.app, PackKeys.LaunchPack, "not-installed")
-        launcher.center.dismiss("core:pack:not-installed:not-installed")
-        launcher.fire(launcher.app, PackKeys.LaunchPack, "not-installed")
-        assertEquals(listOf("core:pack:not-installed:not-installed"), launcher.center.groups.value.map { it.sourceKey })
-        assertEquals(2, launcher.archived.size)
+        launcher.fire(launcher.app, PackKeys.LaunchInto, LaunchIntoRequest(pack.id, LaunchTarget.World("New World")))
+        assertEquals(listOf(null, null, LaunchTarget.World("New World")), launcher.actions.targets.toList())
     }
 
     // The launcher's own Play reads "signing in" and does nothing while the launcher
-    // finds out who it is. A launch started at once ran under the offline name in
-    // front of the account about to sign in, and one kept waiting showed nothing and
-    // could wait for good.
+    // finds out who it is. A launch kept waiting showed nothing and could wait for good.
     @Test
     fun `a launch asked for while the startup sign-in runs is refused, as Play is`() {
         val hold = CountDownLatch(1)
         val account = SessionData(playerName = "Alex", accessToken = "token", twoFactor = true)
-        val launcher = Launcher(SettingsData(offlinePlayerName = "Steve"), saved = account) { this.hold = hold }
+        val launcher = Launcher(SettingsData(offlinePlayerName = "Steve"), saved = account, withBoard = false) { this.hold = hold }
         val store = launcher.session
         assertTrue(launcher.accounts.entered.await(5, TimeUnit.SECONDS), "the startup sign-in never reached the store")
         assertIs<SessionState.Resolving>(store.state.value)
@@ -968,49 +948,14 @@ class CoreKeysTest {
         assertTrue(launcher.actions.launched.isEmpty(), "nothing started, then or once the sign-in settled")
 
         launcher.fire(launcher.app, PackKeys.LaunchPack, pack.id)
-        assertEquals("Alex", launcher.actions.launched.single().first.playerName, "a press after it runs as the account")
-    }
-
-    // The notice is sticky, and says something that stops being true.
-    @Test
-    fun `a pack said to be missing is taken back once it launches`() {
-        val launcher = Launcher(notified = true)
-        settled(launcher)
-        launcher.fire(launcher.app, PackKeys.LaunchPack, "later")
-        assertTrue(launcher.center.groups.value.any { it.sourceKey == "core:pack:later:not-installed" })
-
-        runBlocking { launcher.packs.put(pack.copy(id = "later", instanceDirName = "later")) }
-        launcher.session.signIn(SessionData(playerName = "Alex"))
-        launcher.fire(launcher.app, PackKeys.LaunchPack, "later")
-        assertEquals("later", launcher.actions.launched.single().second.id)
-        assertTrue(launcher.center.groups.value.none { it.sourceKey == "core:pack:later:not-installed" })
-    }
-
-    @Test
-    fun `a pack said to be missing is taken back once it is installed`() {
-        val launcher = Launcher(notified = true)
-        withdrawNoticesOfInstalledPacks(launcher.packs.observe(), launcher.reporter, scope)
-        launcher.fire(launcher.app, PackKeys.LaunchPack, "later")
-        assertTrue(launcher.center.groups.value.any { it.sourceKey == "core:pack:later:not-installed" })
-
-        runBlocking { launcher.packs.put(pack.copy(id = "later", instanceDirName = "later")) }
-        awaitTrue("the notice taken back") { launcher.center.groups.value.none { it.sourceKey == "core:pack:later:not-installed" } }
-    }
-
-    @Test
-    fun `nobody signed in and no offline name starts nothing`() {
-        val launcher = Launcher()
-        settled(launcher)
-        launcher.fire(launcher.app, PackKeys.LaunchPack, pack.id)
-        launcher.drain()
-        assertTrue(launcher.actions.launched.isEmpty())
+        assertEquals(listOf(pack to false), launcher.actions.launched.toList(), "a press after it is taken")
     }
 
     @Test
     fun `stop, install, update, delete and reattach reach the launcher's actions with the pack they name`() {
-        val launcher = Launcher()
+        val launcher = Launcher(withBoard = false)
         val app = launcher.app
-        val confirmation = ConfirmationView(shownPreview.confirmation.build, shownPreview.confirmation.fingerprint)
+        val confirmation = shownPreview.confirmation
         launcher.fire(app, PackKeys.StopPack, pack.id)
         val opened = Shelf.opened.get()
         // A source that cannot link while answering is logged, and nothing reaches the
@@ -1037,15 +982,20 @@ class CoreKeysTest {
         launcher.fire(app, PackKeys.DismissInstall, "k1")
         launcher.fire(app, PackKeys.CancelInstall, "k2")
         launcher.fire(app, PackKeys.UpdatePack, pack.id)
+        launcher.fire(app, PackKeys.DismissOperation, pack.id)
         launcher.fire(app, PackKeys.DeletePack, pack.id)
         launcher.fire(app, PackKeys.ReattachPack, ReattachRequest(pack.id, confirmation))
+        launcher.fire(app, PackKeys.SwitchPack, SwitchRequest(pack.id, "b7"))
+        launcher.fire(app, PackKeys.RollbackPack, RollbackRequest(pack.id, "s1"))
+        launcher.fire(app, PackKeys.RepairPack, pack.id)
+        launcher.fire(app, PackKeys.RepairPack, "not-installed")
         launcher.fire(app, PackKeys.UpdatePack, "not-installed")
         launcher.fire(app, PackKeys.DeletePack, "not-installed")
         launcher.fire(app, PackKeys.ReattachPack, ReattachRequest("not-installed", confirmation))
         launcher.drain()
         assertEquals(listOf(pack.id), launcher.actions.stopped)
         assertEquals(
-            listOf(CataloguePack(PackOrigin(Shelf.id), "industrial", "Industrial", "A pack") to Shelf.INSTALLED),
+            listOf(SourceBuild(PackOrigin(Shelf.id), "industrial", "Industrial", "v5", "5")),
             launcher.actions.installed.toList(),
             "the build the request names, looked up in its source, and nothing for a request the source cannot answer",
         )
@@ -1055,8 +1005,11 @@ class CoreKeysTest {
         assertEquals(listOf(pack), launcher.actions.updated)
         assertEquals(listOf(pack to shownPreview.confirmation), launcher.actions.reattached, "with the preview the player agreed to")
         assertEquals(listOf(pack), launcher.actions.deleted)
+        assertEquals(listOf(pack.id to "b7", pack.id to "snapshot s1"), launcher.actions.switched)
+        assertEquals(listOf(pack), launcher.actions.repaired)
+        assertEquals(listOf(pack.id), launcher.actions.forgotten)
         assertEquals(
-            PackOperationView("delete", OperationStatus.Done()),
+            PackOperationView(PackOperationKind.Delete, OperationStatus.Done()),
             launcher.source(app, PackKeys.Operations)[pack.id],
             "the delete's outcome is read back, since the command gives none",
         )
@@ -1066,22 +1019,22 @@ class CoreKeysTest {
     fun `waiting updates and the work on each pack read as the packs API's plain data`() {
         val launcher = Launcher()
         val app = launcher.app
-        launcher.hub.report(pack.id, PackUpdateStatus.Pending("6", UpdateDirection.Older, CompatChange.McBump, held = true))
+        launcher.hub.report(pack.id, PackUpdateView.Pending("6", UpdateDirection.Older, CompatChange.McBump, held = true))
         awaitTrue("the waiting build") { launcher.source(app, PackKeys.Updates)[pack.id] != null }
         assertEquals(
-            PackUpdateView.Pending("6", PackUpdateView.Pending.OLDER, "mc-bump", held = true),
+            PackUpdateView.Pending("6", UpdateDirection.Older, CompatChange.McBump, held = true),
             launcher.source(app, PackKeys.Updates)[pack.id],
         )
-        operations.value = mapOf(pack.id to PackOperation(pack.id, PackOperationKind.Update, PackOperationPhase.Running(3, 9, "a.jar")))
+        operations.value = mapOf(pack.id to PackOperationView(PackOperationKind.Update, OperationStatus.Running(3, 9, "a.jar")))
         awaitTrue("the update under way") { launcher.source(app, PackKeys.Operations)[pack.id] != null }
-        assertEquals(PackOperationView("update", OperationStatus.Running(3, 9)), launcher.source(app, PackKeys.Operations)[pack.id])
-        operations.value = mapOf(pack.id to PackOperation(pack.id, PackOperationKind.Update, PackOperationPhase.Failed("disk full")))
+        assertEquals(PackOperationView(PackOperationKind.Update, OperationStatus.Running(3, 9, "a.jar")), launcher.source(app, PackKeys.Operations)[pack.id])
+        operations.value = mapOf(pack.id to PackOperationView(PackOperationKind.Update, OperationStatus.Failed("disk full")))
         awaitTrue("the update's failure") { launcher.source(app, PackKeys.Operations)[pack.id]?.status is OperationStatus.Failed }
-        assertEquals(PackOperationView("update", OperationStatus.Failed("failed", "disk full")), launcher.source(app, PackKeys.Operations)[pack.id])
+        assertEquals(PackOperationView(PackOperationKind.Update, OperationStatus.Failed("disk full")), launcher.source(app, PackKeys.Operations)[pack.id])
     }
 
     @Test
-    fun `a document that does not name the packs module has none of its keys, and nothing is said to be broken`() {
+    fun `a build without the packs module has none of its keys, and nothing is said to be broken`() {
         val launcher = Launcher(withPacks = false, notified = true)
         val page = launcher.composition().child(ScopeLevel.Page)
         packIds.forEach { id -> assertNull(launcher.app.declarationOf(id), "$id is declared without the module") }
@@ -1093,7 +1046,7 @@ class CoreKeysTest {
     }
 
     @Test
-    fun `a document that does not name the accounts module has no session keys, nothing is said broken, and a launch runs as nobody`() {
+    fun `a build without the accounts module has no session keys, nothing is said broken, and a launch asks for an account`() {
         val launcher = Launcher(SettingsData(offlinePlayerName = "Steve"), withAccounts = false, notified = true)
         val page = launcher.composition().child(ScopeLevel.Page)
         (accountSources.map { it.id } + accountCommands.map { it.id }).forEach { id ->
@@ -1104,11 +1057,9 @@ class CoreKeysTest {
         assertNull(launcher.app.launcherServices.find(SessionStore::class), "and nothing keeps a session")
 
         launcher.fire(launcher.app, PackKeys.LaunchPack, pack.id)
-        awaitTrue("the offline launch") { launcher.actions.launched.isNotEmpty() }
-        val (session, _) = launcher.actions.launched.single()
-        assertEquals("Steve", session.playerName, "nobody is signed in, so it runs as the offline name")
-        assertTrue(session.offline)
-        assertTrue(launcher.center.groups.value.isEmpty(), "a module left out is not a part that failed: ${launcher.center.groups.value}")
+        awaitTrue("the answer to the launch") { launcher.center.groups.value.isNotEmpty() }
+        assertTrue(launcher.actions.launched.isEmpty())
+        assertEquals(listOf("pack:${pack.id}:launch"), launcher.center.groups.value.map { it.sourceKey }, "a module left out is not a part that failed")
     }
 
     // ── Catalogue ─────────────────────────────────────────────────────
@@ -1132,7 +1083,7 @@ class CoreKeysTest {
     )
 
     @Test
-    fun `a document that does not name the catalogue module has no catalogue keys, and nothing is said to be broken`() {
+    fun `a build without the catalogue module has no catalogue keys, and nothing is said to be broken`() {
         val launcher = Launcher(withCatalogue = false, notified = true)
         val page = launcher.composition().child(ScopeLevel.Page)
         catalogueIds.forEach { id -> assertNull(launcher.app.declarationOf(id), "$id is declared without the module") }
@@ -1215,16 +1166,16 @@ class CoreKeysTest {
         launcher.fire(app, PackKeys.PreviewReattach, "not-installed")
         awaitTrue("the preview") { launcher.source(app, PackKeys.ReattachPreviews)[pack.id] is ReattachPreviewView.Ready }
         assertEquals(
-            mapOf(pack.id to ReattachPreviewState.Ready(shownPreview).toView()),
+            mapOf(pack.id to ReattachPreviewView.Ready(shownPreview)),
             launcher.source(app, PackKeys.ReattachPreviews),
         )
 
         assertEquals(1, launcher.measured.get())
 
-        operations.value = mapOf(pack.id to PackOperation(pack.id, PackOperationKind.Repair, PackOperationPhase.Running(0, 0, "")))
+        operations.value = mapOf(pack.id to PackOperationView(PackOperationKind.Repair, OperationStatus.Running(0, 0, "")))
         awaitTrue("comparing while the work runs") { launcher.source(app, PackKeys.ReattachPreviews)[pack.id] == ReattachPreviewView.Comparing }
-        operations.value = mapOf(pack.id to PackOperation(pack.id, PackOperationKind.Repair, PackOperationPhase.Running(5, 9, "a.jar")))
-        operations.value = mapOf(pack.id to PackOperation(pack.id, PackOperationKind.Repair, PackOperationPhase.Repaired(1, 0)))
+        operations.value = mapOf(pack.id to PackOperationView(PackOperationKind.Repair, OperationStatus.Running(5, 9, "a.jar")))
+        operations.value = mapOf(pack.id to PackOperationView(PackOperationKind.Repair, OperationStatus.Repaired(1, 0)))
         // The end is the last change sent, and the collector takes changes in order, so
         // once the end has been measured nothing is left that could measure again.
         awaitTrue("measured again once it ended") {
@@ -1242,7 +1193,7 @@ class CoreKeysTest {
      */
     @Test
     fun `work dismissed early still ends, and a preview nobody forgets goes with what it kept`() {
-        val ops = MutableStateFlow<Map<String, PackOperation>>(emptyMap())
+        val ops = MutableStateFlow<Map<String, PackOperationView>>(emptyMap())
         val measured = AtomicInteger()
         val discarded = CopyOnWriteArrayList<String>()
         val store = ReattachPreviews(
@@ -1253,26 +1204,17 @@ class CoreKeysTest {
             keepFor  = 600.milliseconds,
         )
         store.request(pack)
-        awaitTrue("the preview") { store.previews.value[pack.id] is ReattachPreviewState.Ready }
+        awaitTrue("the preview") { store.previews.value[pack.id] is ReattachPreviewView.Ready }
 
-        ops.value = mapOf(pack.id to PackOperation(pack.id, PackOperationKind.Repair, PackOperationPhase.Running(0, 0, "")))
-        awaitTrue("comparing while it runs") { store.previews.value[pack.id] == ReattachPreviewState.Comparing }
+        ops.value = mapOf(pack.id to PackOperationView(PackOperationKind.Repair, OperationStatus.Running(0, 0, "")))
+        awaitTrue("comparing while it runs") { store.previews.value[pack.id] == ReattachPreviewView.Comparing }
         ops.value = emptyMap()
         awaitTrue("measured again though its end was never seen") {
-            measured.get() == 2 && store.previews.value[pack.id] is ReattachPreviewState.Ready
+            measured.get() == 2 && store.previews.value[pack.id] is ReattachPreviewView.Ready
         }
 
         awaitTrue("gone a while after it answered") { store.previews.value.isEmpty() }
         awaitTrue("and what it kept let go") { discarded.toList() == listOf(pack.id) }
-    }
-
-    @Test
-    fun `the launches source lists the packs in flight and drops one that ended`() {
-        val launcher = Launcher()
-        launcher.indications.setLaunchIndication(pack.id, LaunchIndication.Running)
-        awaitTrue("the pack in flight") { launcher.source(launcher.app, PackKeys.Launches) == mapOf(pack.id to PackLaunch.Running) }
-        launcher.indications.setLaunchIndication(pack.id, null)
-        awaitTrue("the pack dropped once it ended") { launcher.source(launcher.app, PackKeys.Launches).isEmpty() }
     }
 
     // ── Appearance and console ────────────────────────────────────────
@@ -1358,7 +1300,7 @@ class CoreKeysTest {
     }
 
     @Test
-    fun `a document that does not name the themes module has none of its keys, and nothing keeps a theme`() {
+    fun `a build without the themes module has none of its keys, and nothing keeps a theme`() {
         val launcher = Launcher(withThemes = false, notified = true)
         val page = launcher.composition().child(ScopeLevel.Page)
         (themeSources.map { it.id } + themeCommands.map { it.id }).forEach { id ->
@@ -1411,8 +1353,8 @@ class CoreKeysTest {
         var launch: ((String) -> Unit)? = null
         var stop: ((String) -> Unit)? = null
         var show: (() -> Unit)? = null
-        onEventThread {
-            val scene = ImageComposeScene(100, 100, density = Density(1f)) {
+        run {
+            val scene = TestScene(100, 100, density = Density(1f)) {
                 CompositionLocalProvider(
                     LocalSourceRegistry provides launcher.data,
                     LocalCommandRegistry provides launcher.commands,
@@ -1450,7 +1392,7 @@ class CoreKeysTest {
         assertEquals("Steve", session.name())
         assertEquals(true, dark)
         assertNotNull(launch).invoke(pack.id)
-        assertEquals("Steve", launcher.actions.launched.single().first.playerName)
+        assertEquals(listOf(pack to false), launcher.actions.launched.toList())
         assertNotNull(stop).invoke(pack.id)
         assertEquals(listOf(pack.id), launcher.actions.stopped)
         assertNotNull(show).invoke()

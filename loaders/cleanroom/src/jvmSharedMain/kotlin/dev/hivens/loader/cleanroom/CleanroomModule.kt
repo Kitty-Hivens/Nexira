@@ -2,8 +2,10 @@ package dev.hivens.loader.cleanroom
 
 import dev.hivens.launch.api.LaunchApi
 import dev.hivens.launch.api.loader.LoaderContribution
+import dev.hivens.launch.api.loader.LoaderMods
 import dev.hivens.launch.api.loader.LoaderResolver
 import dev.hivens.launch.api.loader.LoaderSetup
+import dev.hivens.loader.kit.ForgeFamily
 import dev.hivens.module.ApiVersion
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
@@ -11,8 +13,7 @@ import dev.hivens.module.api.ModuleStrings
 import dev.hivens.services.LevelServices
 
 /**
- * Cleanroom as the application carries it: compiled in, and brought in by a document that names [ID] like any jar
- * would be. A document that does not name it has no Cleanroom, and a pack asking for one is refused by name.
+ * Cleanroom as the application carries it: compiled in. A build without it has no Cleanroom, and a pack asking for one is refused by name.
  */
 object CleanroomModule : CompiledModule {
     const val ID: String = "nexira.loader.cleanroom"
@@ -32,9 +33,17 @@ internal object CleanroomLoader : LoaderContribution {
     override val id: String = "cleanroom"
     override val label: String = "Cleanroom"
     override val loader: String = "cleanroom"
+    override val rank: Int = 60
+
+    override fun serves(mcVersion: String): Boolean = mcVersion == CleanroomResolver.CLEANROOM_MINECRAFT
 
     /** Its builds are on its release page, which a launch does not read, so a pack names the one it wants. */
     override val needsVersion: Boolean = true
+
+    /** It runs on FML, so it runs Forge's mods and reads their manifests. No catalogue lists a mod for it by name. */
+    override fun mods(mcVersion: String): LoaderMods = ForgeFamily.launchwrapperMods()
+
+    override fun movesToLwjgl3(mcVersion: String): Boolean = serves(mcVersion)
 
     override fun open(services: LevelServices, setup: LoaderSetup): LoaderResolver = CleanroomResolver(setup)
 }

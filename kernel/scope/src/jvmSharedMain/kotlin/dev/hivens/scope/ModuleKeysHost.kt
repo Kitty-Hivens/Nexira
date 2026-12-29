@@ -9,6 +9,7 @@ import dev.hivens.services.HostApi
 import dev.hivens.services.SettingsChange
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.LevelServices
+import dev.hivens.services.Offer
 import dev.hivens.services.ServiceContext
 import dev.hivens.services.SettingsDomain
 import dev.hivens.services.SettingsStores
@@ -174,7 +175,7 @@ private class Declaration(val loader: ClassLoader?) : ModuleKeys {
 
     class DeclaredSource(val key: SourceKey<*>, val sample: (() -> Any?)?, val factory: SourceFactory<*>)
     class DeclaredCommand(val key: CommandKey<*>, val factory: CommandFactory<*>)
-    class DeclaredService(val level: ScopeLevel, val make: (ServiceContext) -> Any)
+    class DeclaredService(val level: ScopeLevel, val offer: Offer, val make: (ServiceContext) -> Any)
 
     val sources = LinkedHashMap<String, DeclaredSource>()
     val commands = LinkedHashMap<String, DeclaredCommand>()
@@ -216,9 +217,11 @@ private class Declaration(val loader: ClassLoader?) : ModuleKeys {
         ownedCommands[key.id] = key
     }
 
-    override fun <T : Any> service(level: ScopeLevel, type: KClass<T>, make: (ServiceContext) -> T) {
+    override fun <T : Any> service(level: ScopeLevel, type: KClass<T>, make: (ServiceContext) -> T) = service(level, type, Offer.Dependents, make)
+
+    override fun <T : Any> service(level: ScopeLevel, type: KClass<T>, offer: Offer, make: (ServiceContext) -> T) {
         if (type in services) return flaw("it declares the service ${type.qualifiedName} twice")
-        services[type] = DeclaredService(level, make)
+        services[type] = DeclaredService(level, offer, make)
     }
 
     // The value is read and changed through the store the host keeps, held to this module's
@@ -330,7 +333,7 @@ private class Declaration(val loader: ClassLoader?) : ModuleKeys {
         files.forEach { services.claimFile(it, moduleId) }
         this.services.forEach { (type, declared) ->
             val name = type.simpleName ?: "a service"
-            services.declare(declared.level, type as KClass<Any>, moduleId) { context ->
+            services.declare(declared.level, type as KClass<Any>, moduleId, declared.offer) { context ->
                 val declaration = live.declaration(name)
                 val now = declaration.services[type]?.takeIf { it.level == declared.level }
                     ?: error("module '$moduleId' no longer declares the service $name at ${declared.level}")

@@ -45,6 +45,7 @@ kotlin {
             dependencies {
                 api(project(":pages:wardrobe-page-api"))
                 api(project(":kernel:widget-api"))
+                implementation(project(":modules:file-picker-api"))
                 implementation(project(":modules:wardrobe-api"))
                 implementation(project(":modules:accounts-api"))
                 implementation(project(":pages:pages-api"))

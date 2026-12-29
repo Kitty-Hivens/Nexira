@@ -47,6 +47,7 @@ kotlin {
 
         getByName("jvmTest") {
             dependencies {
+                implementation(project.dependencies.testFixtures(project(":host:toolkit-compose")))
                 implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
                 // The scene drawn off screen to a picture, which needs Skia for this machine.

@@ -11,8 +11,7 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.services.LevelServices
 
 /**
- * LiteLoader as the application carries it: compiled in, and brought in by a document that names [ID] like any jar
- * would be. A document that does not name it has no LiteLoader, and a pack asking for one is refused by name.
+ * LiteLoader as the application carries it: compiled in. A build without it has no LiteLoader, and a pack asking for one is refused by name.
  *
  * It brings one loader and nothing else: no widget, no key, no screen.
  */
@@ -38,6 +37,15 @@ internal object LiteLoaderLoader : LoaderContribution {
     override val id: String = "liteloader"
     override val label: String = "LiteLoader"
     override val loader: String = "liteloader"
+    override val rank: Int = 80
+
+    override fun serves(mcVersion: String): Boolean = mcVersion in VERSIONS
 
     override fun open(services: LevelServices, setup: LoaderSetup): LoaderResolver = LiteLoaderResolver(setup)
+
+    /** The versions its index has builds for, written out here since the index is on the network. LiteLoader is finished and gains none. */
+    private val VERSIONS = setOf(
+        "1.5.2", "1.6.2", "1.6.4", "1.7.2", "1.7.10", "1.8", "1.8.9", "1.9", "1.9.4",
+        "1.10", "1.10.2", "1.11", "1.11.2", "1.12", "1.12.1", "1.12.2",
+    )
 }

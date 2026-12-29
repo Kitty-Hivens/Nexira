@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -55,12 +54,13 @@ import dev.hivens.ui.nx.PlayLayout
 import dev.hivens.ui.press.clickable
 import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.lastPlayedLabel
-import dev.hivens.pack.ui.kit.rememberPackArt
+import dev.hivens.pack.ui.kit.playtimeLabel
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
+import dev.hivens.pack.ui.kit.coverSeed
 import dev.hivens.pack.ui.kit.decorativePair
 import dev.hivens.ui.theme.familyForText
 import dev.hivens.widget.api.rememberProps
@@ -207,7 +207,6 @@ internal data class PackListColumns(val runsOn: Boolean, val played: Boolean, va
 
 @Composable
 private fun PackRow(pack: PackView, columns: PackListColumns, appState: SessionState?, show: (Show) -> Unit) {
-    val s = strings(HomePageModule.ID)
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val control = rememberLaunchControl(pack, appState)
@@ -216,7 +215,7 @@ private fun PackRow(pack: PackView, columns: PackListColumns, appState: SessionS
         modifier = Modifier
             .fillMaxWidth()
             .height(ROW_HEIGHT)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(NxShapes.control)
             .background(NxInk.main.copy(alpha = if (hovered) HOVER_ALPHA else 0f))
             .hoverable(interaction)
             .clickable(interactionSource = interaction, indication = null) { show(PackPage.show(pack.id)) }
@@ -240,6 +239,7 @@ private fun PackRow(pack: PackView, columns: PackListColumns, appState: SessionS
                 style    = NxType.bodySmall,
                 color    = NxInk.quiet,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1.4f),
             )
         }
@@ -249,6 +249,7 @@ private fun PackRow(pack: PackView, columns: PackListColumns, appState: SessionS
                 style    = NxType.bodySmall,
                 color    = NxInk.quiet,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -256,12 +257,12 @@ private fun PackRow(pack: PackView, columns: PackListColumns, appState: SessionS
             Box(Modifier.weight(1.2f)) {
                 PendingUpdateBadge(pack.id, tone = NxMetaChipTone.Surface)
             }
-            val hours = pack.playtimeSeconds / 3600
             NxText(
-                text     = if (hours > 0) s.text("homeFactHours", hours) else "",
+                text     = playtimeLabel(pack.playtimeSeconds).orEmpty(),
                 style    = NxType.bodyMedium,
                 color    = NxInk.quiet,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.width(HOURS_WIDTH),
             )
         }
@@ -290,9 +291,8 @@ private fun RowPlay(quickLaunch: QuickLaunchTarget, visible: Boolean) {
 /** The pack's icon when it has one, a square of its fill when it does not. */
 @Composable
 private fun PackMark(pack: PackView, modifier: Modifier) {
-    val art = rememberPackArt(pack)
-    val (hueA, hueB) = decorativePair(pack.id)
-    Picture(art.iconUrl, modifier.clip(NxShapes.mark)) {
+    val (hueA, hueB) = decorativePair(coverSeed(pack))
+    Picture(pack.iconUrl, modifier.clip(NxShapes.mark)) {
         Box(Modifier.matchParentSize().pixelArtBackground(pack.id, hueA, hueB))
     }
 }
@@ -300,7 +300,7 @@ private fun PackMark(pack: PackView, modifier: Modifier) {
 private val ROW_HEIGHT = 52.dp
 private val RULE = 1.dp
 private val MARK = 32.dp
-private val HOURS_WIDTH = 64.dp
+private val HOURS_WIDTH = 96.dp
 private val PLAY_WIDTH = 40.dp
 private const val HOVER_ALPHA = 0.05f
 

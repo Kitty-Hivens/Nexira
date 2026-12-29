@@ -21,7 +21,7 @@ import dev.hivens.module.ApiVersion
  * system.
  */
 object CursorSystemModule : CompiledModule {
-    /** What a document names this module by, and what a module that stands on it requires. */
+    /** What a requirement names this module by, and what a module that stands on it requires. */
     const val ID: String = "nexira.look.cursor.system"
 
     /** The family it answers the cursor axis as, which a pack names it by. */

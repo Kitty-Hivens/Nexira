@@ -1,9 +1,13 @@
 package dev.hivens.launcher.instance
 
-import dev.hivens.core.api.dto.modrinth.ModrinthDependency
-import dev.hivens.core.api.dto.modrinth.ModrinthFile
-import dev.hivens.core.api.dto.modrinth.ModrinthHashes
-import dev.hivens.core.api.dto.modrinth.ModrinthVersion
+import dev.hivens.pack.content.InstanceContentManager
+import dev.hivens.pack.content.ContentKind
+import dev.hivens.pack.content.ContentRef
+import dev.hivens.catalogue.api.BuildDependency
+import dev.hivens.catalogue.api.BuildFile
+import dev.hivens.catalogue.api.DependencyKind
+import dev.hivens.catalogue.api.ProjectBuild
+import dev.hivens.catalogue.api.VersionChannel
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -14,7 +18,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-import dev.hivens.launcher.content.ContentKind
 import dev.hivens.launcher.content.ModUpdateChannel
 
 /**
@@ -35,7 +38,7 @@ class ModUpdatesTest {
         sha1: String,
         fileName: String = "mod-$number.jar",
         type: String = "release",
-    ) = ModrinthVersion(
+    ) = ProjectBuild(
         id            = "v-$number",
         projectId     = "proj",
         name          = number,
@@ -45,7 +48,7 @@ class ModUpdatesTest {
         loaders       = listOf("neoforge"),
         datePublished = published,
         files         = listOf(
-            ModrinthFile(hashes = ModrinthHashes(sha1), url = "https://cdn/$fileName", filename = fileName, primary = true, size = 10),
+            BuildFile(filename = fileName, size = 10, primary = true, url = "https://cdn/$fileName", sha1 = sha1),
         ),
     )
 
@@ -55,7 +58,7 @@ class ModUpdatesTest {
 
     @Test
     fun `an answer that is the installed file is not an update`() {
-        val current = version("1.0", "2026-01-01", sha1 = "aaaa")
+        val current = version("1.0", "2026-01-01T00:00:00Z", sha1 = "aaaa")
         assertNull(
             updateFrom(ref, installedSha1 = "aaaa", installedVersion = "1.0", candidates = listOf(current)),
             "the endpoint answers with the newest MATCHING version, which for a current file is itself",
@@ -64,7 +67,7 @@ class ModUpdatesTest {
 
     @Test
     fun `a differing hash is the update, and it carries what to download`() {
-        val next = version("1.1", "2026-02-01", sha1 = "bbbb", fileName = "mod-1.1.jar")
+        val next = version("1.1", "2026-02-01T00:00:00Z", sha1 = "bbbb", fileName = "mod-1.1.jar")
         val update = updateFrom(ref, "aaaa", "1.0", listOf(next))
         assertNotNull(update)
         update!!
@@ -78,14 +81,14 @@ class ModUpdatesTest {
 
     @Test
     fun `hash comparison ignores case`() {
-        val current = version("1.0", "2026-01-01", sha1 = "AAAA")
+        val current = version("1.0", "2026-01-01T00:00:00Z", sha1 = "AAAA")
         assertNull(updateFrom(ref, "aaaa", "1.0", listOf(current)))
     }
 
     @Test
     fun `the newest by publish date wins, whatever order they arrive in`() {
-        val older = version("1.1", "2026-02-01", sha1 = "bbbb")
-        val newer = version("1.2", "2026-03-01", sha1 = "cccc")
+        val older = version("1.1", "2026-02-01T00:00:00Z", sha1 = "bbbb")
+        val newer = version("1.2", "2026-03-01T00:00:00Z", sha1 = "cccc")
         val update = updateFrom(ref, "aaaa", "1.0", listOf(newer, older))!!
         assertEquals("1.2", update.versionNumber)
         val reordered = updateFrom(ref, "aaaa", "1.0", listOf(older, newer))!!
@@ -94,11 +97,8 @@ class ModUpdatesTest {
 
     @Test
     fun `a version carrying no file is skipped rather than crashing the check`() {
-        val empty = ModrinthVersion(
-            id = "v-broken", projectId = "proj", name = "broken", versionNumber = "1.3",
-            datePublished = "2026-04-01", files = emptyList(),
-        )
-        val good = version("1.1", "2026-02-01", sha1 = "bbbb")
+        val empty = version("1.3", "2026-04-01T00:00:00Z", sha1 = "cccc").copy(files = emptyList())
+        val good = version("1.1", "2026-02-01T00:00:00Z", sha1 = "bbbb")
         val update = updateFrom(ref, "aaaa", "1.0", listOf(empty, good))!!
         assertEquals("1.1", update.versionNumber, "one malformed project must not cost the others their answer")
         assertNull(updateFrom(ref, "aaaa", "1.0", listOf(empty)))
@@ -115,29 +115,41 @@ class ModUpdatesTest {
     fun `a release older than the installed beta is not an update`() {
         // Exactly the Iris case: 1.8.14-beta.1 installed, and the release channel
         // answers with 1.8.12 from a year earlier. Different hash, older build.
-        val older = version("1.8.12", "2025-06-17", sha1 = "bbbb")
+        val older = version("1.8.12", "2025-06-17T00:00:00Z", sha1 = "bbbb")
         assertNull(
-            updateFrom(ref, "aaaa", "1.8.14-beta.1", listOf(older), installedPublishedAt = "2026-06-13"),
+            updateFrom(ref, "aaaa", "1.8.14-beta.1", listOf(older), installedPublishedAt = "2026-06-13T00:00:00Z"),
             "asking the release channel about a beta must not offer a rollback as an upgrade",
         )
     }
 
     @Test
     fun `a build published the same instant is not an update either`() {
-        val same = version("1.1", "2026-02-01", sha1 = "bbbb")
-        assertNull(updateFrom(ref, "aaaa", "1.1", listOf(same), installedPublishedAt = "2026-02-01"))
+        val same = version("1.1", "2026-02-01T00:00:00Z", sha1 = "bbbb")
+        assertNull(updateFrom(ref, "aaaa", "1.1", listOf(same), installedPublishedAt = "2026-02-01T00:00:00Z"))
+    }
+
+    @Test
+    fun `builds are told apart by the moment and not by the text of the date`() {
+        // As text the whole second sorts above the half after it.
+        val half = version("1.2", "2026-02-01T10:00:00.5Z", sha1 = "cccc")
+        val whole = version("1.1", "2026-02-01T10:00:00Z", sha1 = "bbbb")
+
+        assertEquals("1.2", updateFrom(ref, "aaaa", "1.0", listOf(whole, half))?.versionNumber)
+        assertEquals("1.2", updateFrom(ref, "bbbb", "1.1", listOf(half), installedPublishedAt = whole.datePublished)?.versionNumber)
+        assertTrue(isBehind(whole, half))
+        assertFalse(isBehind(half, whole))
     }
 
     @Test
     fun `a genuinely newer build still comes through`() {
-        val newer = version("1.2", "2026-03-01", sha1 = "cccc")
-        val update = updateFrom(ref, "aaaa", "1.1", listOf(newer), installedPublishedAt = "2026-02-01")!!
+        val newer = version("1.2", "2026-03-01T00:00:00Z", sha1 = "cccc")
+        val update = updateFrom(ref, "aaaa", "1.1", listOf(newer), installedPublishedAt = "2026-02-01T00:00:00Z")!!
         assertEquals("1.2", update.versionNumber)
     }
 
     @Test
-    fun `a file Modrinth cannot date falls back to the hash`() {
-        val other = version("1.2", "2026-03-01", sha1 = "cccc")
+    fun `a file the source cannot date falls back to the hash`() {
+        val other = version("1.2", "2026-03-01T00:00:00Z", sha1 = "cccc")
         val update = updateFrom(ref, "aaaa", "1.1", listOf(other), installedPublishedAt = null)!!
         assertEquals("1.2", update.versionNumber, "no date to compare means the hash decides, as before")
     }
@@ -163,34 +175,13 @@ class ModUpdatesTest {
         assertEquals(ModUpdateChannel.Alpha, effectiveChannel(ModUpdateChannel.Alpha, "release"))
     }
 
-    // ── which loaders each folder is asked about ─────────────────────────────
-
-    @Test
-    fun `each folder is asked about the loaders its content is published for`() {
-        assertEquals(listOf("neoforge"), loadersFor(ContentKind.Mod, "neoforge"))
-        assertEquals(listOf("minecraft", "canvas", "vanilla"), loadersFor(ContentKind.ResourcePack, "neoforge"), "a shader the game reads from a resource pack lives there too")
-        assertEquals(listOf("iris", "optifine"), loadersFor(ContentKind.ShaderPack, "neoforge"))
-    }
-
-    @Test
-    fun `a mod is asked about every loader whose mods the pack runs`() {
-        assertEquals(listOf("quilt", "fabric"), loadersFor(ContentKind.Mod, "quilt"))
-        assertEquals(listOf("neoforge", "forge"), loadersFor(ContentKind.Mod, "neoforge", "1.20.1"))
-    }
-
-    @Test
-    fun `a vanilla instance has no loader to ask a mod about`() {
-        assertTrue(loadersFor(ContentKind.Mod, "").isEmpty())
-        assertEquals(listOf("minecraft", "canvas", "vanilla"), loadersFor(ContentKind.ResourcePack, ""), "a resource pack is published for the game, not for a loader")
-    }
-
     // ── what an install has to drag along ────────────────────────────────────
 
-    private fun dep(project: String?, type: String = "required", versionId: String? = null) =
-        ModrinthDependency(projectId = project, versionId = versionId, dependencyType = type)
+    private fun dep(project: String?, kind: DependencyKind = DependencyKind.Required, buildId: String? = null) =
+        BuildDependency(kind, projectId = project, buildId = buildId)
 
-    private fun withDeps(vararg deps: ModrinthDependency) =
-        version("1.0", "2026-01-01", sha1 = "aaaa").copy(dependencies = deps.toList())
+    private fun withDeps(vararg deps: BuildDependency) =
+        version("1.0", "2026-01-01T00:00:00Z", sha1 = "aaaa").copy(dependencies = deps.toList())
 
     @Test
     fun `required dependencies are what gets fetched`() {
@@ -203,9 +194,9 @@ class ModUpdatesTest {
     fun `optional, embedded and incompatible are left alone`() {
         val v = withDeps(
             dep("curios"),
-            dep("jei", type = "optional"),
-            dep("fabric_api", type = "embedded"),
-            dep("embeddium", type = "incompatible"),
+            dep("jei", DependencyKind.Optional),
+            dep("fabric_api", DependencyKind.Embedded),
+            dep("embeddium", DependencyKind.Incompatible),
         )
         assertEquals(listOf("curios"), requiredDependencies(v, emptySet()).map { it.projectId },
             "a suggestion is not an instruction, and an embedded jar is already inside")
@@ -220,10 +211,10 @@ class ModUpdatesTest {
     }
 
     @Test
-    fun `a pinned dependency survives with its version id`() {
-        val v = withDeps(dep("sodium", versionId = "Pb3OXVqC"))
+    fun `a pinned dependency survives with its build id`() {
+        val v = withDeps(dep("sodium", buildId = "Pb3OXVqC"))
         val needed = requiredDependencies(v, emptySet())
-        assertEquals("Pb3OXVqC", needed.single().versionId, "the author pinned a build; the installer must honour it")
+        assertEquals("Pb3OXVqC", needed.single().buildId, "the author pinned a build; the installer must honour it")
     }
 
     @Test
@@ -236,9 +227,10 @@ class ModUpdatesTest {
 
     @Test
     fun `the release ladder widens one rung at a time`() {
-        assertEquals(listOf(listOf("release"), listOf("beta"), listOf("alpha")), ModUpdateChannel.Release.rungs)
-        assertEquals(listOf(listOf("release", "beta"), listOf("alpha")), ModUpdateChannel.Beta.rungs)
-        assertEquals(listOf(listOf("release", "beta", "alpha")), ModUpdateChannel.Alpha.rungs)
+        val (release, beta, alpha) = VersionChannel.entries
+        assertEquals(listOf(setOf(release), setOf(beta), setOf(alpha)), ModUpdateChannel.Release.rungs)
+        assertEquals(listOf(setOf(release, beta), setOf(alpha)), ModUpdateChannel.Beta.rungs)
+        assertEquals(listOf(setOf(release, beta, alpha)), ModUpdateChannel.Alpha.rungs)
     }
 
     // ── the swap on disk ─────────────────────────────────────────────────────
@@ -315,26 +307,26 @@ class ModUpdatesTest {
     @Test
     fun `only a required dependency that names a build is a pin`() {
         val deps = listOf(
-            ModrinthDependency(projectId = "a", versionId = "a-2"),
-            ModrinthDependency(projectId = "b"),
-            ModrinthDependency(projectId = "c", versionId = "c-1", dependencyType = "optional"),
-            ModrinthDependency(versionId = "d-1"),
+            dep("a", buildId = "a-2"),
+            dep("b"),
+            dep("c", DependencyKind.Optional, buildId = "c-1"),
+            dep(null, buildId = "d-1"),
         )
         assertEquals(listOf("a"), pinnedRequirements(deps).map { it.projectId })
     }
 
     @Test
     fun `an installed build is behind a pin only when it is older`() {
-        val pinned = version("2.0", "2026-03-01", sha1 = "b")
-        assertTrue(isBehind(version("1.0", "2026-01-01", sha1 = "a"), pinned))
-        assertFalse(isBehind(version("2.0", "2026-03-01", sha1 = "b"), pinned), "the pinned build itself")
-        assertFalse(isBehind(version("3.0", "2026-05-01", sha1 = "c"), pinned), "newer stays, stepping back would break whatever needed it")
+        val pinned = version("2.0", "2026-03-01T00:00:00Z", sha1 = "b")
+        assertTrue(isBehind(version("1.0", "2026-01-01T00:00:00Z", sha1 = "a"), pinned))
+        assertFalse(isBehind(version("2.0", "2026-03-01T00:00:00Z", sha1 = "b"), pinned), "the pinned build itself")
+        assertFalse(isBehind(version("3.0", "2026-05-01T00:00:00Z", sha1 = "c"), pinned), "newer stays, stepping back would break whatever needed it")
     }
 
     @Test
     fun `an update and a picked build carry when they were published`() {
-        val newer = version("2.0", "2026-03-01", sha1 = "bbbb")
-        assertEquals("2026-03-01", updateFrom(ref, "aaaa", "1.0", listOf(newer))?.datePublished)
-        assertEquals("2026-03-01", newer.swapFor(ref, "1.0")?.datePublished)
+        val newer = version("2.0", "2026-03-01T00:00:00Z", sha1 = "bbbb")
+        assertEquals("2026-03-01T00:00:00Z", updateFrom(ref, "aaaa", "1.0", listOf(newer))?.datePublished)
+        assertEquals("2026-03-01T00:00:00Z", newer.swapFor(ref, "1.0")?.datePublished)
     }
 }

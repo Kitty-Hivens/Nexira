@@ -1,6 +1,6 @@
 package dev.hivens.ui.bootstrap
 
-import dev.hivens.launcher.CrashReporter
+import dev.hivens.diagnostics.api.CrashReports
 import dev.hivens.launcher.bootstrap.LauncherBootstrap
 import dev.hivens.ui.diag.CrashNotice
 import dev.hivens.ui.diag.ShellRecovery
@@ -11,14 +11,12 @@ import dev.hivens.services.Declarations
 import org.slf4j.LoggerFactory
 import java.util.concurrent.CompletableFuture
 import java.nio.file.Path
-import java.util.concurrent.atomic.AtomicReference
 
 /**
  * The GUI's pre-Compose pipeline, composed from [LauncherBootstrap]'s
  * AWT-free pieces plus the toolkit-touching steps that stay out of the
  * engine module: the Skiko cap, the X11 WM_CLASS override,
- * the display diagnostics line, and a crash handler that surfaces the Swing
- * dialog.
+ * the display diagnostics line, and a crash handler that tells the desktop.
  *
  * Split to put a window up before the heavy boot work runs:
  *
@@ -34,16 +32,8 @@ import java.util.concurrent.atomic.AtomicReference
  */
 object GuiBootstrap {
 
-    /**
-     * Values the window host needs before the services exist. [crashReporter] is a
-     * mutable ref: it starts wired to the initial (pre-move) paths so a
-     * crash during boot still produces a report, and [completeBoot] swaps in
-     * the post-move instance.
-     */
-    class PreBoot(
-        val core: LauncherBootstrap.PreWindow,
-        val crashReporter: AtomicReference<CrashReporter>,
-    ) {
+    /** Values the window host needs before the services exist. */
+    class PreBoot(val core: LauncherBootstrap.PreWindow) {
         /**
          * The document a window is made from before the store exists, as the store would draw it: the person's own
          * where they have one this build reads, the standard one otherwise. Read as it is on disk each time it is
@@ -73,10 +63,7 @@ object GuiBootstrap {
         // what a log attached to a report has to answer first.
         DisplayDiagnostics.logEnvironment()
 
-        // Pre-move reporter: good enough for a crash during boot. Swapped
-        // for the post-move instance by completeBoot.
-        val reporter = AtomicReference(CrashReporter(core.initialPaths))
-        installGuiCrashHandler(reporter, core.initialPaths.dataDir)
+        installGuiCrashHandler(core.initialPaths.dataDir)
 
         // A launcher that has never run has no settings file, and the two things
         // the very first window shows, its language and whether it is dark, would
@@ -85,7 +72,7 @@ object GuiBootstrap {
         // in the user's language, not just the shell behind it.
         FirstRunDefaults.seed(core.initialPaths.dataDir)
 
-        return PreBoot(core, reporter)
+        return PreBoot(core)
     }
 
     /**
@@ -99,23 +86,19 @@ object GuiBootstrap {
         onPhase: (LauncherBootstrap.Phase) -> Unit = {},
     ): LauncherBootstrap.Result {
         val core = LauncherBootstrap.completeCore(pre.core, relockOnMove = true, onPhase = onPhase)
-        pre.crashReporter.set(core.crashReporter)
         return LauncherBootstrap.finishBoot(core, extra, onPhase)
     }
 
     /**
-     * GUI crash handler: persists the report AND surfaces the Swing dialog.
-     * This is the single edge that would otherwise drag AWT/Swing into the
-     * headless engine module. Reads the reporter through the ref so a crash
-     * after a data-dir move reports against the live paths.
+     * What is done with a throw nobody caught: the report is written, and the desktop is told.
      */
-    private fun installGuiCrashHandler(crashReporter: AtomicReference<CrashReporter>, dataDir: Path) {
-        // Touched while the process is healthy. The dialog is loaded lazily
-        // otherwise, and the one moment it is wanted is the one where loading a
+    private fun installGuiCrashHandler(dataDir: Path) {
+        // Touched while the process is healthy. Both are loaded lazily
+        // otherwise, and the one moment they are wanted is the one where loading a
         // class may no longer work -- a replaced image, a rebuild over a live
-        // process. The log this was found in shows exactly that: the crash was
-        // reported to disk and then the dialog meant to surface it failed too.
+        // process.
         val _ = runCatching { CrashNotice::class.java.name }
+        val reports = runCatching { CrashReports.found }.getOrNull()
         // Same reasoning, one layer earlier. ShellRecovery is the enum
         // recordShellCrash returns, and its first executed reference is inside
         // crash handling itself, so a process whose classes have gone out from
@@ -129,17 +112,9 @@ object GuiBootstrap {
             // `application {}` and are recovered by the restart loop in
             // dev.hivens.ui.runLauncher instead -- they never reach here.
             runCatching {
-                val reporter   = crashReporter.get()
-                val report     = reporter.generate(throwable, thread)
-                val reportFile = reporter.saveToDisk(report)
-                // invokeLater dispatches AFTER this runCatching returns, so the
-                // dialog runs unguarded on the EDT. Any throw there -- a missing
-                // dialog class in a stale/packaged build, no display, a Swing
-                // error -- would land back in THIS handler and loop forever,
-                // flooding the log. Guard it so a failed dialog degrades to the
-                // saved report plus one log line.
-                runCatching { CrashNotice.show(report, reportFile, dataDir) }
-                    .onFailure { handlerLog.error("Could not tell the desktop about the crash; the report is at {}", reportFile, it) }
+                val report = reports?.write(throwable, thread) ?: return@runCatching
+                runCatching { CrashNotice.show(report, dataDir) }
+                    .onFailure { handlerLog.error("Could not tell the desktop about the crash; the report is at {}", report.file, it) }
             }.onFailure { handlerLog.error("Crash reporting itself failed", it) }
         }
     }

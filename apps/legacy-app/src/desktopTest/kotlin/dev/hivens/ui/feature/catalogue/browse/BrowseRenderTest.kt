@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -39,13 +39,10 @@ import dev.hivens.catalogue.api.ProjectKind
 import dev.hivens.catalogue.api.SearchFilter
 import dev.hivens.catalogue.api.SourceOption
 import dev.hivens.catalogue.api.SourceView
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
-import dev.hivens.launcher.modrinth.acceptedLoaders
-import dev.hivens.launcher.sources.PackArtResolver
-import dev.hivens.launcher.sources.SourceWorks
 import dev.hivens.source.mirror.MirrorPackSource
 import dev.hivens.source.mirror.MirrorSourceModule
 import dev.hivens.source.modrinth.ModrinthPackSource
@@ -154,9 +151,10 @@ class BrowseRenderTest {
 
     @Test
     fun `project cards in every install state, wide and narrow`() {
-        sheet("browse-project-cards", width = 1100, height = 1060) {
-            Caption("с паком: ставится / ставим / стоит / не легло, с причиной")
+        sheet("browse-project-cards", width = 1100, height = 1230) {
+            Caption("с паком: ставится / после игры / ставим / стоит / не легло, с причиной")
             ProjectCard(sodium, onOpen = {}, action = { CardInstall(CardPhase.Offered) {} })
+            ProjectCard(sodium, onOpen = {}, action = { CardInstall(CardPhase.AfterGame) {} })
             ProjectCard(iris, onOpen = {}, action = { CardInstall(CardPhase.Working) {} })
             ProjectCard(lithium, onOpen = {}, action = { CardInstall(CardPhase.Installed) {} })
             ProjectCard(
@@ -199,7 +197,7 @@ class BrowseRenderTest {
         iconUrl = "",
     )
 
-    private class FakeRepo(packs: List<PackInstance>) : IPackRepository {
+    private class FakeRepo(packs: List<PackInstance>) : PackRepository {
         private val flow = MutableStateFlow(packs)
         override fun observe(): StateFlow<List<PackInstance>> = flow
         override suspend fun list(): List<PackInstance> = flow.value
@@ -264,9 +262,8 @@ class BrowseRenderTest {
         val data: Path = Files.createTempDirectory("nexira-browse-render")
         services.close()
         services = testGraph { graph ->
-            single<IPackRepository> { FakeRepo(listOf(local)) }
+            single<PackRepository> { FakeRepo(listOf(local)) }
             single { data }
-            single { PackArtResolver(SourceWorks()) }
             single { LevelScope.app(sources, graph.app, Dispatchers.Unconfined, commands) }
 
         }
@@ -276,7 +273,7 @@ class BrowseRenderTest {
     /** What the pack decides for a kind it takes: its game version, and for mods the loaders it runs. */
     private fun lockedBy(target: BrowseTarget, kind: ProjectKind): List<SearchFilter> = buildList {
         add(SearchFilter(FilterField.GameVersion, target.mcVersion))
-        if (kind == ProjectKind.Mod) acceptedLoaders(target.loader, target.mcVersion).forEach { add(SearchFilter(FilterField.Loader, it)) }
+        if (kind == ProjectKind.Mod) add(SearchFilter(FilterField.Loader, target.loader))
     }
 
     @Composable
@@ -364,7 +361,7 @@ class BrowseRenderTest {
     @OptIn(ExperimentalComposeUiApi::class)
     private fun sheet(name: String, width: Int, height: Int, padded: Boolean = true, body: @Composable () -> Unit) {
         val d = 2f
-        val scene = ImageComposeScene((width * d).toInt(), (height * d).toInt(), density = Density(d)) {
+        val scene = TestScene((width * d).toInt(), (height * d).toInt(), density = Density(d)) {
             HostGraph(services) {
                 // A pack card's badge names its source among the ones brought in.
                 CompositionLocalProvider(LocalSourceRegistry provides sources) {

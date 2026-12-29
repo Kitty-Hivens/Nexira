@@ -5,13 +5,14 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.compose)
     alias(libs.plugins.kotlin.compose.compiler)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.kmp.library)
+    alias(libs.plugins.ksp)
 }
 
-// An installed pack's page: its hero with the launch control, the tabs of its content, files, worlds and logs, the
-// version picker of a mod, and the settings sheet with its sections. It answers the pack page's API, over the pages,
-// the packs, the console and the engine the host offers, drawn with the kit and the pack kit. What it plays videos with
-// and where its content tab says what it has selected are the window's, which whoever draws the page hands it.
+// An installed pack's page: its content, files, worlds and logs, the version picker of a mod, the settings sheet with its
+// sections, and the stage, the style they are drawn in unless another module's is chosen. It answers the pack page's API, over the pages,
+// the packs, the console and the engine the host offers, drawn with the kit and the pack kit.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
@@ -46,22 +47,33 @@ kotlin {
                 api(project(":pages:pack-page-api"))
                 api(project(":modules:activity-api"))
                 api(project(":kernel:widget-api"))
+                implementation(project(":modules:file-picker-api"))
                 implementation(project(":pages:pack-ui-kit"))
                 // The banner's video, which the media module plays where one is brought in.
                 implementation(project(":modules:media-api"))
                 implementation(project(":pages:pages-api"))
+                // What the page leads to, and the way back from it.
+                implementation(project(":pages:history-api"))
+                implementation(project(":pages:pack-versions-page-api"))
+                implementation(project(":pages:project-page-api"))
+                implementation(project(":pages:browse-page-api"))
                 implementation(project(":modules:packs-api"))
                 implementation(project(":modules:accounts-api"))
                 implementation(project(":modules:catalogue-api"))
                 implementation(project(":modules:console-api"))
+                // The worlds of the pack, drawn by whatever module brings their widget.
+                implementation(project(":modules:worlds-api"))
                 // The console view a pack's logs are read in.
                 implementation(project(":pages:console-page"))
                 implementation(project(":modules:i18n-api"))
+                implementation(project(":modules:system-api"))
                 implementation(project(":artifacts:machine"))
                 implementation(project(":artifacts:jvm-args"))
                 implementation(project(":engine:launch"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-launcher"))
+                implementation(project(":engine:pack-content"))
+                implementation(project(":engine:pack-scan"))
                 implementation(project(":ui:nx-ui"))
                 implementation(project(":ui:ui-layers"))
                 implementation(libs.compose.foundation)
@@ -90,4 +102,16 @@ kotlin {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+}
+
+// The host's registry, one per target, under a name of this module's own: two modules emitting
+// the processor's default object would collide on the classpath and one would lose its widgets.
+dependencies {
+    add("kspJvm", project(":kernel:widget-processor"))
+    add("kspAndroid", project(":kernel:widget-processor"))
+}
+
+ksp {
+    arg("widgetRegistryPackage", "dev.hivens.pack.page.generated")
+    arg("widgetRegistryName", "PackPageWidgetRegistry")
 }

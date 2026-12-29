@@ -1,8 +1,5 @@
 package dev.hivens.players
 
-import dev.hivens.scope.valueOrNull
-import dev.hivens.scope.rememberScopedSource
-import dev.hivens.ui.widgets.services.PlaybackKeys
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
@@ -23,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,9 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.hivens.ui.audio.PlaybackState
-import dev.hivens.ui.audio.RepeatMode
-import dev.hivens.ui.audio.TrackInfo
+import dev.hivens.player.api.RepeatMode
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
@@ -58,7 +52,6 @@ import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxMedia
 import dev.hivens.ui.theme.OnFill
 import dev.hivens.ui.theme.familyForText
-import dev.hivens.ui.widgets.services.MusicPlayerService
 import dev.hivens.widget.api.rememberProps
 import dev.hivens.widget.model.PropLabel
 import dev.hivens.widget.model.PropRange
@@ -119,16 +112,15 @@ data class ColumnPlayerProps(
 @Composable
 fun ColumnPlayerWidget(instance: WidgetInstance) {
     val p = instance.rememberProps<ColumnPlayerProps>()
-    val player = rememberScopedSource(PlaybackKeys.Player).valueOrNull() ?: return
-    val state by player.state.collectAsState()
-    val volume by player.volume.collectAsState()
-    val repeat by player.repeat.collectAsState()
-    val queue by player.queue.collectAsState()
-    val track by player.track.collectAsState()
+    val player = rememberPlayer() ?: return
+    val state = player.state
+    val volume = player.volume
+    val repeat = player.repeat
+    val track = player.track
     val scope = rememberCoroutineScope()
 
     val openTracks = rememberAudioFilesPicker(scope) { player.open(it) }
-    val waveform = rememberWaveform(state.file)
+    val waveform = rememberWaveform(player.file)
 
     ColumnPlayerCard(
         state       = state,
@@ -136,11 +128,11 @@ fun ColumnPlayerWidget(instance: WidgetInstance) {
         waveform    = waveform,
         volume      = volume,
         repeat      = repeat,
-        queueSize   = queue.size,
+        queueSize   = player.queueSize,
         showCover   = p.showCover,
         maxSide     = p.size.coerceIn(88, 320).dp,
         onPick      = openTracks,
-        onPlayPause = { if (state is PlaybackState.Playing) player.pause() else player.play() },
+        onPlayPause = { player.playOrPause() },
         onStop      = { player.stop() },
         onVolume    = { player.setVolume(it) },
         onRepeat    = { player.setRepeat(it) },
@@ -153,8 +145,8 @@ fun ColumnPlayerWidget(instance: WidgetInstance) {
 /** The card over plain data, so it renders off-screen across palettes. */
 @Composable
 internal fun ColumnPlayerCard(
-    state: PlaybackState,
-    track: TrackInfo?,
+    state: Transport,
+    track: ShownTrack?,
     waveform: Waveform?,
     volume: Float,
     repeat: RepeatMode,
@@ -172,8 +164,8 @@ internal fun ColumnPlayerCard(
     modifier: Modifier = Modifier,
 ) {
     val s = strings(PlayersModule.ID)
-    val idle = state is PlaybackState.Idle
-    val loaded = !idle && state !is PlaybackState.Error
+    val idle = state.idle
+    val loaded = !idle && !state.failed
     val duration = durationMsOf(state)
     var menuOpen by remember { mutableStateOf(false) }
 
@@ -224,7 +216,7 @@ internal fun ColumnPlayerCard(
                     )
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f).fillMaxHeight()) {
-                        val name = playerTitle(state, track, s)
+                        val name = playerTitle(track, s)
                         NxText(
                             text       = name,
                             style      = NxType.bodyMedium,
@@ -286,8 +278,8 @@ internal fun ColumnPlayerCard(
                             contentAlignment = Alignment.Center,
                         ) {
                             NxIconButton(
-                                icon               = if (state is PlaybackState.Playing) NxIcon.Pause else NxIcon.PlayArrow,
-                                contentDescription = if (state is PlaybackState.Playing) s.text("audioPause") else s.text("audioPlay"),
+                                icon               = if (state.playing) NxIcon.Pause else NxIcon.PlayArrow,
+                                contentDescription = if (state.playing) s.text("audioPause") else s.text("audioPlay"),
                                 onClick            = onPlayPause,
                                 tint               = NxInk.main,
                                 enabled            = loaded,

@@ -34,16 +34,13 @@ object RenderBackend {
     /** The published backend, or null while none has been. */
     val published: String? get() = cached
 
-    /** Records the backend the host found. Stable for the process: the API is picked once per layer. */
+    /** Records the backend the host draws a new window with. */
     fun publish(value: String) {
         cached = value
         resolved.value = value
     }
 
     internal const val UNKNOWN = "unknown"
-
-    /** Drawn through OpenGL, which is what the desktop host draws with where the machine allows it. */
-    const val OPENGL = "OPENGL"
 
     /**
      * Drawn by the processor, into the window's own surface.

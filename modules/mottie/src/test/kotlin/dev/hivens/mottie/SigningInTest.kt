@@ -1,6 +1,5 @@
 package dev.hivens.mottie
 
-import dev.hivens.accounts.AccountTrouble
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.AccountView
 import dev.hivens.accounts.api.ProviderView
@@ -13,8 +12,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class SigningInTest {
-    private val smartyCraft = ProviderView(AccountKeys.SMARTYCRAFT, "SmartyCraft", ProviderView.PASSWORD)
-    private val microsoft = ProviderView(AccountKeys.MICROSOFT, "Microsoft", ProviderView.DEVICE_CODE)
+    private val smartyCraft = ProviderView("smartycraft", "SmartyCraft", ProviderView.PASSWORD)
+    private val microsoft = ProviderView("microsoft", "Microsoft", ProviderView.DEVICE_CODE)
     private val offline = ProviderView(AccountKeys.OFFLINE, "Offline", ProviderView.OFFLINE)
 
     @Test
@@ -25,19 +24,24 @@ class SigningInTest {
 
     @Test
     fun `every failure has words of its own`() {
-        val codes = with(SignInError) { listOf(EMPTY, WRONG_CODE, SECOND_FACTOR_EXPIRED, SECOND_FACTOR_UNSUPPORTED, UNAVAILABLE, REJECTED, FAILED) }
+        val codes = with(SignInError) {
+            listOf(
+                EMPTY, UNKNOWN_LOGIN, WRONG_PASSWORD, NOT_ACTIVATED, WRONG_CODE, SECOND_FACTOR_EXPIRED, SECOND_FACTOR_UNSUPPORTED, DECLINED,
+                DEVICE_CODE_EXPIRED, NO_GAME, NO_PROFILE, REGION, CHILD_ACCOUNT, UNREACHABLE, UNAVAILABLE, REJECTED, FAILED,
+            )
+        }
         for (code in codes) assertFalse("error." in SignInError(code).line("SmartyCraft"), code)
-        for (trouble in AccountTrouble.entries) assertFalse(Words["trouble.$trouble"].startsWith("trouble."), trouble.name)
-        assertEquals("SmartyCraft отказал во входе: Invalid password", SignInError(SignInError.REJECTED, "Invalid password").line("SmartyCraft"))
+        assertEquals("SmartyCraft отказал во входе: Virtual account", SignInError(SignInError.REJECTED, "Virtual account").line("SmartyCraft"))
+        assertEquals("Неверный пароль", SignInError(SignInError.WRONG_PASSWORD, "Invalid password").line("SmartyCraft"))
         assertEquals(Words["error.failed"], SignInError("a-code-from-tomorrow").line("Microsoft"))
     }
 
     private fun account(provider: String, name: String) = AccountView(provider, "id-$name", name, "id-$name")
-    private val steve = SessionView("Steve", "id-Steve", AccountKeys.SMARTYCRAFT, offline = false)
+    private val steve = SessionView("Steve", "id-Steve", "smartycraft", offline = false)
 
     @Test
     fun `two accounts of one provider are two, and leaving one is not leaving all`() {
-        val kept = listOf(account(AccountKeys.SMARTYCRAFT, "Steve"), account(AccountKeys.SMARTYCRAFT, "Alex"))
+        val kept = listOf(account("smartycraft", "Steve"), account("smartycraft", "Alex"))
         assertFalse(isLast(steve, kept))
         assertEquals("Steve", Players(SessionState.SignedIn(steve), kept, emptyMap()).playing?.name)
         assertTrue(isLast(steve, kept.take(1)))
@@ -46,8 +50,17 @@ class SigningInTest {
     }
 
     @Test
+    fun `an account whose provider is not in the build can be let go of, the active one of its provider at a time`() {
+        val kept = listOf(account("elsewhere", "Zed"), account("smartycraft", "Steve"), account("elsewhere", "Ann"))
+        val players = Players(null, kept, emptyMap())
+        assertEquals(listOf("Zed"), players.accounts.filter { players.leftBehind(it, listOf(smartyCraft)) }.map { it.name })
+        assertEquals(emptyList(), players.accounts.filter { players.leftBehind(it, null) }, "nothing is known of the providers yet")
+        for (word in listOf("account.absent", "forget.title", "forget.yes", "forget.line")) assertFalse(Words[word] == word, word)
+    }
+
+    @Test
     fun `the accounts stand where they stood whichever of them is active`() {
-        val kept = listOf(account(AccountKeys.SMARTYCRAFT, "Steve"), account(AccountKeys.SMARTYCRAFT, "Alex"))
+        val kept = listOf(account("smartycraft", "Steve"), account("smartycraft", "Alex"))
         fun order(all: List<AccountView>) = Players(null, all, emptyMap()).accounts.map { it.name }
         assertEquals(order(kept), order(kept.reversed()))
     }

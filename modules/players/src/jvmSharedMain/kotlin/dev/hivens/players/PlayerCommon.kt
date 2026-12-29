@@ -6,22 +6,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.remember
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import dev.hivens.i18n.api.Strings
-import dev.hivens.ui.audio.AudioError
-import dev.hivens.ui.audio.PlaybackState
-import dev.hivens.ui.audio.RepeatMode
-import dev.hivens.ui.audio.TrackInfo
-import dev.hivens.ui.audio.fileTitle
+import dev.hivens.player.api.RepeatMode
 import dev.hivens.i18n.api.strings
+import dev.hivens.player.api.PlayerStatus
 import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.NxCycleState
-import dev.hivens.widget.api.FileRequest
-import dev.hivens.widget.api.WindowKeys
-import dev.hivens.widget.api.pickFiles
+import dev.hivens.filepicker.api.FileRequest
+import dev.hivens.filepicker.api.FilePickerKeys
+import dev.hivens.filepicker.api.pickFiles
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
@@ -38,13 +37,10 @@ import kotlinx.coroutines.launch
  * out, and that widget is now gone.
  */
 
-/**
- * Containers Skinema decodes as audio. Video containers are absent on purpose:
- * a file the picker accepts and the player then cannot voice is worse than a
- * file the picker never offered.
- */
-internal val AUDIO_EXTENSIONS = listOf(
+/** What the player opens: files of sound, and videos, whose sound it plays. */
+internal val PLAYED_EXTENSIONS = listOf(
     "mp3", "flac", "ogg", "oga", "opus", "m4a", "aac", "wav", "aiff", "aif", "au",
+    "mp4", "m4v", "mov", "webm", "mkv", "avi",
 )
 
 /**
@@ -70,12 +66,12 @@ internal fun rememberAudioFilesPicker(
 ): () -> Unit {
     val s = strings(PlayersModule.ID)
     val title = s.text("audioPickTrack")
-    val pick = rememberScopedCommand(WindowKeys.PickFiles)
+    val pick = rememberScopedCommand(FilePickerKeys.Pick)
     val copies = rememberScopedSource(PickedAudioSource).valueOrNull()
     return remember(pick, title, onPicked, copies) {
         {
             if (pick != null && copies != null) scope.launch {
-                val request = FileRequest(title = title, extensions = AUDIO_EXTENSIONS, multiple = true)
+                val request = FileRequest(title = title, extensions = PLAYED_EXTENSIONS, multiple = true)
                 val picked = pickFiles(pick, request).getOrNull()?.takeIf { it.isNotEmpty() } ?: return@launch
                 val local = copies.onDisk(picked)
                 if (local.paths.isEmpty()) {
@@ -90,42 +86,22 @@ internal fun rememberAudioFilesPicker(
 }
 
 /**
- * The track's own title, the file's name until the tags land, and the invitation
- * to load something when nothing is loaded at all. An empty player that says
- * nothing reads as broken rather than as empty.
- *
- * The same name in every state, the failed one included. The fallback drops the
- * extension because that is what [TrackInfo] itself falls back to, and a file
- * named one way before its tags are read and another way after has renamed itself
- * under the reader. On a track that failed, that reads as a different file rather
- * than as the same one in trouble.
+ * The track's title, which is its file's name until the tags land and where there are none, and the invitation to load
+ * something when nothing is. An empty player that says nothing reads as broken.
  */
-internal fun playerTitle(state: PlaybackState, track: TrackInfo?, s: Strings): String = when (state) {
-    is PlaybackState.Idle    -> s.text("audioPickTrack")
-    is PlaybackState.Ready   -> track?.title ?: fileTitle(state.file)
-    is PlaybackState.Playing -> track?.title ?: fileTitle(state.file)
-    is PlaybackState.Paused  -> track?.title ?: fileTitle(state.file)
-    is PlaybackState.Error   -> track?.title ?: fileTitle(state.file)
-}
+internal fun playerTitle(track: ShownTrack?, s: Strings): String = track?.title ?: s.text("audioPickTrack")
 
 /**
  * What the transport is doing, for the line under the title when the file names
  * no artist. With a real artist to show, the state is already on screen as the
  * shape of the play control, so the credit wins.
  */
-internal fun playerStatus(state: PlaybackState, s: Strings): String = when (state) {
-    is PlaybackState.Idle    -> s.text("audioFormatHint")
-    is PlaybackState.Ready   -> s.text("audioStatusReady")
-    is PlaybackState.Playing -> s.text("audioStatusPlaying")
-    is PlaybackState.Paused  -> s.text("audioStatusPaused")
-    is PlaybackState.Error   -> playerErrorText(state.reason, s)
-}
-
-internal fun playerErrorText(reason: AudioError, s: Strings): String = when (reason) {
-    AudioError.UnsupportedFormat -> s.text("audioErrorUnsupported")
-    AudioError.OpenFailed        -> s.text("audioErrorOpenFailed")
-    AudioError.DeviceBusy        -> s.text("audioErrorDeviceBusy")
-    AudioError.PlaybackFailed    -> s.text("audioErrorPlaybackFailed")
+internal fun playerStatus(state: Transport, s: Strings): String = when (state.status) {
+    PlayerStatus.Empty -> s.text("audioFormatHint")
+    PlayerStatus.Ready -> s.text("audioStatusReady")
+    PlayerStatus.Playing -> s.text("audioStatusPlaying")
+    PlayerStatus.Paused -> s.text("audioStatusPaused")
+    PlayerStatus.Failed -> s.text("audioErrorOpenFailed")
 }
 
 /**
@@ -196,6 +172,14 @@ internal fun Modifier.openWhenEmpty(
             }
         }
         .semantics { onClick(label = label) { onPick(); true } }
+}
+
+/**
+ * Takes a press on a measure where it is a finger's, which may rest there before it moves: a press nobody took opens the
+ * layout's menu. The press of a mouse is left, since its other buttons mean something else.
+ */
+internal fun PointerInputChange.takenFromFinger() {
+    if (type == PointerType.Touch) consume()
 }
 
 /**

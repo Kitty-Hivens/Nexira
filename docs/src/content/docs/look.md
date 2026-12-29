@@ -81,7 +81,7 @@ object DuskPack : LookPack {
 
 An axis your pack does not name draws the default pack's family, and failing that the axis's base answers. So a pack that only wants to change the colours names one axis and leaves the rest alone.
 
-The default pack is `nexira`: the nx family on every axis but the icons, which are Google's Material Symbols Rounded. Only a module compiled into the launcher may bring the default pack.
+The default pack is `nexira`: the nx family on every axis but two: the corners are the `rounded` ones, and the icons are Google's Material Symbols Rounded. Only a module compiled into the launcher may bring the default pack.
 
 ## Where a person's choice lives
 
@@ -93,6 +93,8 @@ Per axis, in the look's own settings domain, resolved in this order:
 4. the axis's base answers
 
 A subtree can ask for the look a person would have if they chose another, which is how a preview of a pack is drawn without applying it.
+
+The size of the interface is kept beside it, as `LookChoice.scale` in percent, and is no axis: a widget measures in dp and sp and has nothing to ask. A subtree is drawn at the size of the window around it.
 
 ## Themes are a provider's business, not an axis
 

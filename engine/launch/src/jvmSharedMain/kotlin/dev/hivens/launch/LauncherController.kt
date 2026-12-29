@@ -1,27 +1,34 @@
 package dev.hivens.launch
 
-import dev.hivens.auth.AuthProvider
-import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.AuthException
-import dev.hivens.auth.TwoFactorRequiredException
-import dev.hivens.auth.AuthStatus
+import dev.hivens.pack.content.CarriedLibraries
+import dev.hivens.packs.api.BuildContents
+import dev.hivens.packs.api.PackWorks
+import dev.hivens.packs.api.carried
+import dev.hivens.packs.api.runsOnBy
+import dev.hivens.packs.api.switches
+import dev.hivens.pack.content.Switched
+import java.io.IOException
+import dev.hivens.pack.content.ModRoster
+import dev.hivens.pack.content.OffName
+import dev.hivens.pack.content.OffPacks
+import dev.hivens.pack.content.PendingVariants
+import dev.hivens.pack.content.RosterVerdict
 import dev.hivens.core.api.interfaces.*
-import dev.hivens.auth.ICredentialStore
-import dev.hivens.core.api.dto.smrt.SmrtPackManifest
-import dev.hivens.core.api.dto.smrt.toDomain
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.launch.api.LaunchDefaults
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.ContentToggle
+import dev.hivens.packs.api.LaunchTarget
 import dev.hivens.launch.LauncherLogType
-import dev.hivens.auth.NameUuid
-import dev.hivens.core.data.OptionalContentRules
-import dev.hivens.packs.api.PackAuthRequirement
+import dev.hivens.accounts.provider.api.NameUuid
 import dev.hivens.packs.api.PackInstance
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.sessions.api.GameSessions
+import dev.hivens.accounts.provider.api.GameTerms
+import dev.hivens.accounts.sessions.api.SessionAnswer
+import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.manifest.flatten
-import dev.hivens.core.diag.ActionRing
+import dev.hivens.actions.ActionRing
 import dev.hivens.files.DirectoryLock
-import dev.hivens.launch.AuthRefreshFailure
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launch.LaunchError
 import dev.hivens.launch.LaunchHandle
@@ -60,39 +67,47 @@ import kotlinx.coroutines.slf4j.MDCContext
  * made alongside `AppCoroutineScopeHook`, whose JVM shutdown hook cancels
  * the launcher's own work in flight. A running game is not part of that work and
  * survives it; see the hook for why, and [settleSessionForQuit] for how its
- * session is still recorded when the launcher quits around it.
+ * session is still recorded when the launcher quits around it. The launcher started next
+ * finds that game by its process and goes on from there, see [followLeftGame].
  */
 class LauncherController(
-    private val authService: AuthProvider,
-    private val authProviderRegistry: AuthProviderRegistry,
-    private val credentialsManager: ICredentialStore,
+    /** Who a game is played as, answered by the accounts, or null where the build carries none. */
+    private val sessions: () -> GameSessions?,
     private val settingsService: ISettingsService,
     private val launcherService: ILauncherService,
-    private val packRepository: IPackRepository,
-    private val smrtPackClient: IMirrorPackClient,
-    private val smrtSyncService: IPackSyncService,
+    private val packRepository: PackRepository,
+    /** What the source of a pack does to it, asked for as it is needed. */
+    private val works: PackWorks,
+    /** What `mods/` of a bound pack is held to, whichever source it came from. */
+    private val roster: ModRoster,
+    /** How a loader unpacks the libraries its mods carry, null for one that unpacks none. */
+    private val carriedBy: (loader: String?, mcVersion: String) -> CarriedLibraries?,
     private val dataDirectory: Path,
     private val appScope: CoroutineScope,
     private val work: InstanceWorkRegistry,
     /** What a game is launched with where its pack sets nothing, asked for as it is started. */
     private val launchDefaults: () -> LaunchDefaults = ::LaunchDefaults,
+    /** Carries out what a running game kept an earlier switch or update from doing, and answers with what is still owed. */
+    private val settlePending: suspend (Path) -> List<String> = { folder -> PendingVariants.settleLocked(folder).also { OffPacks.putBackLocked(folder) } },
     /** How often a running game's time is written down: the most a launcher that dies, or a machine that goes down, loses. */
     private val playTick: Duration = 30.seconds,
     /** The clock time played is read off, one that does not jump. */
     private val nanoTime: () -> Long = System::nanoTime,
+    /** The game an earlier launcher left running, by its process, null where it is over, see [GameHost.find]. */
+    private val findGame: (GameProcess) -> LaunchHandle? = { null },
 ) : RunningPackSource {
 
     private val logger = LoggerFactory.getLogger(LauncherController::class.java)
 
     /**
-     * Persists a pack instance's optional-content [toggles] and re-labels the
-     * already-downloaded mods and switchable assets on disk to match -- no network,
-     * a flip is just a `.disabled` rename. The caller passes the [manifest] it already loaded for
-     * the Content tab. Returns the updated instance for the UI to adopt.
+     * Persists a pack instance's optional-content [toggles] and switches the
+     * files on disk to match, with no network ([Switched]). [contents] is what the installed build
+     * holds, which the caller has read already. Returns the updated instance for the UI to adopt.
+     * Where the files could not be switched the record gets the choice it had back, and the failure is thrown.
      */
     suspend fun setOptionalMods(
         instance: PackInstance,
-        manifest: SmrtPackManifest,
+        contents: BuildContents,
         toggles: List<ContentToggle>,
     ): PackInstance {
         // The one field this owns, set on the record as it stands. The record the
@@ -101,20 +116,26 @@ class LauncherController(
         // Writing the captured copy back whole restores all three to the build the
         // update had just left, so a checkbox would silently undo an update. The other
         // writers in this file do the same for the same reason.
-        val updated = packRepository.update(instance.id) { it.copy(optionalContent = toggles) }
-            ?: instance.copy(optionalContent = toggles)
-        val clientDir = dataDirectory.resolve("instances").resolve(updated.instanceDirName)
+        var before: List<ContentToggle>? = null
+        val updated = packRepository.update(instance.id) {
+            before = it.optionalContent
+            it.copy(optionalContent = toggles)
+        } ?: instance.copy(optionalContent = toggles)
+        val clientDir = updated.folderIn(dataDirectory)
         val deferred = withContext(Dispatchers.IO) {
             DirectoryLock.withLock(clientDir) {
-                smrtSyncService.relabel(
-                    clientDir,
-                    manifest.mods,
-                    OptionalContentRules.enabledState(manifest.mods, toggles),
-                ) + smrtSyncService.relabelAssets(
-                    clientDir,
-                    manifest.assets,
-                    OptionalContentRules.assetState(manifest.assets, toggles, OptionalContentRules.placedIn(clientDir)),
-                )
+                try {
+                    val _ = OffPacks.putBack(clientDir)
+                    // An update that held the lock until now may have brought another build, whose files have other names.
+                    val build = buildSince(instance)
+                    Switched(clientDir).apply(if (build == null) contents.switches(toggles) else build.switches(build.carried(toggles)))
+                } catch (e: Exception) {
+                    before?.let { kept ->
+                        val _ = runCatching { Switched(clientDir).apply(contents.switches(kept)) }
+                        val _ = packRepository.update(instance.id) { it.copy(optionalContent = kept) }
+                    }
+                    throw e
+                }
             }
         }
         if (deferred.isEmpty()) {
@@ -126,6 +147,12 @@ class LauncherController(
             ActionRing.record("${instance.displayName}: ${deferred.size} content change(s) apply after the game restarts")
         }
         return updated
+    }
+
+    /** What the build [seen] is on by now holds, or null where it is the one it was seen on. */
+    private suspend fun buildSince(seen: PackInstance): BuildContents? {
+        val now = packRepository.get(seen.id)?.takeIf { it.installedVersion != seen.installedVersion } ?: return null
+        return works.work(now.packRef.origin)?.contents?.read(now.packRef.id, now.installedVersion)
     }
 
     /**
@@ -143,17 +170,29 @@ class LauncherController(
      * order and the older selection could be the one left on disk -- a toggle
      * the user flipped last, silently undone. Superseded calls are dropped, and
      * what is left runs one at a time per instance.
+     *
+     * Answers false where the choice could not be written, and the record is then as it was. A superseded
+     * call answers true: how the choice ends is the later call's to say.
      */
     fun setOptionalModsAsync(
         instance: PackInstance,
-        manifest: SmrtPackManifest,
+        contents: BuildContents,
         toggles: List<ContentToggle>,
-    ) {
+    ): Deferred<Boolean> {
         val latest = optionalWriteSeq.computeIfAbsent(instance.id) { AtomicLong() }.incrementAndGet()
-        appScope.launch {
+        return appScope.async {
             optionalWriteLocks.computeIfAbsent(instance.id) { Mutex() }.withLock {
-                if (optionalWriteSeq[instance.id]?.get() != latest) return@withLock
-                setOptionalMods(instance, manifest, toggles)
+                if (optionalWriteSeq[instance.id]?.get() != latest) return@withLock true
+                try {
+                    val _ = setOptionalMods(instance, contents, toggles)
+                    true
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    logger.warn("The optional content of {} could not be switched", instance.displayName, e)
+                    ActionRing.record("${instance.displayName}: the optional content could not be switched")
+                    false
+                }
             }
         }
     }
@@ -170,23 +209,27 @@ class LauncherController(
      * it is the same bytes under another name, so both map to the same digest and
      * a toggle does not read as tampering.
      *
-     * Null when the instance predates the baseline. The caller then falls back to
-     * the roster file, which is weaker -- see [dev.hivens.core.api.interfaces.IPackSyncService.enforceRoster].
+     * Empty for a build that brings no mods, which is as much of an answer. Null when the
+     * instance predates the baseline. The caller then falls back to the roster file, which
+     * is weaker, see [ModRoster.enforce].
      */
     private fun modBaseline(instance: PackInstance): Map<String, String>? {
         val flattened = instance.installedManifest?.flatten() ?: return null
         val mods = flattened.entries
             .filter { it.key.startsWith("mods/") && it.key.count { c -> c == '/' } == 1 }
-        if (mods.isEmpty()) return null
         return buildMap {
             for ((path, data) in mods) {
                 val name = path.removePrefix("mods/")
                 val sha1 = data.sha1
                 put(name, sha1)
-                put("$name.disabled", sha1)
+                put(OffName.of(name), sha1)
             }
         }
     }
+
+    /** How the loader of [instance] unpacks what its mods carry. */
+    private fun carriedIn(instance: PackInstance): CarriedLibraries? =
+        instance.cachedManifest?.let { carriedBy(it.loaderName, it.minecraftVersion) }
 
     private val _state = MutableStateFlow<LaunchState>(LaunchState.Idle)
     val state: StateFlow<LaunchState> = _state.asStateFlow()
@@ -291,6 +334,11 @@ class LauncherController(
             synchronized(launchLock) { if (holds()) this@LauncherController.fail(reason, cause) }
         }
 
+        /** Ends the launch as the person's own choice, which is no failure. */
+        fun giveUp() {
+            synchronized(launchLock) { if (holds()) _state.value = LaunchState.Idle }
+        }
+
         fun setStage(stage: PrepareStage, progress: Float) {
             synchronized(launchLock) { if (holds()) _state.value = LaunchState.Prepare(stage, progress) }
         }
@@ -320,10 +368,13 @@ class LauncherController(
 
     @Volatile private var liveSession: LiveSession? = null
 
+    /** The game that is up, for the launcher that comes after this one. */
+    private val runningGame = RunningGameFile(dataDirectory)
+
     /**
      * Outcome of a prepare phase. [Ready] carries the path-specific spawn (and
      * an optional post-spawn hook); [Bail] means prepare already reported its
-     * failure through [Attempt.fail] and the flow must stop WITHOUT overwriting it.
+     * end through [Attempt] and the flow must stop WITHOUT overwriting it.
      */
     private sealed interface Prepared {
         class Ready(
@@ -431,7 +482,7 @@ class LauncherController(
             ActionRing.record("Launching: $label (launchId=$launchId)")
 
             val prepared = when (val r = prepare(attempt)) {
-                // prepare() already reported its failure; stop without touching _state.
+                // prepare() already reported how it ended; stop without touching _state.
                 is Prepared.Bail -> {
                     if (ownsController(launchTag)) _runningPackInstanceId.value = null
                     return
@@ -451,6 +502,7 @@ class LauncherController(
                     attempt.fail(result.error)
                 }
                 is SpawnResult.Started -> {
+                    if (result.agentMissing) emit(LaunchLogEvent.JoinWillFail)
                     val handle = result.handle
                     spawned = handle
                     val live = LiveSession(launchTag, prepared.recordPlayed)
@@ -486,63 +538,27 @@ class LauncherController(
                         }
                     }
 
-                    // What was played is written as it goes, so a launcher that does not
-                    // live to see the game end has lost the last tick and no more.
-                    val playing = live.record?.let { hook ->
-                        launch {
-                            while (true) {
-                                delay(playTick)
-                                val played = live.take()
-                                if (played <= 0) continue
-                                runCatchingUnlessStopped { hook(played) }
-                                    .onFailure { logger.warn("Recording the time played of {} failed", label, it) }
-                            }
-                        }
-                    }
-
+                    // Whatever the post-spawn guard was still watching for, there is
+                    // nothing left to watch it on once the process is gone.
+                    // Unconditional: this one is this launch's own.
+                    val exitCode = playOut(label, live, handle, onExit = { sessionGuard?.cancel() })
                     // Reads its OWN captured abortToken, never the
                     // currentAbortToken field -- see that field's KDoc.
-                    val exitCode = handle.awaitExit()
-                    playing?.cancelAndJoin()
-                    // Whatever the post-spawn guard was still watching for, the
-                    // process is gone and there is nothing left to watch it on.
-                    // Unconditional: this one is this launch's own.
-                    sessionGuard?.cancel()
-                    ActionRing.record("Game exited: $label (code $exitCode)")
-                    // Recorded before the state settles, and before anything
-                    // could reopen the gate: a stop is a normal end of a session
-                    // and its playtime counts. It used to be skipped whole,
-                    // because the stop cancelled the coroutine and the wait
-                    // threw past this tail.
-                    live.record?.let { hook ->
-                        runCatching { hook(live.take()) }.onFailure { logger.warn("Recording the end of the session of {} failed", label, it) }
-                    }
-
-                    synchronized(launchLock) {
-                        if (ownsController(launchTag)) {
-                            runningHandle = null
-                            liveSession = null
-                            // Cleared here rather than in the pack path's own exit
-                            // hook: that hook is guarded and may be skipped, and "no
-                            // files are in use" has to be true the moment the
-                            // process is gone.
-                            _runningPackInstanceId.value = null
-                            when {
-                                // The watchdog ended this session. Reported now that
-                                // the process is gone rather than when it was told to
-                                // go: Error reads as Play, and a second game started
-                                // inside the grace would share the instance with this
-                                // one. Read before the exit code, which is the
-                                // watchdog's own doing.
-                                prepared.contentFailed.get() -> fail(LaunchError.ContentChangedDuringLaunch)
-                                prepared.guardFailed.get() -> fail(LaunchError.Internal("session-guard"))
-                                exitCode != 0 && !abortToken.get() -> fail(LaunchError.ExitCode(exitCode))
-                                else -> _state.value = LaunchState.Idle
-                            }
-                        }
-                        // A newer launch owns the state otherwise: this one exited
-                        // into a world that has moved on and says nothing.
-                    }
+                    settle(
+                        launchTag,
+                        // The watchdog ended this session. Reported now that
+                        // the process is gone rather than when it was told to
+                        // go: Error reads as Play, and a second game started
+                        // inside the grace would share the instance with this
+                        // one. Read before the exit code, which is the
+                        // watchdog's own doing.
+                        when {
+                            prepared.contentFailed.get() -> LaunchError.ContentChangedDuringLaunch
+                            prepared.guardFailed.get() -> LaunchError.Internal("session-guard")
+                            exitCode != 0 && !abortToken.get() -> LaunchError.ExitCode(exitCode)
+                            else -> null
+                        },
+                    )
                 }
             }
         } catch (e: Throwable) {
@@ -576,21 +592,104 @@ class LauncherController(
     }
 
     /**
+     * Waits for the game of [live] to end, writing down what is played as it goes, so a launcher that does not live to
+     * see the end has lost the last tick and no more. [onExit] runs as soon as the process is gone. Answers its exit code.
+     */
+    private suspend fun CoroutineScope.playOut(label: String, live: LiveSession, handle: LaunchHandle, onExit: () -> Unit = {}): Int {
+        val playing = live.record?.let { hook ->
+            launch {
+                while (true) {
+                    delay(playTick)
+                    val played = live.take()
+                    if (played <= 0) continue
+                    runCatchingUnlessStopped { hook(played) }
+                        .onFailure { logger.warn("Recording the time played of {} failed", label, it) }
+                }
+            }
+        }
+        val exitCode = handle.awaitExit()
+        playing?.cancelAndJoin()
+        onExit()
+        handle.process?.let(runningGame::clear)
+        ActionRing.record("Game exited: $label (code $exitCode)")
+        // Recorded before the state settles, and before anything could reopen the gate: a stop is a normal end of a
+        // session and its playtime counts.
+        live.record?.let { hook ->
+            runCatching { hook(live.take()) }.onFailure { logger.warn("Recording the end of the session of {} failed", label, it) }
+        }
+        return exitCode
+    }
+
+    /**
+     * Lets go of the game of the launch [tag], which is over, and says [error] of it where there is one. A newer launch
+     * owns the state otherwise: this one exited into a world that has moved on and says nothing.
+     */
+    private fun settle(tag: Any, error: LaunchError?) {
+        synchronized(launchLock) {
+            if (!ownsController(tag)) return
+            runningHandle = null
+            liveSession = null
+            // Cleared here rather than in the pack path's own exit hook: that hook is guarded and may be skipped, and "no
+            // files are in use" has to be true the moment the process is gone.
+            _runningPackInstanceId.value = null
+            if (error != null) fail(error) else _state.value = LaunchState.Idle
+        }
+    }
+
+    /**
+     * Takes up the game a launcher before this one left running: its pack is the one that is played, Stop ends it, and
+     * its hours go on from here. What was played with no launcher up is not known, since the machine may have slept.
+     *
+     * Done as the controller is made and not behind it, so nobody asks which pack is running before it is answered, and
+     * the shell does not take a game that was up already for one that has just started.
+     */
+    private fun followLeftGame() {
+        val left = runningGame.read() ?: return
+        val handle = runCatching { findGame(left.process) }
+            .onFailure { logger.warn("The game left running could not be looked for", it) }
+            .getOrNull()
+            ?: return runningGame.clear(left.process)
+        val tag = Any()
+        val live = LiveSession(tag, record = { secs -> recordPlayed(left.packId, secs) })
+        synchronized(launchLock) {
+            currentAbortToken = AtomicBoolean(false)
+            currentLaunchTag = tag
+            runningHandle = handle
+            liveSession = live
+            _runningPackInstanceId.value = left.packId
+            _state.value = LaunchState.GameRunning(handle)
+        }
+        ActionRing.record("Game left running by an earlier launcher found: ${left.packId}")
+        val _ = appScope.launch {
+            val _ = playOut(left.packId, live, handle)
+            settle(tag, error = null)
+        }
+    }
+
+    private suspend fun recordPlayed(packId: String, secs: Long) {
+        // Added onto the record as it stands (a launch wrote lastPlayed, the user may have edited it mid-session), so
+        // neither write clobbers the other. Nothing is written when it is gone: an instance deleted while it ran is not
+        // resurrected.
+        val _ = packRepository.update(packId) { it.copy(playtimeSeconds = it.playtimeSeconds + secs) }
+    }
+
+    /**
      * The launch path: a [PackInstance] from the local Library. Re-entry guard,
      * MDC tagging, and abort semantics come from [launchInternal];
      * [preparePackLaunch] supplies the manifest resolve + pack auth + spawn
      * binding.
      *
-     * [sessionMintedForLaunch] says [currentSession] was made for this very launch,
-     * as the answer to the second-factor demand the previous attempt stopped on. The
-     * launch carries it as it is instead of signing in again: see [prepareScAuth].
+     * It is played as the account the pack needs, asked for with [sessions]. With [offline], or in offline mode, that
+     * account is not signed in and still has to be one that was: nobody plays offline without a confirmed sign-in.
+     *
+     * The game goes to [target], or with none named to the server the pack always goes to.
      *
      * @return false when a launch was already under way and this one was refused.
      */
     fun launchPackInstance(
-        currentSession: SessionData,
         packInstance: PackInstance,
-        sessionMintedForLaunch: Boolean = false,
+        offline: Boolean = false,
+        target: LaunchTarget? = null,
     ) = launchInternal(
         label = packInstance.displayName,
         onAccepted = { _runningPackInstanceId.value = packInstance.id },
@@ -602,7 +701,7 @@ class LauncherController(
             // all when cachedManifest is populated.
             emit(LaunchLogEvent.TargetServer(packInstance.displayName, offline = false))
         },
-        prepare = { attempt -> preparePackLaunch(attempt, currentSession, packInstance, sessionMintedForLaunch) },
+        prepare = { attempt -> preparePackLaunch(attempt, packInstance, offline, target) },
     )
 
     /**
@@ -610,10 +709,9 @@ class LauncherController(
      * and already on disk after install:
      * - Resolves the [CachedManifestSnapshot]; when [PackInstance.cachedManifest]
      *   is null (instance predates the field) a one-time mirror fetch fills it
-     *   and writes it back via [IPackRepository.update].
-     * - Refreshes the SC session right before spawn for SC-bound packs so a cold
-     *   mod-load (server-side SC tokens age out in ~minutes) does not invalidate
-     *   the join. Packs that declare no requirement pass through untouched.
+     *   and writes it back via [PackRepository.update].
+     * - Asks the accounts for the session the pack needs right before the spawn,
+     *   since one made earlier can age out in the minutes a cold mod load takes.
      * - Resolves Java from the manifest's declared major, not a version heuristic.
      *
      * [Prepared.Ready.onSpawned] bumps [PackInstance.lastPlayedEpochOrZero] after
@@ -622,13 +720,13 @@ class LauncherController(
      */
     private suspend fun preparePackLaunch(
         attempt: Attempt,
-        currentSession: SessionData,
         packInstance: PackInstance,
-        sessionMintedForLaunch: Boolean,
+        askedOffline: Boolean,
+        target: LaunchTarget?,
     ): Prepared {
         // Before anything reads the instance. The launch controls already say this and
         // do not offer Play, so this is the refusal for a launch that arrives some other
-        // way: a notification's relaunch, the second-factor retry, a tray entry.
+        // way: a notification's relaunch, a tray entry.
         work.workOn(packInstance.id)?.let { busy ->
             ActionRing.record("Pack launch ${packInstance.displayName}: refused, the instance is busy (${busy.name})")
             attempt.fail(LaunchError.InstanceBusy(busy))
@@ -636,6 +734,7 @@ class LauncherController(
         }
 
         val settings = settingsService.getSettings()
+        val offline = settings.isOfflineMode || askedOffline
 
         // 1. Resolve the manifest snapshot. Stored on the instance after
         // install; one-shot fetch + write-back covers instances that predate
@@ -646,9 +745,7 @@ class LauncherController(
         // 2. Local sanity: instance directory must exist before we run a network
         // auth round. A broken instance would otherwise burn an SC login (and on
         // 2FA accounts a prompt) only to bail right after with the same error.
-        val clientDir = dataDirectory
-            .resolve("instances")
-            .resolve(refreshedInstance.instanceDirName)
+        val clientDir = refreshedInstance.folderIn(dataDirectory)
         if (!Files.exists(clientDir)) {
             attempt.fail(LaunchError.OfflineNoClient)
             return Prepared.Bail
@@ -658,7 +755,7 @@ class LauncherController(
         // game had them open. That game has exited, and nothing but a launch comes
         // round again: left alone, a mod the player switched off went on loading.
         // Before the roster check, which reads the result.
-        val owed = runCatchingUnlessStopped { smrtSyncService.settlePending(clientDir) }
+        val owed = runCatchingUnlessStopped { settlePending(clientDir) }
             .onFailure { logger.warn("Pack launch {}: pending content changes not applied", refreshedInstance.displayName, it) }
             .getOrDefault(emptyList())
         if (owed.isNotEmpty()) {
@@ -675,10 +772,10 @@ class LauncherController(
         //   launch where the token buys nothing, since there is no server to join.
         // - Unverified instance: no roster means nothing vouched for what is in
         //   mods/, and a token is exactly what an unvouched-for jar would want.
-        // - A refresh that did not go through: covered in preparePackAuth.
-        // - No server binding: the manifest names no server, so no session was earned
-        //   for one. Covered below, where the token is decided.
-        val authRequirement = PackAuthRouter.requirementFor(manifestSnapshot.authRequirement)
+        // - A provider that gave no session: covered in openSession.
+        // - No binding: the manifest names no provider. Covered below, where the token
+        //   is decided.
+        val provider = manifestSnapshot.authRequirement?.provider
 
         // 2b. Hold the instance to the pack -- but only where a token is at stake.
         // A server-bound pack is the case that matters: we are about to hand the
@@ -689,12 +786,10 @@ class LauncherController(
         //
         // Held against the roster written to the instance at sync time, so it answers
         // with no network and an offline launch is covered too.
-        // The manifest's OWN declaration, not the router's answer: the router falls
-        // back to Microsoft for any mirror pack, so it is true of a solo pack as well
-        // and would put every instance under the strict rule again.
+        // A pack that names nobody needs a licence, which is not under the strict rule.
         val serverBound = manifestSnapshot.authRequirement != null
         val firstLook = if (serverBound) {
-            smrtSyncService.enforceRoster(clientDir, modBaseline(refreshedInstance))
+            roster.enforce(clientDir, modBaseline(refreshedInstance), carriedIn(refreshedInstance))
         } else {
             RosterVerdict(verified = true)
         }
@@ -703,7 +798,7 @@ class LauncherController(
         // skipped is still what is on disk. That reads here exactly like tampering,
         // and the launch would go on with no token and no word about why, over files
         // the launcher can simply fetch. So it fetches them and asks again.
-        val verdict = if (serverBound && !firstLook.verified && !settings.isOfflineMode) {
+        val verdict = if (serverBound && !firstLook.verified && !offline) {
             catchUpWithPack(attempt, clientDir, refreshedInstance, firstLook)
         } else {
             firstLook
@@ -725,33 +820,33 @@ class LauncherController(
             emit(LaunchLogEvent.ForeignContentRemoved(verdict.removed))
         }
 
-        var session = currentSession
-        if (!serverBound) {
-            // A pack that names nobody wants the player's own licence, offline mode or not: the mode says how the
-            // game runs and not who may play it. No SmartyCraft session goes to such a launch. The guards above are
-            // armed by the binding, so the token would reach a game whose mods/ nobody had checked, and it is not
-            // scoped to one server.
-            session = if (!authProviderRegistry.contains(PackAuthRequirement.Microsoft.PROVIDER_KEY)) {
-                emit(LaunchLogEvent.UnboundOffline)
-                currentSession.toOffline()
-            } else {
-                val licensed = preparePackAuth(attempt, PackAuthRequirement.Microsoft, currentSession, refreshedInstance, sessionMintedForLaunch)
-                    ?: return Prepared.Bail
-                if (settings.isOfflineMode) licensed.toOffline().also { emit(LaunchLogEvent.OfflineSkipAuth) } else licensed
-            }
-        } else if (settings.isOfflineMode || !verdict.verified) {
+        val session: SessionData
+        // Of the provider the session was opened by and no other, since they say where its token is presented.
+        var terms = GameTerms()
+        if (offline || !verdict.verified) {
+            // Offline mode says how the game runs and not who may play it, and a pack nothing vouches for gets no token.
+            // Either way the account the pack needs has to be one somebody signed in to.
+            val known = accountOf(attempt, provider, refreshedInstance) ?: return Prepared.Bail
             if (verdict.verified) {
                 emit(LaunchLogEvent.OfflineSkipAuth)
             } else {
                 ActionRing.record("Pack launch ${refreshedInstance.displayName}: unverified instance, launching without a token")
                 emit(LaunchLogEvent.InstanceUnverified)
             }
-            session = session.toOffline()
+            session = known.toOffline()
         } else {
+            // A pack that names nobody wants the player's own licence. No other session goes to such a launch. The guards
+            // above are armed by the binding, so the token would reach a game whose mods/ nobody had checked, and it is
+            // not scoped to one server.
             attempt.setStage(PrepareStage.AUTH, 0.4f)
-            session = preparePackAuth(attempt, authRequirement, currentSession, refreshedInstance, sessionMintedForLaunch)
-                ?: return Prepared.Bail
+            val opened = openSession(attempt, provider, refreshedInstance, bound = serverBound) ?: return Prepared.Bail
+            session = opened.session
+            terms = opened.terms
         }
+
+        // A place named for this launch is tried whatever the session is, since a server at home may check no account. The
+        // pack's own is not, where without a token it would only turn the player away.
+        val goesTo = target ?: refreshedInstance.runtime.server?.takeIf { LauncherService.carriesSession(session) }?.let(LaunchTarget::Server)
 
         // 4. The Java is the service's to pick, from what the loader declares (resolved.javaMajor):
         // the same Minecraft on another loader can need another one.
@@ -767,34 +862,27 @@ class LauncherController(
                 pinLoaderVersion(refreshedInstance.id, manifestSnapshot, launcherService.launchPackClient(
                     sessionData          = session,
                     // The manifest's own declaration, the same one serverBound reads,
-                    // so the service's SC binding and the guards below cannot answer
+                    // so what the service is told and the guards below cannot answer
                     // the binding question two ways.
                     manifest             = manifestSnapshot,
                     runtime              = refreshedInstance.runtime.filledFrom(launchDefaults()),
                     clientRootPath       = clientDir,
                     adaptiveEnabled      = settings.adaptiveMemoryEnabled,
-                    // Redirect authlib away from the Mojang hosts only when the
-                    // session being carried is an SC one. Keying this on the
-                    // pack's ORIGIN instead put a mirror pack with no auth block
-                    // behind the redirect while PackAuthRouter had already
-                    // resolved it to Microsoft -- the launch would hand a
-                    // Microsoft token to the SC host. Same test the service uses
-                    // for its SC binding, so the two cannot disagree.
-                    redirectAuthHost     = manifestSnapshot.authRequirement?.scServerId != null,
+                    terms                = terms,
                     // Same partition the roster sweep uses, and for the same
                     // reason: a bound launch is handed a token, so the loader
                     // hooks it inherits are a way to run code beside it. Taken
                     // from the manifest's own declaration rather than the
-                    // effective requirement -- the router answers Microsoft for
-                    // every mirror pack, which would seal a solo pack too and
-                    // cost its owner MangoHud for nothing.
+                    // need: a pack that names nobody needs a licence, which would
+                    // seal a solo pack too and cost its owner MangoHud for
+                    // nothing.
                     boundLaunch      = serverBound,
                     // Agreement, not validity: a second sweep that had to remove
                     // something would report itself verified afterwards, and the
                     // thing it removed is precisely what arrived after the gate.
                     seal = if (!serverBound || !verdict.verified) null else {
                         {
-                            val again = smrtSyncService.enforceRoster(clientDir, modBaseline(refreshedInstance))
+                            val again = roster.enforce(clientDir, modBaseline(refreshedInstance), carriedIn(refreshedInstance))
                             val agrees = again.verified && again.removed.isEmpty() && again.blocked.isEmpty()
                             if (!agrees) {
                                 ActionRing.record(
@@ -804,12 +892,9 @@ class LauncherController(
                             agrees
                         }
                     },
-                    // Auth mechanism for an SC-bound join: the redirect agent
-                    // (default on) and/or SC's patched authlib jar (default off,
-                    // fallback). Both no-op on non-SC packs.
-                    useNetworkAgent       = settings.useNetworkAgent,
                     displayName          = refreshedInstance.displayName,
                     onLog                = onLog,
+                    target               = goesTo,
                 ))
             },
             onSpawned = { handle ->
@@ -831,15 +916,11 @@ class LauncherController(
                 runCatchingUnlessStopped {
                     packRepository.update(refreshedInstance.id) { it.copy(lastPlayedEpochOrZero = Instant.now().epochSecond) }
                 }.onFailure { logger.warn("Could not record when {} was last played", refreshedInstance.displayName, it) }
+                runCatchingUnlessStopped { handle.process?.let { runningGame.write(RunningGame(refreshedInstance.id, it)) } }
+                    .onFailure { logger.warn("Could not keep which game is running", it) }
                 guard
             },
-            recordPlayed = { secs ->
-                // Added onto the record as it stands (onSpawned wrote lastPlayed, the
-                // user may have edited it mid-session), so neither write clobbers the
-                // other. Nothing is written when it is gone: an instance deleted while
-                // it ran is not resurrected.
-                packRepository.update(refreshedInstance.id) { it.copy(playtimeSeconds = it.playtimeSeconds + secs) }
-            },
+            recordPlayed = { secs -> recordPlayed(refreshedInstance.id, secs) },
         )
     }
 
@@ -885,13 +966,13 @@ class LauncherController(
      *
      * Reached only when the first look already failed, so the cost lands on the
      * launches that were going to be refused anyway. The repair is measured against
-     * the PINNED manifest rather than the mirror's latest, for the same reason the
+     * the PINNED build rather than the source's latest, for the same reason the
      * repair button is: this brings the instance up to the build the player has, and
      * measuring against a newer one would turn a launch into an update nobody asked
      * for.
      *
-     * Every failure here leaves the first verdict standing. A mirror that cannot be
-     * reached, a build the mirror has retired, an entry nobody may serve: none of
+     * Every failure here leaves the first verdict standing. A source that cannot be
+     * reached, a build it has retired, an entry nobody may serve: none of
      * them is a reason to refuse the launch, because the launch was already going to
      * proceed unverified. What changes is only whether it needed to.
      */
@@ -901,20 +982,14 @@ class LauncherController(
         instance: PackInstance,
         firstLook: RosterVerdict,
     ): RosterVerdict {
-        val version = instance.pinnedPackVersion ?: instance.packRef.version
         attempt.setStage(PrepareStage.SYNC, 0.25f)
         ActionRing.record(
             "Pack launch ${instance.displayName}: instance does not match the pack, fetching what is missing",
         )
         val repaired = runCatchingUnlessStopped {
-            val manifest = if (version != null) {
-                smrtPackClient.fetchManifestVersion(instance.packRef.id, version)
-            } else {
-                smrtPackClient.fetchManifest(instance.packRef.id)
-            }
-            val enabled = OptionalContentRules.enabledState(manifest.mods, instance.optionalContent)
-            val assets = OptionalContentRules.assetState(manifest.assets, instance.optionalContent, OptionalContentRules.placedIn(clientDir))
-            smrtSyncService.verifyAndRepair(clientDir, manifest, enabled, assets) { current, total, path ->
+            val repairer = works.work(instance.packRef.origin)?.repairer
+                ?: throw IOException("the source '${instance.packRef.origin}' is not here to repair it")
+            repairer.repairForLaunch(instance) { current, total, _ ->
                 // The SYNC stage's own sub-range, so the bar moves during what is
                 // otherwise a silent wait on a hundred-file walk.
                 attempt.setStage(PrepareStage.SYNC, 0.25f + 0.25f * (if (total > 0) current.toFloat() / total else 0f))
@@ -926,13 +1001,13 @@ class LauncherController(
 
         if (repaired.failed.isNotEmpty()) {
             ActionRing.record(
-                "Pack launch ${instance.displayName}: ${repaired.failed.size} file(s) still missing after fetching (${repaired.failed.keys.joinToString()})",
+                "Pack launch ${instance.displayName}: ${repaired.failed.size} file(s) still missing after fetching (${repaired.failed.joinToString()})",
             )
         }
-        val second = smrtSyncService.enforceRoster(clientDir, modBaseline(instance))
+        val second = roster.enforce(clientDir, modBaseline(instance), carriedIn(instance))
         if (second.verified) {
             ActionRing.record(
-                "Pack launch ${instance.displayName}: brought in line with the pack, ${repaired.repaired.size} file(s) restored",
+                "Pack launch ${instance.displayName}: brought in line with the pack, ${repaired.repaired} file(s) restored",
             )
         }
         return second
@@ -963,11 +1038,12 @@ class LauncherController(
         contentFailed: AtomicBoolean,
         guardFailed: AtomicBoolean,
     ): Job = appScope.launch {
+        val baseline = modBaseline(instance)
+        val carried = carriedIn(instance)
         val findings = try {
             LaunchContentWatchdog(
-                sync = smrtSyncService,
                 clientDir = clientDir,
-                expected = modBaseline(instance),
+                read = { roster.inspect(clientDir, baseline, carried) },
             ).run()
         } catch (e: CancellationException) {
             throw e
@@ -1011,40 +1087,30 @@ class LauncherController(
 
     /**
      * Returns the [CachedManifestSnapshot] for [instance], fetching
-     * from the mirror and persisting back when the on-disk value is
+     * from the pack's source and persisting back when the on-disk value is
      * absent. The returned [PackInstance] is the (possibly updated)
      * instance the caller should use for the rest of the launch flow
      * -- never falls back to the input value silently.
      *
      * For instances without a cached manifest the fetch targets the
      * pinned version (`pinnedPackVersion` or `packRef.version`),
-     * NOT the mirror's latest. A floating instance (both pins null)
-     * picks up whatever the mirror currently serves -- but those are
+     * NOT the source's latest. A floating instance (both pins null)
+     * picks up whatever the source currently serves, but those are
      * always created post-this-PR, so they already have a cached
      * manifest and never reach this fallback.
      */
     private suspend fun resolveOrFetchManifest(
         instance: PackInstance,
     ): Pair<CachedManifestSnapshot, PackInstance> {
-        instance.cachedManifest?.let { return it to instance }
+        instance.runsOnBy(works)?.let { return it to instance }
 
-        val pin = instance.pinnedPackVersion ?: instance.packRef.version
+        val pin = instance.installedVersion
         logger.info(
-            "Pack {} has no cached manifest; fetching {} (pin={}) from mirror once.",
+            "Pack {} has no cached manifest; asking its source for {} (pin={}) once.",
             instance.id, instance.packRef.id, pin ?: "latest",
         )
-        val manifest = if (pin != null) {
-            smrtPackClient.fetchManifestVersion(instance.packRef.id, pin)
-        } else {
-            smrtPackClient.fetchManifest(instance.packRef.id)
-        }
-        val snapshot = CachedManifestSnapshot(
-            minecraftVersion = manifest.minecraft.version,
-            loaderName       = manifest.loader.name,
-            loaderVersion    = manifest.loader.version,
-            javaMajor        = manifest.java.major,
-            authRequirement  = manifest.auth?.toDomain(),
-        )
+        val snapshot = works.work(instance.packRef.origin)?.contents?.read(instance.packRef.id, pin)?.runsOn
+            ?: throw IOException("the source '${instance.packRef.origin}' does not say what ${instance.packRef.id} runs on")
         val refreshed = instance.copy(cachedManifest = snapshot)
         // Onto the record as it stands, for the same reason onSpawned re-reads: the
         // fetch is a network round trip, and the copy in hand may be older than it.
@@ -1055,205 +1121,61 @@ class LauncherController(
     }
 
     /**
-     * Pack-side pre-spawn auth for a server-bound pack, dispatched by its
-     * [PackAuthRequirement]. A requirement is enforced only for a provider the
-     * [authProviderRegistry] can satisfy: [PackAuthRequirement.SmartyCraft] re-auths
-     * via [prepareScAuth] when SC is registered.
-     * A declared [PackAuthRequirement.Microsoft] whose provider is not registered is
-     * advisory: the pack launches, offline, since nothing here holds a session that
-     * was earned for it. A newly registered provider activates its gate on its own.
-     */
-    private suspend fun preparePackAuth(
-        attempt: Attempt,
-        requirement: PackAuthRequirement,
-        currentSession: SessionData,
-        instance: PackInstance,
-        sessionMintedForLaunch: Boolean,
-    ): SessionData? {
-        val scSatisfiable = authProviderRegistry.contains(PackAuthRequirement.SmartyCraft.PROVIDER_KEY)
-        return when (requirement) {
-            is PackAuthRequirement.SmartyCraft ->
-                if (scSatisfiable) prepareScAuth(attempt, requirement.serverId, currentSession, instance, sessionMintedForLaunch) else currentSession
-            PackAuthRequirement.Microsoft ->
-                if (!authProviderRegistry.contains(PackAuthRequirement.Microsoft.PROVIDER_KEY)) {
-                    currentSession.toOffline()
-                } else {
-                    credentialsManager.accountFor(PackAuthRequirement.Microsoft.PROVIDER_KEY)
-                        ?: run {
-                            ActionRing.record(
-                                "Pack launch ${instance.displayName}: Microsoft account required, none signed in",
-                            )
-                            attempt.fail(LaunchError.MissingAuthProvider(PackAuthRequirement.Microsoft.PROVIDER_KEY))
-                            null
-                        }
-                }
-        }
-    }
-
-    /**
-     * SmartyCraft pre-spawn re-auth for an SC-bound pack. Returns the refreshed
-     * [SessionData], a 2FA-fallback session with the cached manifest attached, or
-     * null after [Attempt.fail] has already reported the error -- the caller bails on
-     * null.
+     * The session the launch of [instance] runs with, asked of the accounts: of [provider], or where it is null of whoever
+     * holds a licence of the game. They may put a question to the person, and the launch waits for the answer.
      *
-     * Precondition: missing player + password fails with
-     * [LaunchError.MissingAuthProvider] rather than spawning the game and waiting
-     * for the SC join to reject the stale token; the surface is friendlier and the
-     * diagnosis is unambiguous.
+     * A provider that could not be reached or refused leaves the launch without a token and not without a game: a launch
+     * that could not reach it is an offline one, and saying so up front beats a client that looks online until the server
+     * refuses the join. Null once the launch has ended here.
      */
-    private suspend fun prepareScAuth(
-        attempt: Attempt,
-        serverId: String,
-        handed: SessionData,
-        instance: PackInstance,
-        sessionMintedForLaunch: Boolean,
-    ): SessionData? {
-        // Multi-active: an SC-bound pack is played as the SmartyCraft account, whichever account the interface
-        // shows. The session the launch is handed is that shown one, a Microsoft account under "Auto" among them,
-        // and its name went out with the SmartyCraft password, which SmartyCraft refuses as a wrong password.
-        val saved = credentialsManager.accountFor(PackAuthRequirement.SmartyCraft.PROVIDER_KEY)
-        val currentSession = when {
-            saved == null -> handed
-            handed.isAccountOf(saved) -> handed
-            else -> saved
-        }
-        val mintedForLaunch = sessionMintedForLaunch && currentSession === handed
-        // Experimental: go with the token already in hand rather than minting a
-        // fresh one. The saved session lasts at least a day, so re-authenticating
-        // per launch is what makes a two-factor account ask for a code every time.
-        // With this on it asks once, at sign-in, and a stale token surfaces as a
-        // join refusal the player can act on -- not a code prompt before a game
-        // that would have run. The server, not a timer, decides when it is spent.
-        if (settingsService.getSettings().experimentalReuseSession && currentSession.reusableForSc()) {
-            emit(LaunchLogEvent.AuthSucceeded(currentSession.uuid))
-            ActionRing.record("Pack launch ${instance.displayName}: reusing the session in hand (experimental)")
-            return if (currentSession.serverId == serverId) currentSession
-            else currentSession.copy(serverId = serverId)
+    private suspend fun openSession(attempt: Attempt, provider: String?, instance: PackInstance, bound: Boolean): SessionAnswer.Ready? =
+        when (val answer = sessions()?.open(provider, instance.displayName) ?: SessionAnswer.NoProvider) {
+            is SessionAnswer.Ready -> {
+                if (bound) emit(LaunchLogEvent.AuthSucceeded(answer.session.uuid))
+                answer
+            }
+            is SessionAnswer.Failed -> {
+                emit(LaunchLogEvent.AuthFailed(answer.message, answer.cause))
+                emit(LaunchLogEvent.OfflineSkipAuth)
+                SessionAnswer.Ready(offlineAs(answer.name))
+            }
+            else -> refused(attempt, provider, instance, answer)
         }
 
-        // The relaunch that answers a second-factor demand already holds the session
-        // the code unlocked, minted for exactly this launch. Signing in again here
-        // only worked while the provider's short session cache answered for the
-        // network: a launch that spent longer than that preparing (a roster sweep
-        // over a large mods/, a catch-up fetch) sent a real login, which on
-        // SmartyCraft mints a new uid and kills the session the code had just
-        // unlocked, and the gate asked for the code again.
-        if (mintedForLaunch && currentSession.reusableForSc()) {
-            emit(LaunchLogEvent.AuthSucceeded(currentSession.uuid))
-            ActionRing.record("Pack launch ${instance.displayName}: carrying the session the second factor just unlocked")
-            return if (currentSession.serverId == serverId) currentSession
-            else currentSession.copy(serverId = serverId)
+    /** The account [instance] needs as it is kept, for a game that gets no token. Null once the launch has ended here. */
+    private suspend fun accountOf(attempt: Attempt, provider: String?, instance: PackInstance): SessionData? =
+        when (val answer = sessions()?.known(provider) ?: SessionAnswer.NoProvider) {
+            is SessionAnswer.Ready -> answer.session
+            else -> refused(attempt, provider, instance, answer)
         }
 
-        val pass = saved?.cachedPassword ?: currentSession.cachedPassword
-        val playerName = currentSession.playerName.ifBlank { saved?.playerName ?: "" }
-        if (playerName.isBlank() || pass.isNullOrEmpty()) {
-            ActionRing.record(
-                "Pack launch ${instance.displayName}: missing SC credentials for '$serverId'",
-            )
-            attempt.fail(LaunchError.MissingAuthProvider(PackAuthRequirement.SmartyCraft.PROVIDER_KEY))
-            return null
+    /** Ends the launch of [instance], which nobody plays, by [answer]. */
+    private fun refused(attempt: Attempt, provider: String?, instance: PackInstance, answer: SessionAnswer): Nothing? {
+        when (answer) {
+            is SessionAnswer.NoAccount -> {
+                ActionRing.record("Pack launch ${instance.displayName}: needs an account of ${answer.provider}, none is signed in")
+                attempt.fail(LaunchError.MissingAuthProvider(answer.provider, answer.name, answer.licence, answer.signedInBefore))
+            }
+            SessionAnswer.GivenUp -> {
+                ActionRing.record("Pack launch ${instance.displayName}: given up at the second factor")
+                attempt.giveUp()
+            }
+            else -> {
+                ActionRing.record("Pack launch ${instance.displayName}: this build signs nobody in with ${provider ?: "a licence"}")
+                attempt.fail(LaunchError.NoSuchProvider(provider))
+            }
         }
-        if (currentSession.twoFactor && !currentSession.mintedNow) {
-            // A second-factor account gets a session minted for THIS launch. Carrying
-            // the stored one forward is cheaper but not verifiable: any login from
-            // anywhere -- a second pack, another machine -- has since invalidated it,
-            // and the player would find out only when the server refuses the join.
-            // One code per launch buys a token that is known good at spawn time.
-            // The UI answers this by prompting and relaunching with the fresh session.
-            attempt.fail(LaunchError.TwoFactorExpired)
-            return null
-        }
-        return try {
-            val fresh = authService.login(playerName, pass, serverId)
-            emit(LaunchLogEvent.AuthSucceeded(fresh.uuid))
-            // The login retired the uid the store holds. Whatever is signed later
-            // from the stored account, a skin upload among them, needs this one.
-            runCatching { credentialsManager.refreshStored(PackAuthRequirement.SmartyCraft.PROVIDER_KEY, fresh) }
-                .onFailure { logger.warn("Pack launch {}: could not record the refreshed session", instance.displayName, it) }
-            fresh
-        } catch (_: TwoFactorRequiredException) {
-            // First contact with the gate, before the account is flagged. Carrying the
-            // stored session forward here was the old plan and it is the failure the
-            // prompt exists to prevent: the launch would go on with a token nothing
-            // minted for it. Stop and let the gate ask for a code, same as the flagged
-            // path above.
-            emit(LaunchLogEvent.TwoFactorDetected)
-            ActionRing.record("Pack launch ${instance.displayName}: second factor required for '$serverId'")
-            attempt.fail(LaunchError.TwoFactorExpired)
-            null
-        } catch (e: CancellationException) {
-            // The launch was stopped while it signed in. Caught below, the stop was
-            // narrated as a session that could not be refreshed and the launch went
-            // on offline to its next suspension point.
-            throw e
-        } catch (e: Exception) {
-            // A refresh that did not go through means this launch has no session it
-            // earned, so it gets none: the pack starts offline with the token
-            // stripped rather than carrying the old one into the game process. That
-            // covers the flaky-connection case as well -- a launch that could not
-            // reach the auth server IS an offline launch, and saying so up front
-            // beats a client that looks online until the server refuses the join.
-            emit(LaunchLogEvent.AuthFailed(e.message, classifyAuthFailure(e)))
-            emit(LaunchLogEvent.OfflineSkipAuth)
-            currentSession.toOffline()
-        }
+        return null
     }
 
-    /**
-     * Whether this session can be carried into an SC-bound launch as-is: a
-     * SmartyCraft session with a token, not an offline one and not Microsoft.
-     *
-     * Deliberately NOT keyed on `status == OK`. A session restored from the store
-     * after a restart carries `status = null` (see CredentialsManager.loadSession),
-     * so requiring OK let the reuse work in the same run yet fail the very next
-     * launch, which is when it matters most: the account is signed in without a
-     * code, then a pack launch demands one anyway. A non-blank token is the real
-     * signal there is something to reuse; `refreshToken == null` keeps a Microsoft
-     * session (its only carrier of a refresh token) out of the SC path.
-     */
-    private fun SessionData.reusableForSc(): Boolean =
-        !offline && refreshToken == null && accessToken.isNotBlank() && playerName.isNotBlank()
-
-    /** Whether this session is [account]'s: the same uuid where both carry one, the same name otherwise. */
-    private fun SessionData.isAccountOf(account: SessionData): Boolean {
-        val mine = uuid.replace("-", "")
-        val theirs = account.uuid.replace("-", "")
-        return if (mine.isNotBlank() && theirs.isNotBlank()) mine.equals(theirs, ignoreCase = true)
-        else playerName.isNotBlank() && playerName.equals(account.playerName, ignoreCase = true)
-    }
+    private fun SessionData.toOffline(): SessionData = if (offline) this else offlineAs(playerName)
 
     /**
-     * The same session with nothing on it that could join a server: vanilla offline
-     * uuid, no token, marked offline (which is what puts `--userType legacy` on the
-     * command line). Minting the offline uuid from the player name rather than
-     * keeping the online one is what makes singleplayer worlds line up with other
-     * launchers' offline mode.
+     * Who [name] is to a game with nothing that could join a server: vanilla offline uuid, no token, marked offline (which
+     * is what puts `--userType legacy` on the command line). The uuid made from the name, rather than the online one, is
+     * what makes singleplayer worlds line up with other launchers' offline mode.
      */
-    private fun SessionData.toOffline(): SessionData = copy(
-        uuid = if (offline) uuid else NameUuid.dashlessUuidFor(playerName),
-        accessToken = "",
-        offline = true,
-    )
-
-    /**
-     * Maps a failed pre-spawn refresh onto the distinction the UI acts on.
-     *
-     * A network-shaped failure never reached the auth server, so the token in
-     * hand is as good (or as stale) as it was before the attempt. Anything the
-     * server answered with -- bad credentials, dead session, locked account --
-     * is a verdict on those credentials, and the game's join will get the same
-     * one. INTERNAL_ERROR is deliberately NOT a rejection: the auth layer uses
-     * it as its catch-all for failures it could not attribute, and calling
-     * those "the server refused you" would send the user to re-enter a password
-     * that was never the problem.
-     */
-    private fun classifyAuthFailure(e: Exception): AuthRefreshFailure = when {
-        e !is AuthException -> AuthRefreshFailure.Unknown
-        e.isNetworkError || e.isSslError -> AuthRefreshFailure.Unreachable
-        e.status == AuthStatus.INTERNAL_ERROR -> AuthRefreshFailure.Unknown
-        else -> AuthRefreshFailure.Rejected
-    }
+    private fun offlineAs(name: String): SessionData = SessionData(playerName = name, uuid = NameUuid.dashlessUuidFor(name), offline = true)
 
     /**
      * Stops the in-flight launch.
@@ -1296,8 +1218,8 @@ class LauncherController(
     /**
      * Records the running game's session up to now, for a launcher that is about to
      * quit and leave the game running. Its launch never reaches its own tail in that
-     * case, so this is the only record the session gets. Minutes counted here are
-     * not counted again if the game does exit first.
+     * case. Minutes counted here are not counted again if the game does exit first, and
+     * the next launcher counts from when it finds the game, see [followLeftGame].
      */
     suspend fun settleSessionForQuit() {
         val live = liveSession ?: return
@@ -1312,4 +1234,9 @@ class LauncherController(
      */
     private inline fun <T> runCatchingUnlessStopped(block: () -> T): Result<T> =
         runCatching(block).onFailure { if (it is CancellationException) throw it }
+
+    // Last, since it reads what is set up above.
+    init {
+        followLeftGame()
+    }
 }

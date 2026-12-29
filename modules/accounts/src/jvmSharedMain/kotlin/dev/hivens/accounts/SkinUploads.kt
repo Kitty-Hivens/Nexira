@@ -4,9 +4,8 @@ import dev.hivens.accounts.api.CapeChoice
 import dev.hivens.accounts.api.SkinUpload
 import dev.hivens.accounts.api.SkinUploadStatus
 import dev.hivens.accounts.api.SkinUploadView
-import dev.hivens.auth.AccountStore
-import dev.hivens.auth.SessionData
-import dev.hivens.auth.SkinUploader
+import dev.hivens.accounts.provider.api.SessionData
+import dev.hivens.accounts.provider.api.SkinUploader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,8 +32,8 @@ class SkinUploads(
      */
     private val uploader: (provider: String) -> SkinUploader?,
     private val accounts: AccountStore,
-    /** The session the launcher is signed in as, tokens and all, or null. */
-    private val signedIn: () -> SessionData?,
+    /** The session the launcher is signed in as where it is of the provider, tokens and all, or null. */
+    private val signedIn: (provider: String) -> SessionData?,
     private val scope: CoroutineScope,
 ) {
     private val _uploads = MutableStateFlow<Map<String, SkinUploadView>>(emptyMap())
@@ -63,7 +62,7 @@ class SkinUploads(
         scope.launch {
             val status = try {
                 withContext(Dispatchers.IO) {
-                    val session = (if (asSignedIn) signedIn() else accounts.accountFor(provider))
+                    val session = (if (asSignedIn) signedIn(provider) else accounts.accountFor(provider))
                         ?: return@withContext SkinUploadStatus.Failed(SkinUploadStatus.Failed.NO_SESSION)
                     uploader(provider)?.how(session) ?: SkinUploadStatus.Failed()
                 }

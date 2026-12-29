@@ -9,12 +9,11 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,6 +43,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
@@ -54,6 +54,7 @@ import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.notices.api.Kind
 import dev.hivens.notices.api.NotifAction
+import dev.hivens.notices.api.NoticeCall
 import dev.hivens.notices.api.NotificationEvent
 import dev.hivens.notices.api.NotificationGroup
 import dev.hivens.notices.api.Severity
@@ -77,6 +78,7 @@ fun NotificationCard(
     group: NotificationGroup,
     now: Instant,
     onDismiss: () -> Unit,
+    run: (NoticeCall) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Include count in the key so dismiss-then-re-push under the same
@@ -118,28 +120,45 @@ fun NotificationCard(
             // button stays the keyboard / screen-reader path.
             .pointerInput(group.sourceKey) {
                 val threshold = size.width * 0.4f
-                detectHorizontalDragGestures(
-                    onDragEnd = {
-                        val dx = offsetX.value
-                        if (abs(dx) >= threshold) {
-                            val target = if (dx > 0) size.width.toFloat() else -size.width.toFloat()
-                            scope.launch {
-                                offsetX.animateTo(target, swipeSpec)
-                                currentOnDismiss()
-                            }
-                        } else {
-                            scope.launch { offsetX.animateTo(0f, swipeSpec) }
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    // A finger's distance for a mouse as well. Compose takes a mouse for dragging after a fraction of a
+                    // dp, so a press that moved by a pixel became a swipe and the button under it never fired.
+                    val slop = viewConfiguration.touchSlop
+                    var travelled = 0f
+                    var x = offsetX.value
+                    var swiping = false
+                    var released = false
+                    while (!released) {
+                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) {
+                            released = true
+                            continue
                         }
-                    },
-                    // A drag that ends without a release, taken by another gesture or
-                    // lost with the pointer, is not a swipe: without this it left the
-                    // card parked half off screen and faded until its group went.
-                    onDragCancel = { scope.launch { offsetX.animateTo(0f, swipeSpec) } },
-                    onHorizontalDrag = { change, delta ->
+                        // Another gesture took it.
+                        if (change.isConsumed) break
+                        val delta = change.positionChange().x
+                        travelled += delta
+                        if (!swiping && abs(travelled) < slop) continue
+                        swiping = true
                         change.consume()
-                        scope.launch { offsetX.snapTo(offsetX.value + delta) }
-                    },
-                )
+                        x += delta
+                        val to = x
+                        scope.launch { offsetX.snapTo(to) }
+                    }
+                    if (!swiping) return@awaitEachGesture
+                    // One that ends without a release, taken by another gesture or lost with the pointer, is no swipe:
+                    // the card goes back instead of staying parked half off screen.
+                    if (released && abs(x) >= threshold) {
+                        val target = if (x > 0) size.width.toFloat() else -size.width.toFloat()
+                        scope.launch {
+                            offsetX.animateTo(target, swipeSpec)
+                            currentOnDismiss()
+                        }
+                    } else {
+                        scope.launch { offsetX.animateTo(0f, swipeSpec) }
+                    }
+                }
             },
         shape = cardShape,
         // Lifted on a soft shadow, a little higher than a notice's own.
@@ -175,7 +194,7 @@ fun NotificationCard(
 
                 if (group.latest.actions.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
-                    ActionsRow(actions = group.latest.actions, onDismiss = onDismiss)
+                    ActionsRow(actions = group.latest.actions, onDismiss = onDismiss, run = run)
                 }
 
                 AnimatedVisibility(
@@ -287,12 +306,12 @@ private fun EventBody(event: NotificationEvent, accentColor: Color) {
 }
 
 @Composable
-private fun ActionsRow(actions: List<NotifAction>, onDismiss: () -> Unit) {
+private fun ActionsRow(actions: List<NotifAction>, onDismiss: () -> Unit, run: (NoticeCall) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         actions.forEach { action ->
             TextButton(
                 onClick = {
-                    action.onClick()
+                    action.call?.let(run)
                     onDismiss()
                 },
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),

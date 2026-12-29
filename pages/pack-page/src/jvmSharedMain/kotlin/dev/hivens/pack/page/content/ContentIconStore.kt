@@ -16,10 +16,9 @@ import java.util.concurrent.ConcurrentHashMap
  * a jar replaced by an update is a different file at the same address, and the
  * answer for the old one must not be handed to the new.
  *
- * Deliberately NOT the [dev.hivens.core.smrt.ModIconResolver]'s own cache. That one
- * is keyed by hash and answers "what does this hash look like"; this one answers
- * "what does this FILE look like", which is the question that lets the hash go
- * unasked.
+ * Deliberately NOT what [dev.hivens.catalogue.api.ProjectIcons] keeps. That is by
+ * project and by hash, and this is by the FILE, which is the question that lets the
+ * hash go unasked.
  */
 internal class ContentIconStore {
     private val icons = ConcurrentHashMap<String, ContentIconState>()

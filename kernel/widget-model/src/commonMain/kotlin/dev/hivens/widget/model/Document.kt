@@ -9,8 +9,15 @@ import kotlinx.serialization.Serializable
  *
  * 2: a composition's screens are not its configs. A pages host draws them, and the launcher's composition has one
  * config. A document of schema 1 drew each screen as a config of its own and is not carried over.
+ *
+ * 3: a document says nothing of the modules, which are the build's. One of schema 2 is read as it is, the list it
+ * carries passed over. A build that reads 2 takes one of 3 for a newer build's and leaves it alone, since without the
+ * list it would bring no module in.
  */
-const val DOCUMENT_SCHEMA: Int = 2
+const val DOCUMENT_SCHEMA: Int = 3
+
+/** The oldest schema this build still reads, see [DOCUMENT_SCHEMA]. */
+const val OLDEST_DOCUMENT_SCHEMA: Int = 2
 
 @JvmInline
 @Serializable
@@ -25,19 +32,15 @@ value class ConfigId(val value: String)
 value class LayoutId(val value: String)
 
 /**
- * The whole interface as data: the modules it needs, the compositions a window can show, and the one to start.
+ * The whole interface as data: the compositions a window can show, and the one to start. Which modules there are is the
+ * build's to say and is nowhere in it: a widget whose module is not there is not drawn.
  *
  * A window is named nowhere in it. A window registers itself with the host when something opens it, and shows a
  * composition of this document.
- *
- * [modules] are the ids of the modules the host brings in before it draws, and a key of a module not listed is
- * absent. The list is the document's own: the standard one is replaced whole by each launcher update, and a person's
- * own is never added to.
  */
 @Serializable
 data class Document(
     @EncodeDefault val schema: Int = DOCUMENT_SCHEMA,
-    val modules: List<String> = emptyList(),
     val start: CompositionName,
     val compositions: Map<CompositionName, Composition> = emptyMap(),
 ) {

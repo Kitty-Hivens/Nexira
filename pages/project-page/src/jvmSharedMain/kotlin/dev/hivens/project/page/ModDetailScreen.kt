@@ -1,12 +1,14 @@
 package dev.hivens.project.page
 
+import dev.hivens.catalogue.kit.tagLabel
+import dev.hivens.ui.nx.StandInWords
+import dev.hivens.ui.nx.NxStandIn
+import dev.hivens.ui.nx.GhostShape
 import dev.hivens.media.api.MediaKeys
 import dev.hivens.media.api.VideoShow
 import dev.hivens.media.api.isPlayableVideoUrl
-import dev.hivens.pack.ui.kit.loaderLabel
 import dev.hivens.pack.ui.kit.rememberLinkFollower
-import dev.hivens.widget.api.SystemKeys
-import dev.hivens.ui.nx.NxSpinner
+import dev.hivens.system.api.SystemKeys
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -16,9 +18,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -33,20 +33,17 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.InstallOffer
-import dev.hivens.catalogue.api.InstallProblem
 import dev.hivens.catalogue.api.InstallSubject
 import dev.hivens.catalogue.api.ProjectInstall
 import dev.hivens.catalogue.api.ProjectPageView
-import dev.hivens.catalogue.api.ProjectSource
 import dev.hivens.catalogue.api.ProjectTarget
-import dev.hivens.catalogue.api.ProjectVisit
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.nx.NxKebabButton
@@ -54,11 +51,9 @@ import dev.hivens.ui.nx.NxMenuItem
 import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.nx.NxTabRow
-import dev.hivens.ui.nx.RetryStateBlock
 import dev.hivens.content.kit.ImageGallery
 import dev.hivens.content.kit.galleryMedia
 import dev.hivens.markup.compose.MarkdownPage
-import dev.hivens.pack.ui.kit.rememberBrowserOpener
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.widget.api.SlotRenderer
@@ -67,11 +62,10 @@ import dev.hivens.scope.rememberScopedAction
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
+import dev.hivens.pages.api.PageKeys
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.ui.theme.NxInk
-import dev.hivens.ui.theme.NxColor
-import dev.hivens.ui.theme.Status
 import dev.hivens.catalogue.kit.ProjectHeader
 import dev.hivens.catalogue.kit.HeaderStat
 import dev.hivens.catalogue.kit.compactCount
@@ -83,8 +77,7 @@ import dev.hivens.catalogue.kit.InstallChooser
 import dev.hivens.catalogue.kit.InstallNotes
 import dev.hivens.catalogue.kit.rememberProjectVisit
 import dev.hivens.catalogue.kit.rememberProjectPage
-import dev.hivens.catalogue.kit.categoryLabel
-import dev.hivens.catalogue.kit.kitWords
+import dev.hivens.pack.ui.kit.sourceName
 
 /**
  * The project page: a header, the tabs, and the body.
@@ -115,6 +108,12 @@ fun ModDetailScreen(
 ) {
     val visit = rememberProjectVisit(target)
     val view = rememberProjectPage(target, visit)
+
+    // Until the page is read, what it was called on a visit before.
+    val names = rememberScopedSource(CatalogueKeys.Names).valueOrNull().orEmpty()
+    val setName = rememberScopedCommand(PageKeys.SetName)
+    val name = if (view.loading) names[target.key] ?: view.title else view.title
+    LaunchedEffect(setName, name) { setName?.invoke(name) }
 
     // Saveable, not remembered. The only way to a build's page is the Versions
     // tab, and the shell keeps a screen's saveable state across a visit, so
@@ -220,7 +219,7 @@ internal fun ProjectPageBody(page: ProjectPagePart, modifier: Modifier = Modifie
                 )
                 ModPageTab.Changelog -> ChangelogPane(view, onReload = onReload, modifier = Modifier.fillMaxSize())
                 ModPageTab.Gallery -> Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = FloatingRoom),
                 ) {
                     // The pack gallery's own component. One strip, one lightbox, one
                     // answer to a shot with no caption. A project's shots are stills, so it is handed no player.
@@ -245,8 +244,9 @@ internal fun tabOnceLoaded(tab: ModPageTab, loading: Boolean, noGallery: Boolean
 /**
  * The description, or what stands in for it while there is none.
  *
- * [padding] is the inset of the pane: the description takes it as the list's own, so the
- * blocks it is not showing cost nothing, and everything else here takes it as padding.
+ * [padding] is the inset of the pane: the description takes it as the list's own, with the
+ * room a list leaves at its foot, so the blocks it is not showing cost nothing, and
+ * everything else here takes it as padding.
  */
 @Composable
 internal fun Body(
@@ -258,63 +258,35 @@ internal fun Body(
     val s = strings(ProjectPageModule.ID)
     val follow = rememberLinkFollower(state.packId)
     val showOverWindow = rememberScopedCommand(MediaKeys.ShowVideo)
-    // What is not a description is one block, so it is laid out rather than listed.
-    val plain: @Composable (@Composable () -> Unit) -> Unit = { content ->
-        Column(modifier.padding(padding)) { content() }
-    }
+    val instead: @Composable (StandInWords?) -> Unit = { words -> NxStandIn(GhostShape.Text, modifier, words, PaddingValues(padding)) }
     when {
-        state.loading -> plain {
-            Box(Modifier.fillMaxWidth().padding(vertical = 40.dp), contentAlignment = Alignment.Center) {
-                NxSpinner(
-                    color = NxColor.wash(NxColor.lead(), 0.6f),
-                    strokeWidth = 2.dp,
-                    modifier = Modifier.size(26.dp),
-                )
-            }
-        }
+        state.loading -> instead(null)
         // The lookup did not run. Distinct from a project that has no body, and
         // the only one of the three that is worth offering to try again.
-        state.failed -> plain {
-            RetryStateBlock(
-                title = s.text("contentTabFetchErrorTitle"),
-                message = s.text("contentTabFetchErrorGeneric"),
-                retryLabel = s.text("contentTabRetry"),
-                onRetry = onRetry,
-                modifier = Modifier.fillMaxWidth().padding(20.dp),
-                titleStyle = NxType.titleMedium,
-            )
-        }
+        state.failed -> instead(StandInWords(NxIcon.Warning, s.text("contentTabFetchErrorTitle"), s.text("contentTabFetchErrorGeneric"), s.text("contentTabRetry"), onRetry))
         state.body != null -> MarkdownPage(
             markdown = state.body.orEmpty(),
             modifier = modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(padding),
+            contentPadding = PaddingValues(start = padding, top = padding, end = padding, bottom = FloatingRoom),
             // A video plays in the window, the way the pack's own page plays one, and
             // everything else is a link: one to another mod opens that mod HERE. Where
             // nothing answers the video command, which is a build with no media module,
             // a video is a link like any other and goes out to a browser.
             onLink = { url -> if (showOverWindow != null && isPlayableVideoUrl(url)) showOverWindow(VideoShow(url)) else follow(url) },
         )
-        // Two different silences. The catalogue has an entry and the author left
-        // it blank, or there is no entry at all and the description lives
-        // somewhere this file is not linked to.
-        state.source == ProjectSource.Catalogue -> plain { Unknown(s.text("modPageBodyEmpty")) }
-        else -> plain { Unknown(s.text("modPageBodyUnknown")) }
+        // Two different silences. The source keeps descriptions and the author left
+        // this one blank, or nobody who knows the file keeps any and the description
+        // lives somewhere it is not linked to.
+        state.project?.body != null -> instead(StandInWords(NxIcon.Description, s.text("modPageBodyEmpty")))
+        else -> instead(StandInWords(NxIcon.Description, s.text("modPageBodyUnknown")))
     }
 }
-
-/** A fact the page has no answer for, said plainly instead of left blank. */
-@Composable
-private fun Unknown(text: String) = NxText(
-    text,
-    style = NxType.bodySmall,
-    color = NxInk.quiet,
-)
 
 @Composable
 internal fun Header(state: ProjectPageView) {
     val scope = rememberCoroutineScope()
     val s = strings(ProjectPageModule.ID)
-    val browse = rememberBrowserOpener()
+    val browse = rememberScopedCommand(SystemKeys.OpenUrl)
     val copyText = rememberScopedCommand(SystemKeys.CopyText)
     val project = state.project
     val installed = state.file
@@ -322,13 +294,14 @@ internal fun Header(state: ProjectPageView) {
     ProjectHeader(
         title = state.title,
         description = state.description,
-        iconUrl = project?.iconUrl ?: state.mirror?.iconUrl,
+        iconUrl = state.iconUrl,
         facts = {
-            if (project != null) {
+            val downloads = project?.downloads
+            if (project != null && downloads != null) {
                 // Metrics are separate facts and want air between them; the
                 // chips are one list and want to read as one.
-                HeaderStat(NxIcon.Download, compactCount(project.downloads, s), s.text("modPageStatDownloads"))
-                HeaderStat(NxIcon.Favorite, compactCount(project.followers, s), s.text("modPageStatFollowers"))
+                HeaderStat(NxIcon.Download, compactCount(downloads, s), s.text("modPageStatDownloads"))
+                project.followers?.let { HeaderStat(NxIcon.Favorite, compactCount(it, s), s.text("modPageStatFollowers")) }
                 // All of them, not the first three. The reference shows the whole
                 // set here AND again as a block in the rail; taking three was my
                 // own edit, and it silently said a project has three tags.
@@ -339,7 +312,7 @@ internal fun Header(state: ProjectPageView) {
                     ) {
                         project.categories.forEach { name ->
                             NxMetaChip(
-                                kitWords().categoryLabel(name),
+                                tagLabel(name),
                                 tone = NxMetaChipTone.Surface,
                                 onClick = tagSearch(project.projectType, state.packId, ProjectTag.Category(name)),
                             )
@@ -347,14 +320,16 @@ internal fun Header(state: ProjectPageView) {
                     }
                 }
             } else {
-                // Counts belong to a catalogue. A file found on disk has none,
-                // and inventing a zero would read as an answer. One the mirror
-                // knows says who publishes it instead, or that the mirror does.
-                val mirror = state.mirror
-                NxMetaChip(
-                    if (mirror != null) mirror.publishedOn ?: MIRROR_NAME else s.text("modPageLocalFile"),
-                    tone = NxMetaChipTone.Surface,
-                )
+                // Not every source counts, and a file found on disk has no counts at
+                // all. Inventing a zero would read as an answer, so the place says who
+                // publishes it instead, or which source knows it.
+                // A project of the catalogue its source has not described yet is neither.
+                val publisher = when {
+                    project != null -> project.publishedOn ?: sourceName(project.source)
+                    state.target is ProjectTarget.Installed -> s.text("modPageLocalFile")
+                    else -> null
+                }
+                publisher?.let { NxMetaChip(it, tone = NxMetaChipTone.Surface) }
                 installed?.version?.let { NxMetaChip(it, tone = NxMetaChipTone.Surface) }
             }
         },
@@ -374,7 +349,7 @@ internal fun Header(state: ProjectPageView) {
             if (state.installPossible) {
                 Box(contentAlignment = Alignment.Center) { InstallButton(state) }
             }
-            val pageUrl = project?.let { "https://modrinth.com/${it.projectType}/${it.slug}" }
+            val pageUrl = project?.pageUrl
             val homepage = installed?.homepageUrl?.takeIf { it.isNotBlank() }
             if (pageUrl != null || homepage != null) {
                 NxKebabButton(contentDescription = s.text("contentActionDetails")) { dismiss ->
@@ -415,9 +390,6 @@ internal fun Header(state: ProjectPageView) {
     )
 }
 
-/** The mirror by its own name, which is a brand and the same in every language. */
-private const val MIRROR_NAME = "Hivens"
-
 /**
  * The page's primary action, and nothing where there is none.
  *
@@ -433,7 +405,7 @@ private fun InstallButton(state: ProjectPageView) {
     val retry = rememberScopedAction(CatalogueKeys.RetryInstall)
     when (val action = state.install) {
         InstallOffer.None -> Unit
-        InstallOffer.Choose -> state.project?.let { InstallChooser(InstallSubject(it.id, it.title, it.iconUrl)) }
+        InstallOffer.Choose -> state.project?.let { InstallChooser(InstallSubject(it.ref, it.title, it.iconUrl)) }
         is InstallOffer.Present -> NxButton(
             label = s.text("modPageInstalledIn", action.packName),
             onClick = {},

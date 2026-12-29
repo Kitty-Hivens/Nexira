@@ -4,6 +4,8 @@ import dev.hivens.core.api.dto.smrt.SmrtAuth
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.SmrtPackSummary
 import dev.hivens.core.api.dto.smrt.SmrtSource
+import dev.hivens.core.api.dto.smrt.toDomain
+import dev.hivens.packs.api.SignInNeed
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -134,33 +136,48 @@ class SmrtManifestParseTest {
         }
         """.trimIndent()
         val pm: SmrtPackManifest = json.decodeFromString(payload)
-        val auth = pm.auth
-        assertIs<SmrtAuth.Smartycraft>(auth)
-        assertEquals("Industrial", auth.serverId)
+        assertEquals(SmrtAuth("smartycraft", "Industrial"), pm.auth)
     }
 
+    /** It read as a pack that wants a licence, and a SmartyCraft account was turned away from it. */
     @Test
-    fun `unknown auth kind decodes as null without failing the whole manifest`() {
-        // Forward-compat: a mirror manifest carrying a future provider
-        // (mojang / elyby / etc.) must NOT abort the entire parse on
-        // older clients -- the launcher would lose browse + install.
-        // SmrtAuthLenientSerializer folds unknown kinds to null so the
-        // pack just appears unrestricted to the older client.
+    fun `a smartycraft auth block that names no server is still one`() {
         val payload = """
         {
             "schema_version": 2,
-            "pack_id": "FutureBound",
-            "pack_version": "2027.01.01",
-            "generated_at": "2027-01-01T00:00:00Z",
-            "minecraft": {"version": "1.21.4"},
-            "loader": {"name": "neoforge", "version": "21.4.99"},
-            "java": {"major": 21},
-            "auth": {"kind": "mojang", "client_id": "abcd1234"}
+            "pack_id": "Fabric",
+            "pack_version": "0.1.0",
+            "generated_at": "2026-12-26T00:00:00Z",
+            "minecraft": {"version": "26.3"},
+            "loader": {"name": "fabric", "version": "0.18.4"},
+            "java": {"major": 25},
+            "auth": {"kind": "smartycraft"}
         }
         """.trimIndent()
         val pm: SmrtPackManifest = json.decodeFromString(payload)
-        assertNull(pm.auth, "unknown auth.kind must decode as null, not throw")
-        assertEquals("FutureBound", pm.packId, "the rest of the manifest must decode normally")
+        assertEquals(SignInNeed("smartycraft"), pm.auth?.toDomain())
+    }
+
+    @Test
+    fun `a kind of sign-in is the provider's id, and a licence is asked for by nobody's`() {
+        fun needOf(kind: String) = json.decodeFromString<SmrtPackManifest>(
+            """
+            {
+                "schema_version": 2,
+                "pack_id": "Bound",
+                "pack_version": "1.0.0",
+                "generated_at": "2027-01-01T00:00:00Z",
+                "minecraft": {"version": "1.21.4"},
+                "loader": {"name": "neoforge", "version": "21.4.99"},
+                "java": {"major": 21},
+                "auth": {"kind": "$kind", "client_id": "abcd1234"}
+            }
+            """.trimIndent(),
+        ).auth?.toDomain()
+
+        assertEquals(SignInNeed("elyby"), needOf("elyby"), "a provider this launcher may be given by a module")
+        assertNull(needOf("microsoft"))
+        assertNull(needOf("both"))
     }
 
     @Test
@@ -377,7 +394,7 @@ class SmrtManifestParseTest {
             minecraft     = dev.hivens.core.api.dto.smrt.SmrtMinecraft("1.12.2"),
             loader        = dev.hivens.core.api.dto.smrt.SmrtLoader("forge", "14.23.5.2922"),
             java          = dev.hivens.core.api.dto.smrt.SmrtJava(8),
-            auth          = SmrtAuth.Smartycraft("Industrial"),
+            auth          = SmrtAuth("smartycraft", "Industrial"),
         )
         val encoded = json.encodeToString(SmrtPackManifest.serializer(), original)
         val decoded: SmrtPackManifest = json.decodeFromString(encoded)

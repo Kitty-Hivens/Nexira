@@ -3,6 +3,7 @@ package dev.hivens.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -13,13 +14,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.hivens.history.api.History
 import dev.hivens.home.page.api.HomePage
-import dev.hivens.library.page.api.LibraryPage
+import dev.hivens.profile.page.api.ProfilePage
 import dev.hivens.pack.page.api.PackPage
 import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.pages.PagesHostWidget
@@ -56,7 +58,7 @@ import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.JsonElement
 import org.junit.jupiter.api.Tag
@@ -99,8 +101,12 @@ class PagesHostTest {
     private val states = HashMap<String, MutableList<Int>>()
     private var minted = 0
 
+    /** The widths each widget filling its page, by name, was measured for. */
+    private val rooms = HashMap<String, LinkedHashSet<Int>>()
+
     private val frame = WidgetKind("test.frame")
     private val leaf = WidgetKind("test.leaf")
+    private val filling = WidgetKind("test.filling")
     private val saving = WidgetKind("test.saving")
     private val reader = WidgetKind("test.reader")
     private val tracked = WidgetKind("test.tracked")
@@ -118,10 +124,10 @@ class PagesHostTest {
         PagesHost.KIND,
         "host",
         children = mapOf(
-            SlotId(HomePage.Screen.value) to leaf("on-home"),
-            SlotId(LibraryPage.Screen.value) to SlotContent(listOf(WidgetInstance(leaf, "on-library"), WidgetInstance(tracked, "library-saving"))),
+            SlotId(HomePage.Screen.value) to SlotContent(listOf(WidgetInstance(leaf, "on-home"), WidgetInstance(filling, "home-filling"))),
+            SlotId(ProfilePage.Screen.value) to SlotContent(listOf(WidgetInstance(leaf, "on-profile"), WidgetInstance(tracked, "profile-saving"))),
             SlotId(PackPage.Screen.value) to SlotContent(listOf(WidgetInstance(reader, "pack-reader"), WidgetInstance(saving, "pack-saving"))),
-            SlotId(PackVersionsPage.Screen.value) to leaf("on-versions"),
+            SlotId(PackVersionsPage.Screen.value) to SlotContent(listOf(WidgetInstance(leaf, "on-versions"), WidgetInstance(filling, "versions-filling"))),
         ),
     )
 
@@ -143,7 +149,7 @@ class PagesHostTest {
                                             children = mapOf(
                                                 body to SlotContent(listOf(host)),
                                                 side to SlotContent(listOf(WidgetInstance(leaf, "block"), WidgetInstance(tracked, "frame-saving"))),
-                                                bottom to leaf("only-on-library", shownOn = listOf(LibraryPage.Screen.value)),
+                                                bottom to leaf("only-on-profile", shownOn = listOf(ProfilePage.Screen.value)),
                                             ),
                                         ),
                                     ),
@@ -156,7 +162,7 @@ class PagesHostTest {
         ),
     )
 
-    private val screens = listOf(HomePage.Screen, LibraryPage.Screen, PackPage.Screen, PackVersionsPage.Screen)
+    private val screens = listOf(HomePage.Screen, ProfilePage.Screen, PackPage.Screen, PackVersionsPage.Screen)
         .map { ScreenView(it, it.value, owner = "test") } +
         ScreenView(brought, "brought", owner = "test", kind = leaf)
 
@@ -173,6 +179,20 @@ class PagesHostTest {
             }
             onPage.getOrPut(instance.instanceId) { HashSet() } += LocalScope.current?.level == ScopeLevel.Page
             Box(Modifier.size(4.dp))
+        }
+    }
+
+    private inner class Filling : WidgetDescriptor {
+        override val kind = filling
+        override val displayName = "filling"
+        override val removable = true
+
+        @Composable
+        override fun Render(instance: WidgetInstance) {
+            Layout { _, room ->
+                rooms.getOrPut(instance.instanceId) { LinkedHashSet() } += room.maxWidth
+                layout(room.maxWidth, 4) {}
+            }
         }
     }
 
@@ -220,8 +240,10 @@ class PagesHostTest {
 
         @Composable
         override fun Render(instance: WidgetInstance) {
+            // As a rail on the right of some screens does: the pages have less room beside it.
+            val shown = rememberScopedSource(PagesKeys.Shown).valueOrNull()?.screen
             Box(Modifier.fillMaxSize()) {
-                SlotRenderer(instance, SlotId("body"))
+                Box(Modifier.width(if (shown == HomePage.Screen) WIDE.dp else NARROW.dp)) { SlotRenderer(instance, SlotId("body")) }
                 SlotRenderer(instance, SlotId("side"))
                 SlotRenderer(instance, SlotId("bottom"))
             }
@@ -239,7 +261,7 @@ class PagesHostTest {
     }
 
     private val registry = object : WidgetRegistry {
-        private val kinds = listOf(Frame, Host, Counted(leaf), Saving(), Tracked(), Reader()).associateBy { it.kind }
+        private val kinds = listOf(Frame, Host, Counted(leaf), Filling(), Saving(), Tracked(), Reader()).associateBy { it.kind }
 
         override fun all(): Map<WidgetKind, WidgetDescriptor> = kinds
 
@@ -248,18 +270,20 @@ class PagesHostTest {
 
     /**
      * Draws the composition from [start] through each of [moves], letting each swap finish, and answers what was thrown.
-     * [kept] answers the pages the history can bring back, and where it is null nothing does.
+     * [kept] answers the pages the history can bring back, and where it is null nothing does. [gap] is how many frames
+     * pass between two moves, the last one settles all the same.
      */
     private fun visit(
         start: History = History(HomePage.Screen),
         vararg moves: History.() -> History,
         kept: ((History) -> Set<String>)? = null,
+        gap: Int = SETTLED,
     ): List<String> {
         var history by mutableStateOf(start)
-        // An image scene hands what a window would throw to its coroutine context instead.
+        // What a recomposition or an effect throws comes out of the next frame on the toolkit.
         val errors = ArrayList<Throwable>()
-        onEventThread {
-            val scene = ImageComposeScene(200, 200, Density(1f), Dispatchers.Unconfined + CoroutineExceptionHandler { _, e -> errors += e }) {
+        run {
+            val scene = TestScene(200, 200, Density(1f)) {
                 CompositionLocalProvider(LocalWidgetRegistry provides registry, LocalScope provides app) {
                     ChildLevel(ScopeLevel.Composition) {
                         ProvideScoped(PagesKeys.Screens, screens) {
@@ -278,18 +302,25 @@ class PagesHostTest {
             }
             try {
                 var t = 0L
-                fun frames() {
-                    repeat(40) {
+                fun frames(count: Int = SETTLED): Boolean {
+                    repeat(count) {
                         t += FRAME_NANOS
-                        scene.render(t).close()
+                        val thrown = runCatching { scene.render(t).close() }.exceptionOrNull()
+                        if (thrown != null) {
+                            errors += thrown
+                            return false
+                        }
                     }
                     settled += history.current.screen to alive.toSet()
+                    return true
                 }
-                frames()
-                moves.forEach { move ->
-                    history = history.move()
-                    Snapshot.sendApplyNotifications()
-                    frames()
+                if (frames()) {
+                    for (move in moves) {
+                        history = history.move()
+                        Snapshot.sendApplyNotifications()
+                        if (!frames(gap)) break
+                    }
+                    if (gap < SETTLED && errors.isEmpty()) frames()
                 }
             } finally {
                 scene.close()
@@ -304,29 +335,29 @@ class PagesHostTest {
 
     @Test
     fun `a widget of the frame is one node whatever screen shows`() {
-        assertEquals(emptyList(), visit({ show(Show(LibraryPage.Screen)) }, { back() }))
+        assertEquals(emptyList(), visit({ show(Show(ProfilePage.Screen)) }, { back() }))
         assertEquals(1, made["block"], "made once: $made")
     }
 
     @Test
     fun `a widget of the frame shown on another screen is not drawn`() {
         visit()
-        assertEquals(null, made["only-on-library"], "$made")
+        assertEquals(null, made["only-on-profile"], "$made")
     }
 
     @Test
     fun `a widget of the frame shown on one screen is drawn there only`() {
-        visit({ show(Show(LibraryPage.Screen)) }, { back() }, { show(PackPage.show("a")) })
-        assertEquals(1, made["only-on-library"], "made on the library and nowhere else: $made")
-        assertEquals(listOf(HomePage.Screen, LibraryPage.Screen, HomePage.Screen, PackPage.Screen), settled.map { it.first })
+        visit({ show(Show(ProfilePage.Screen)) }, { back() }, { show(PackPage.show("a")) })
+        assertEquals(1, made["only-on-profile"], "made on the library and nowhere else: $made")
+        assertEquals(listOf(HomePage.Screen, ProfilePage.Screen, HomePage.Screen, PackPage.Screen), settled.map { it.first })
         settled.forEach { (screen, drawn) ->
-            assertEquals(screen == LibraryPage.Screen, "only-on-library" in drawn, "on ${screen.value}: $drawn")
+            assertEquals(screen == ProfilePage.Screen, "only-on-profile" in drawn, "on ${screen.value}: $drawn")
         }
     }
 
     @Test
     fun `a widget of the frame keeps its saved state whatever screen shows`() {
-        assertEquals(emptyList(), visit({ show(Show(LibraryPage.Screen)) }, { show(PackPage.show("a")) }, { back() }, { back() }))
+        assertEquals(emptyList(), visit({ show(Show(ProfilePage.Screen)) }, { show(PackPage.show("a")) }, { back() }, { back() }))
         assertEquals(1, states["frame-saving"]?.distinct()?.size, "${states["frame-saving"]}")
     }
 
@@ -334,33 +365,33 @@ class PagesHostTest {
 
     @Test
     fun `a screen's content is made for its page, and on its page's level`() {
-        visit({ show(Show(LibraryPage.Screen)) })
+        visit({ show(Show(ProfilePage.Screen)) })
         assertEquals(1, made["on-home"], "$made")
-        assertEquals(1, made["on-library"], "$made")
-        assertEquals<Set<Boolean>?>(setOf(true), onPage["on-library"], "a screen's content is on its page")
+        assertEquals(1, made["on-profile"], "$made")
+        assertEquals<Set<Boolean>?>(setOf(true), onPage["on-profile"], "a screen's content is on its page")
         assertEquals<Set<Boolean>?>(setOf(false), onPage["block"], "the frame is on no page")
     }
 
     @Test
     fun `a page's saved state outlives a visit elsewhere while the history can bring it back`() {
-        val errors = visit(History(HomePage.Screen).show(Show(LibraryPage.Screen)), { show(Show(HomePage.Screen)) }, { back() }, kept = ::reachable)
+        val errors = visit(History(HomePage.Screen).show(Show(ProfilePage.Screen)), { show(Show(HomePage.Screen)) }, { back() }, kept = ::reachable)
         assertEquals(emptyList(), errors)
-        assertEquals(2, made["on-library"], "the page left the composition and came back: $made")
-        assertEquals(1, states["library-saving"]?.distinct()?.size, "${states["library-saving"]}")
+        assertEquals(2, made["on-profile"], "the page left the composition and came back: $made")
+        assertEquals(1, states["profile-saving"]?.distinct()?.size, "${states["profile-saving"]}")
     }
 
     @Test
     fun `a page the history can no longer bring back starts over`() {
         val errors = visit(
-            History(HomePage.Screen).show(Show(LibraryPage.Screen)),
+            History(HomePage.Screen).show(Show(ProfilePage.Screen)),
             { back() },
             { show(PackPage.show("a")) },
-            { show(Show(LibraryPage.Screen)) },
+            { show(Show(ProfilePage.Screen)) },
             kept = ::reachable,
         )
         assertEquals(emptyList(), errors)
-        assertEquals(2, made["on-library"], "$made")
-        assertEquals(2, states["library-saving"]?.distinct()?.size, "made anew on the second visit: ${states["library-saving"]}")
+        assertEquals(2, made["on-profile"], "$made")
+        assertEquals(2, states["profile-saving"]?.distinct()?.size, "made anew on the second visit: ${states["profile-saving"]}")
     }
 
     /** The pages [history] can bring back, the way the history module answers [PagesKeys.Kept]. */
@@ -370,6 +401,32 @@ class PagesHostTest {
     fun `a screen the host holds nothing for draws what its module brought`() {
         visit({ show(Show(brought)) })
         assertEquals(1, made["host.brought"], "$made")
+    }
+
+    // Pages asked for in quick succession
+
+    @Test
+    fun `a page nobody has been to comes after the frames that answer the press`() {
+        visit(History(HomePage.Screen), { show(Show(ProfilePage.Screen)) }, gap = 2)
+        assertTrue("on-home" in settled[1].second && "on-profile" !in settled[1].second, "${settled[1]}")
+        assertTrue("on-profile" in settled.last().second, "${settled.last()}")
+    }
+
+    @Test
+    fun `a page passed on the way to another is never made`() {
+        val errors = visit(History(HomePage.Screen), { show(Show(ProfilePage.Screen)) }, { show(PackPage.show("a")) }, { show(PackVersionsPage.show("a")) }, gap = 2)
+        assertEquals(emptyList(), errors)
+        assertEquals(null, made["on-profile"], "$made")
+        assertTrue(seen.isEmpty(), "the pack's page was made")
+        assertTrue("on-versions" in settled.last().second, "${settled.last()}")
+    }
+
+    // The room of a page
+
+    @Test
+    fun `a page left for another is not laid out again for the room beside that one`() {
+        assertEquals(emptyList(), visit({ show(PackVersionsPage.show("a")) }, { back() }))
+        assertEquals<Map<String, Set<Int>>>(mapOf("home-filling" to setOf(WIDE), "versions-filling" to setOf(NARROW)), rooms)
     }
 
     // Pages of one screen
@@ -415,3 +472,10 @@ class PagesHostTest {
         assertEquals(1, seen.filter { it.first == noted.current }.map { it.second }.distinct().size, "no pass with the new entry read the old note")
     }
 }
+
+/** The room of the pages on the home screen, and beside what the other screens have. */
+private const val WIDE = 200
+private const val NARROW = 120
+
+/** Frames that outlast the wait for a page and its swap. */
+private const val SETTLED = 40

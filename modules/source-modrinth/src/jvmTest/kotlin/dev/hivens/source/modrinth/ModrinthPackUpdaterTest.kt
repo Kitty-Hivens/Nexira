@@ -2,16 +2,16 @@ package dev.hivens.source.modrinth
 
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.launch.IJavaManager
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
 import dev.hivens.files.DirectoryLock
 import dev.hivens.launch.InstanceWorkRegistry
-import dev.hivens.core.update.CompatChange
-import dev.hivens.core.update.UpdateOutcome
-import dev.hivens.launcher.instance.InstanceSizeService
-import dev.hivens.launcher.instance.PackInstanceService
+import dev.hivens.packs.api.CompatChange
+import dev.hivens.packs.api.UpdateOutcome
+import dev.hivens.packs.instance.InstanceSizeService
+import dev.hivens.packs.instance.PackInstanceService
 import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.mrpack.MrpackInstaller
@@ -19,16 +19,16 @@ import dev.hivens.launcher.mrpack.MrpackSource
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launcher.smrt.SmrtSyncService
-import dev.hivens.launcher.smrt.SyncStraySweep
+import dev.hivens.pack.content.ModRoster
 import dev.hivens.launcher.sources.EngineSources
-import dev.hivens.launcher.sources.SourcePackWork
-import dev.hivens.launcher.sources.SourceWorks
-import dev.hivens.launcher.update.ApplyJournal
+import dev.hivens.packs.api.SourcePackWork
+import dev.hivens.packs.sources.SourceWorks
+import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.launcher.update.ArchivePackUpdater
-import dev.hivens.launcher.update.InstanceRemovedException
-import dev.hivens.launcher.update.PackReattacher
-import dev.hivens.launcher.update.PackSnapshotService
-import dev.hivens.launcher.update.ReattachPreviewStaleException
+import dev.hivens.pack.apply.InstanceRemovedException
+import dev.hivens.packs.api.PackReattacher
+import dev.hivens.pack.apply.PackSnapshotService
+import dev.hivens.packs.api.ReattachPreviewStaleException
 import dev.hivens.launcher.update.reattachArchiveDir
 import dev.hivens.test.testTransferEngine
 import io.ktor.client.HttpClient
@@ -86,7 +86,7 @@ class ModrinthPackUpdaterTest {
     private fun tempDir(prefix: String): Path = Files.createTempDirectory(prefix).also { temps.add(it) }
     private fun sha1(b: ByteArray) = MessageDigest.getInstance("SHA-1").digest(b).joinToString("") { "%02x".format(it) }
 
-    private class FakeRepo : IPackRepository {
+    private class FakeRepo : PackRepository {
         val map = LinkedHashMap<String, PackInstance>()
         private val flow = MutableStateFlow<List<PackInstance>>(emptyList())
 
@@ -111,7 +111,6 @@ class ModrinthPackUpdaterTest {
     }
 
     private val fakeJava = object : IJavaManager {
-        override suspend fun getJavaPath(version: String): Path = Path.of("/bin/java")
         override suspend fun getJavaPathForMajor(javaMajor: Int, onProgress: (String) -> Unit): Path = Path.of("/bin/java")
     }
 
@@ -140,6 +139,7 @@ class ModrinthPackUpdaterTest {
             if (!second) {
                 zos.putNextEntry(ZipEntry("overrides/config/gone.txt")); zos.write("GONE".toByteArray()); zos.closeEntry()
             }
+            zos.putNextEntry(ZipEntry("overrides/resourcepacks/look.zip")); zos.write((if (second) "LOOK-V2" else "LOOK").toByteArray()); zos.closeEntry()
             if (inner) {
                 zos.putNextEntry(ZipEntry("overrides/mods/1.20.1/inner.jar")); zos.write("INNER".toByteArray()); zos.closeEntry()
             }
@@ -213,7 +213,7 @@ class ModrinthPackUpdaterTest {
         val snapshots = PackSnapshotService(dataDir, json)
         val journal = ApplyJournal(dataDir, json)
         private val modrinth = ModrinthClient(provider, transfers, json)
-        val updater = ArchivePackUpdater(ModrinthArchiveFeed(modrinth), installer, repo, snapshots, journal, dataDir, SyncStraySweep(SmrtSyncService(modrinth, transfers)))
+        val updater = ArchivePackUpdater(ModrinthArchiveFeed(modrinth), installer, repo, snapshots, journal, dataDir, ModRoster())
 
         /** Detach and reattach as the launcher runs them, with Modrinth as the only source that takes a pack back. */
         val instances = PackInstanceService(
@@ -298,6 +298,21 @@ class ModrinthPackUpdaterTest {
         assertEquals(V1, h.repo.get(instance.id)?.pinnedPackVersion)
     }
 
+    @Test
+    fun `a resource pack an earlier launcher left off is updated under its own name, and a rollback has its old bytes`() = runTest {
+        val h = Harness()
+        val instance = h.installV1()
+        val dir = h.clientDirOf(instance)
+        Files.move(dir.resolve("resourcepacks/look.zip"), dir.resolve("resourcepacks/look.zip.disabled"))
+
+        h.updater.applyUpdate(instance, null, null)
+        assertEquals("LOOK-V2", dir.resolve("resourcepacks/look.zip").readText())
+        assertFalse(Files.exists(dir.resolve("resourcepacks/look.zip.disabled")), "not a second copy")
+
+        h.updater.rollback(instance, h.updater.listSnapshots(instance).single().id)
+        assertEquals("LOOK", dir.resolve("resourcepacks/look.zip").readText())
+    }
+
     /** The mirror path's case, through the archive path: a delete that held the lock first is final. */
     @Test
     fun `an update that finds its instance deleted writes nothing`() = runTest {
@@ -334,7 +349,7 @@ class ModrinthPackUpdaterTest {
         assertEquals(CompatChange.Same, preview.compat)
         assertEquals(listOf("config/gone.txt", "mods/extra.jar", "mods/lib-1.0.jar"), preview.removed)
         assertEquals(listOf("config/foo.txt", "mods/lib-2.0.jar"), preview.restored)
-        assertEquals(listOf("mods/cool.jar"), preview.replaced)
+        assertEquals(listOf("mods/cool.jar", "resourcepacks/look.zip"), preview.replaced)
 
         val back = h.instances.reattach(detached, preview.confirmation)
 
@@ -458,6 +473,11 @@ class ModrinthPackUpdaterTest {
         assertEquals("INNER", dir.resolve("mods/1.20.1/inner.jar").readText())
     }
 
+    /** Whether a reattach holds an archive of its own under [home]. */
+    private fun tookOver(home: Path): Boolean = Files.list(home).use { entries ->
+        entries.filter { it.fileName.toString().startsWith("apply-") }.toList()
+    }.any { held -> Files.list(held).use { files -> files.anyMatch { it.fileName.toString().endsWith(".mrpack") } } }
+
     /**
      * A cancelled preview's cleanup and a new preview's tidying each deleted the
      * instance's archive folder, which a running reattach was reading its archive
@@ -478,7 +498,8 @@ class ModrinthPackUpdaterTest {
             val running = launch(Dispatchers.IO) { h.instances.reattach(detached, shown.confirmation) }
             // Bounded, so a reattach that never takes the archive over fails here and says so.
             withTimeout(30.seconds) {
-                while (Files.list(home).use { entries -> entries.noneMatch { it.fileName.toString().startsWith("apply-") } }) delay(10)
+                // The archive and not its folder, which is made first: a cleanup in between takes the archive from the preview.
+                while (!tookOver(home)) delay(10)
             }
             failing.set(true)
             val failed = runCatching { h.instances.previewReattach(detached) }

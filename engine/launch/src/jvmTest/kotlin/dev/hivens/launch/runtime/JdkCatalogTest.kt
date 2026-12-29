@@ -1,5 +1,6 @@
 package dev.hivens.launch.runtime
 
+import dev.hivens.launch.IJavaManager
 import dev.hivens.machine.Libc
 import dev.hivens.launch.JavaManagerService.Companion.runtimeFolderName
 import kotlin.test.Test
@@ -120,6 +121,17 @@ class JdkCatalogTest {
     }
 
     @Test
+    fun `what asks for Java 8 runs on 11 on Windows for arm64, and on 8 everywhere else`() {
+        val windows = RuntimeTarget("win", "arm64", Libc.UNKNOWN)
+        assertEquals(listOf(11, 17, 21, 25), majors.map { JdkCatalog.runsOn(it, windows) })
+        assertTrue(JdkCatalog.urls(11, windows).single().endsWith("-windows-aarch64.zip"))
+        for (other in listOf(RuntimeTarget("win", "x64", Libc.UNKNOWN), RuntimeTarget("mac", "arm64", Libc.UNKNOWN), linux("arm64", Libc.GLIBC), linux("x64", Libc.MUSL))) {
+            assertEquals(majors, majors.map { JdkCatalog.runsOn(it, other) }, other.label)
+            assertTrue(JdkCatalog.urls(11, other).isEmpty(), other.label)
+        }
+    }
+
+    @Test
     fun `a CPU and a Java nothing is built for gets no archive`() {
         assertTrue(JdkCatalog.urls(21, linux("x32", Libc.GLIBC)).isEmpty())
         assertTrue(JdkCatalog.urls(11, linux("x64", Libc.GLIBC)).isEmpty())
@@ -152,5 +164,10 @@ class JdkCatalogTest {
         assertEquals("linux x64", linux("x64", Libc.GLIBC).label)
         assertEquals("linux arm64 musl", linux("arm64", Libc.MUSL).label)
         assertEquals("win x64", RuntimeTarget("win", "x64", Libc.MUSL).label)
+    }
+
+    @Test
+    fun `the majors a pack may ask for are the ones there is a build of`() {
+        assertEquals(IJavaManager.BUILDS, (6..30).filterTo(HashSet()) { JdkCatalog.urls(it, RuntimeTarget("linux", "x64", Libc.GLIBC)).isNotEmpty() })
     }
 }

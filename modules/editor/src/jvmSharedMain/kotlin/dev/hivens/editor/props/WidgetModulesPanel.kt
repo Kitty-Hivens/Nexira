@@ -32,7 +32,7 @@ import dev.hivens.ui.theme.Status
 import dev.hivens.module.api.ModuleEntry
 import dev.hivens.module.api.ModuleList
 import dev.hivens.module.api.nameOf
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.system.api.SystemKeys
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.module.ModuleWait
 import kotlinx.coroutines.Dispatchers

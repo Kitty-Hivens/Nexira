@@ -18,7 +18,7 @@ import dev.hivens.module.ApiVersion
  * nothing of the person's: nx's pointers have no setting.
  */
 object CursorNxModule : CompiledModule {
-    /** What a document names this module by. */
+    /** What a requirement names this module by. */
     const val ID: String = "nexira.look.cursor.nx"
 
     /** The family it answers the cursor axis as, which a pack names it by. */

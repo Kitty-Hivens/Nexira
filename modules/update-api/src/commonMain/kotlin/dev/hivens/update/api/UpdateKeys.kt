@@ -15,6 +15,7 @@ object UpdateKeys {
     const val DETAILS_ASKED_ID: String = "update.details.asked"
     const val SETTINGS_ID: String = "update.settings"
     const val UPDATE_SETTINGS_ID: String = "update.settings.update"
+    const val ORIGIN_ID: String = "update.origin"
 
     /** The update as it is now, [UpdatePhase.Unavailable] where this launcher takes no update of its own. */
     val State: SourceKey<UpdateView> = SourceKey(STATE_ID, ScopeLevel.App)
@@ -22,7 +23,10 @@ object UpdateKeys {
     /** Asks the release sources now instead of at the planned time, and tries a failed update again at once. */
     val Check: CommandKey<Unit> = CommandKey(CHECK_ID, ScopeLevel.App)
 
-    /** Fetches the update that is [UpdatePhase.Available], and keeps at it across restarts until it is made. */
+    /**
+     * Fetches the update that is [UpdatePhase.Available], and keeps at it across restarts until it is made. One that is
+     * [UpdatePhase.RolledBack] is made ready once more.
+     */
     val Fetch: CommandKey<Unit> = CommandKey(FETCH_ID, ScopeLevel.App)
 
     /** Starts the launcher again on the set that is [UpdatePhase.Ready]. Does nothing in any other phase. */
@@ -42,4 +46,7 @@ object UpdateKeys {
 
     /** Changes what the person chose: `update { it.copy(mode = LauncherUpdateMode.Ask) }`. */
     val UpdateSettings: CommandKey<SettingsChange<LauncherUpdateSettings>> = CommandKey(UPDATE_SETTINGS_ID, ScopeLevel.App)
+
+    /** Which launcher runs, the installed one or a set an update made. It does not change while it runs. */
+    val Origin: SourceKey<LauncherOrigin> = SourceKey(ORIGIN_ID, ScopeLevel.App)
 }

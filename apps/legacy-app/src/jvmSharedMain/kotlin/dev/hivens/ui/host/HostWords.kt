@@ -10,8 +10,8 @@ import org.slf4j.LoggerFactory
 /**
  * The words the host says outside a composition, a notice or the name of a module, and the languages
  * it fetches in: the [Translations] the language module keeps at [app]'s level, looked up each time,
- * since the module makes them there and the level is up only once the host is. Where the document
- * brings no language module, or it could not make its words, every key shows as itself, as a
+ * since the module makes them there and the level is up only once the host is. Where the build
+ * carries no language module, or it could not make its words, every key shows as itself, as a
  * composition without one reads it, and nothing said through here is lost to it.
  */
 internal class HostWords(private val app: () -> LevelScope) {

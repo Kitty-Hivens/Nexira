@@ -15,7 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
@@ -113,7 +113,7 @@ class UnboundedSlotTest {
             flow = if (flow) dev.hivens.widget.model.FlowSpec.Column else null,
         )
         val graph = documentOf(content)
-        val scene = ImageComposeScene(width = 200, height = 200, density = Density(1f))
+        val scene = TestScene(width = 200, height = 200, density = Density(1f))
         return runCatching {
             scene.setContent {
                 CompositionLocalProvider(
@@ -202,7 +202,7 @@ class UnboundedSlotTest {
             flow = null,
         )
         val graph = documentOf(content)
-        val scene = ImageComposeScene(width = 320, height = 320, density = Density(1f))
+        val scene = TestScene(width = 320, height = 320, density = Density(1f))
         return runCatching {
             scene.setContent {
                 ShippedLanguageProvider("en") {

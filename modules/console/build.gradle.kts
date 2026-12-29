@@ -9,7 +9,7 @@ plugins {
 // The game's console as a module: the window of lines the games and the launcher print, the session files beside
 // them, what is typed into it and the commands it answers. It reads the launches from the engine's controller, so it
 // writes every line whatever the interface draws, and answers the console API's console. A document that does not
-// name it has no console. Whether the console is on screen and how it draws stay the host's.
+// name it has no console. Whether the console is on screen stays the host's.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
@@ -44,13 +44,19 @@ kotlin {
                 implementation(project(":artifacts:redaction"))
                 implementation(project(":engine:launch"))
                 implementation(project(":engine:client-core"))
+                // What `mem` prints, and since when the process runs where its runtime does not say.
+                implementation(project(":artifacts:process-memory"))
+                implementation(project(":artifacts:action-ring"))
                 implementation(project(":engine:client-launcher"))
+                // How the console draws, kept in a file.
+                implementation(libs.kotlinx.serialization.json)
                 implementation(libs.slf4j.api)
             }
         }
 
         getByName("jvmTest") {
             dependencies {
+                runtimeOnly(project(":artifacts:process-memory-hotspot"))
                 implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
             }

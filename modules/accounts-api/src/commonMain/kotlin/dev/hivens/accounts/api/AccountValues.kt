@@ -9,7 +9,7 @@ data class SessionView(
     val name: String,
     /** The player's uuid without dashes, or empty where the provider gave none. */
     val uuid: String,
-    /** The provider the session came from, `smartycraft`, `microsoft` or `offline` among them. */
+    /** The provider the session came from, by [ProviderView.key], or [AccountKeys.OFFLINE]. */
     val providerKey: String,
     /** Whether it is an offline identity, a name with no provider behind it. */
     val offline: Boolean,
@@ -54,6 +54,8 @@ data class ProviderView(
     val secondFactor: Boolean = false,
     /** Where a person makes an account with the provider, null where there is no such page. */
     val registerUrl: String? = null,
+    /** Whether an account here is a licence of the game, which a pack that names no provider is played with. */
+    val licensed: Boolean = false,
 ) {
     companion object {
         const val PASSWORD: String = "password"
@@ -62,8 +64,12 @@ data class ProviderView(
     }
 }
 
-/** Which signed-in provider fronts the launcher. Null [providerKey] leaves it to the launcher's order. */
-data class FaceChoice(val providerKey: String? = null)
+/**
+ * The provider to sign in with for a game that is played by an account of [key], or by a licence where that is null. Null
+ * where this build has no such provider, and where a licence may come from more than one, which is the person's to choose.
+ */
+fun List<ProviderView>.toPlayWith(key: String?): ProviderView? =
+    if (key != null) firstOrNull { it.key == key } else singleOrNull { it.licensed }
 
 /** Where one provider's sign-in stands. Absent from [AccountKeys.SignIns] when nothing is under way. */
 sealed interface SignInFlow {
@@ -89,31 +95,70 @@ sealed interface SignInFlow {
 
 /**
  * Why a sign-in step failed. [code] says it in a word a widget can choose its own
- * text by: `empty` for a name or a password left blank, `rejected` when the provider
- * said no, `wrong-code` for a second factor it did not take, `second-factor-expired`
- * when the provider let the sign-in lapse, `second-factor-unsupported` when it asked
- * for a second factor the launcher cannot answer there, `unavailable` for a provider
- * this build does not carry, `failed` for anything else, or another a newer build
- * adds. [message] is the provider's own words where there are any.
+ * text by, one of those below or another a newer build adds. [message] is the
+ * provider's own words where there are any, in the provider's language: shown beside a
+ * text for [REJECTED], [FAILED] and a code the reader does not know, and not needed for the rest. [page] is the address the person puts it right
+ * at, where the provider has one.
  */
-data class SignInError(val code: String, val message: String? = null) {
+data class SignInError(val code: String, val message: String? = null, val page: String? = null) {
     companion object {
+        /** A name or a password left blank. */
         const val EMPTY: String = "empty"
+
+        /** The provider said no, for a reason that has no code of its own. */
         const val REJECTED: String = "rejected"
+
+        /** The provider has no account of that name. */
+        const val UNKNOWN_LOGIN: String = "unknown-login"
+        const val WRONG_PASSWORD: String = "wrong-password"
+
+        /** The account was made and its address was never confirmed. */
+        const val NOT_ACTIVATED: String = "not-activated"
+
+        /** The second factor was not taken. */
         const val WRONG_CODE: String = "wrong-code"
+
+        /** The provider let the sign-in lapse before the second factor came. */
         const val SECOND_FACTOR_EXPIRED: String = "second-factor-expired"
+
+        /** The provider asked for a second factor the launcher cannot answer there. */
         const val SECOND_FACTOR_UNSUPPORTED: String = "second-factor-unsupported"
+
+        /** The person declined on the provider's own page. */
+        const val DECLINED: String = "declined"
+
+        /** The device code ran out before it was entered. */
+        const val DEVICE_CODE_EXPIRED: String = "device-code-expired"
+
+        /** The account does not own the game. */
+        const val NO_GAME: String = "no-game"
+
+        /** The account lacks a profile the game asks for, which the person makes with the service, at [page] where there is one. */
+        const val NO_PROFILE: String = "no-profile"
+
+        /** The provider does not serve the account's region. */
+        const val REGION: String = "region"
+
+        /** A child's account that is in no family group. */
+        const val CHILD_ACCOUNT: String = "child-account"
+
+        /** Nothing reached the provider, so nothing was judged. */
+        const val UNREACHABLE: String = "unreachable"
+
+        /** This build does not carry the provider. */
         const val UNAVAILABLE: String = "unavailable"
+
+        /** Anything else. */
         const val FAILED: String = "failed"
     }
 }
 
 /**
- * A sign-in with a name and a password. [remember] keeps the account for the next
- * start. Its text form leaves the password out, so a log line never carries it.
+ * A sign-in with a name and a password at [providerKey]. [remember] keeps the account for the
+ * next start. Its text form leaves the password out, so a log line never carries it.
  */
-data class PasswordSignIn(val login: String, val password: String, val remember: Boolean) {
-    override fun toString(): String = "PasswordSignIn(login=$login, password=<hidden>, remember=$remember)"
+data class PasswordSignIn(val providerKey: String, val login: String, val password: String, val remember: Boolean) {
+    override fun toString(): String = "PasswordSignIn(providerKey=$providerKey, login=$login, password=<hidden>, remember=$remember)"
 }
 
 /**
@@ -129,7 +174,7 @@ data class RemovalView(val ticket: String, val outcome: RemovalOutcome)
 sealed interface RemovalOutcome {
     data object Removing : RemovalOutcome
 
-    /** Removed, and the launcher now fronts the account that was left. */
+    /** Removed, and the launcher fronts the account that is left, or whoever it did where that was another one. */
     data object Moved : RemovalOutcome
 
     /**
@@ -143,8 +188,8 @@ sealed interface RemovalOutcome {
     data class Failed(val message: String? = null) : RemovalOutcome
 }
 
-/** A device-code sign-in. [remember] keeps the account for the next start. */
-data class DeviceCodeSignIn(val remember: Boolean = true)
+/** A sign-in with a code at [providerKey]. [remember] keeps the account for the next start. */
+data class DeviceCodeSignIn(val providerKey: String, val remember: Boolean = true)
 
 /** The second factor of the sign-in under way with [providerKey]. */
 data class SignInCode(val providerKey: String, val code: String)
@@ -152,13 +197,15 @@ data class SignInCode(val providerKey: String, val code: String)
 /**
  * A launch waiting on a second factor, asked of the person for the account of
  * [providerKey]. [label] is what is being launched. [checking] while a code is with
- * the provider, [error] the provider's words when the last one failed.
+ * the provider, [error] why it is asked again: [SignInError.WRONG_CODE] for one that was
+ * not taken, [SignInError.SECOND_FACTOR_EXPIRED] for one that came too late, after which
+ * the launch has signed in anew and waits for the next.
  */
 data class SecondFactorQuestion(
     val label: String,
     val providerKey: String,
     val checking: Boolean = false,
-    val error: String? = null,
+    val error: SignInError? = null,
 )
 
 /**

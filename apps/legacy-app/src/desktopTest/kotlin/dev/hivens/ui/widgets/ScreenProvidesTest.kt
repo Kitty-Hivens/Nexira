@@ -10,20 +10,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
+import dev.hivens.catalogue.api.ProjectRef
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.themes.Themes
 import dev.hivens.themes.api.ThemesKeys
 import dev.hivens.ui.Standing
-import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.catalogue.pack.page.CataloguePackDetailScreen
 import dev.hivens.catalogue.pack.page.CataloguePackPageModule
 import dev.hivens.project.page.ModDetailScreen
 import dev.hivens.project.page.ProjectPageModule
 import dev.hivens.ui.i18n.ShippedLanguageProvider
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.settle
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.uiCommandRegistry
@@ -67,15 +66,9 @@ import org.junit.jupiter.api.Tag
 @OptIn(ExperimentalComposeUiApi::class)
 class ScreenProvidesTest {
 
-    private val data = uiDataRegistry(
-        activity         = MutableStateFlow(emptyList()),
-        notifications    = MutableStateFlow(emptyList()),
-        doNotDisturb     = MutableStateFlow(false),
-        sslBypass        = flowSource(MutableStateFlow(false)),
-        background       = MutableStateFlow(BackgroundSettings()),
-    )
+    private val data = uiDataRegistry()
 
-    private val commands = uiCommandRegistry({}, {}, {})
+    private val commands = uiCommandRegistry()
 
     init {
         // A page that is a module of its own declares what it hands its widgets. This probe draws the screens without
@@ -133,8 +126,8 @@ class ScreenProvidesTest {
                 SlotContent(widgets = listOf(WidgetInstance(kind = descriptor.kind, instanceId = "probe-${it.value}")), flow = FlowSpec.Column)
             },
         )
-        onEventThread {
-            val scene = ImageComposeScene(1200, 800, density = Density(1f)) {
+        run {
+            val scene = TestScene(1200, 800, density = Density(1f)) {
                 HostGraph(graph) {
                     ShippedLanguageProvider("en") {
                         NxThemed(Themes.default, dark = true) {
@@ -195,7 +188,7 @@ class ScreenProvidesTest {
     @Test
     fun `a project's page hands its widgets what it declares`() {
         val (drew, missed) = probe("project", "screen.project") {
-            ModDetailScreen(it, target = ProjectTarget.Catalogue("probe"), onOpenVersion = { _, _ -> })
+            ModDetailScreen(it, target = ProjectTarget.Catalogue(ProjectRef("Listed", "probe")), onOpenVersion = { _, _ -> })
         }
         assertEquals(emptySet(), missed)
         assertTrue(drew.isNotEmpty())

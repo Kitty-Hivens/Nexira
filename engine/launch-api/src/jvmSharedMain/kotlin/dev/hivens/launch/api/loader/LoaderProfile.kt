@@ -103,7 +103,7 @@ data class LoaderProfile(
 )
 
 /**
- * One loader a person can pick, for a Minecraft version that something installs it for.
+ * One loader the modules brought in: one a person can pick for a Minecraft version, or one of all there are.
  *
  * Plain values, so whatever offers them draws them its own way: the interface laid out as a document has no more
  * claim on this than a navigation over a scene. [label] is a key in the words of the module [brought] it, shown
@@ -117,6 +117,10 @@ data class LoaderChoice(
     /** The module that brought it, whose words [label] is looked up in. */
     val brought: String,
     val needsVersion: Boolean = false,
+    /** What else it is called, see [LoaderContribution.alsoCalled]. */
+    val alsoCalled: Set<String> = emptySet(),
+    /** How it is drawn, null for its name alone. */
+    val look: LoaderLook? = null,
 )
 
 /**

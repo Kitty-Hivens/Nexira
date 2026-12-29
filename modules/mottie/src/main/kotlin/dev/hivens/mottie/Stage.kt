@@ -267,14 +267,16 @@ private fun Rename(name: String, onDone: (String?) -> Unit) {
     )
 }
 
+/** Asks before the file of a look is deleted. Deleting is a filled button and staying is plain text, which tells them apart by more than their hues. */
 @Composable
-private fun Remove(name: String, onDone: (Boolean) -> Unit) {
+internal fun Remove(name: String, onDone: (Boolean) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = { onDone(false) },
         title = { Text(Words["remove.title"]) },
         text = { Text("$name. ${Words["remove.line"]}") },
         confirmButton = {
-            TextButton(onClick = { onDone(true) }, shapes = ButtonDefaults.shapes(), colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(Words["remove"]) }
+            Button(onClick = { onDone(true) }, shapes = ButtonDefaults.shapes(), colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError)) { Text(Words["remove"]) }
         },
         dismissButton = { TextButton(onClick = { onDone(false) }, shapes = ButtonDefaults.shapes()) { Text(Words["cancel"]) } },
     )

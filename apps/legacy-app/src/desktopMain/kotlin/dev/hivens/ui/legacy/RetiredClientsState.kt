@@ -4,7 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import dev.hivens.core.diag.ActionRing
+import dev.hivens.actions.ActionRing
 import dev.hivens.launcher.legacy.RetiredClient
 import dev.hivens.launcher.legacy.RetiredClientAdopter
 import dev.hivens.launcher.legacy.RetiredClientScanner

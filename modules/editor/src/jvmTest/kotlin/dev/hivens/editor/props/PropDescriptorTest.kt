@@ -7,6 +7,8 @@ import dev.hivens.widget.model.PropLabel
 import dev.hivens.widget.model.PropRange
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.SerialKind
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.serializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,6 +25,10 @@ private data class SampleProps(
     @PropChoice(["x", "y"]) val pick: String = "x",
     @PropHidden val secret: Int = 0,
     val flavor: Flavor = Flavor.B,
+    val list: List<String> = listOf("a"),
+    val maybe: List<String>? = null,
+    val table: Map<String, Int> = emptyMap(),
+    val note: String? = null,
 )
 
 // Validates the contract the prop editor's form builder relies on: the
@@ -34,10 +40,19 @@ private data class SampleProps(
 class PropDescriptorTest {
 
     private val d = serializer<SampleProps>().descriptor
+    private val whole = Json { encodeDefaults = true }
 
     private fun annsOf(name: String): List<Annotation> {
         val idx = (0 until d.elementsCount).first { d.getElementName(it) == name }
         return d.getElementAnnotations(idx)
+    }
+
+    /** A list has no row, and drawing one took the interface down. */
+    @Test
+    fun `a field that holds one value has a row, and a list or a table has none`() {
+        val values = whole.encodeToJsonElement(serializer<SampleProps>(), SampleProps()).jsonObject
+        val shown = (0 until d.elementsCount).filter { rowValue(d.getElementDescriptor(it), values.getValue(d.getElementName(it))) != null }
+        assertEquals(listOf("flag", "size", "accent", "pick", "secret", "flavor", "note"), shown.map(d::getElementName))
     }
 
     @Test

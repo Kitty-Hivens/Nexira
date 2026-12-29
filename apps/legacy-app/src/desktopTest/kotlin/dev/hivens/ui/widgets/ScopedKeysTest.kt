@@ -7,20 +7,19 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import dev.hivens.history.api.History
 import dev.hivens.history.api.HistoryKeys
 import dev.hivens.home.page.api.HomePage
-import dev.hivens.library.page.api.LibraryPage
+import dev.hivens.profile.page.api.ProfilePage
 import dev.hivens.pages.api.PagesKeys
 import dev.hivens.pages.api.Show
 import dev.hivens.themes.Themes
 import dev.hivens.ui.STANDING_ROOT
 import dev.hivens.ui.documentOf
 import dev.hivens.ui.i18n.ShippedLanguageProvider
-import dev.hivens.ui.onEventThread
 import dev.hivens.ui.settle
 import dev.hivens.ui.testGraph
 import dev.hivens.ui.theme.NxThemed
@@ -88,8 +87,8 @@ class ScopedKeysTest {
         single { LevelScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
     }.get()
 
-    private fun draw(between: (ImageComposeScene) -> Unit = {}, content: @Composable () -> Unit) = onEventThread {
-        val scene = ImageComposeScene(200, 200, density = Density(1f)) {
+    private fun draw(between: (TestScene) -> Unit = {}, content: @Composable () -> Unit) = run {
+        val scene = TestScene(200, 200, density = Density(1f)) {
             CompositionLocalProvider(
                 LocalSourceRegistry provides data,
                 LocalCommandRegistry provides commands,
@@ -145,7 +144,7 @@ class ScopedKeysTest {
         val fire = HashMap<String, (() -> Unit)?>()
         val fired = ArrayList<String>()
         draw {
-            listOf("a" to HomePage.Screen, "b" to LibraryPage.Screen).forEach { (name, config) ->
+            listOf("a" to HomePage.Screen, "b" to ProfilePage.Screen).forEach { (name, config) ->
                 ChildLevel(ScopeLevel.Window) {
                     ChildLevel(ScopeLevel.Composition) {
                         val back = rememberLatestCommand<Unit> { fired += name }
@@ -162,7 +161,7 @@ class ScopedKeysTest {
             }
         }
         assertEquals(HomePage.Screen, read["a"]?.current?.screen)
-        assertEquals(LibraryPage.Screen, read["b"]?.current?.screen)
+        assertEquals(ProfilePage.Screen, read["b"]?.current?.screen)
         assertNotNull(fire["a"]).invoke()
         assertEquals(listOf("a"), fired, "the other window's history was left alone")
         assertNotNull(fire["b"]).invoke()
@@ -293,8 +292,8 @@ class ScopedKeysTest {
 
     @Test
     fun `the launcher's warning card draws in the theme in the editor, and nothing throws`() {
-        val inked = onEventThread {
-            val scene = ImageComposeScene(240, 80, density = Density(1f)) {
+        val inked = run {
+            val scene = TestScene(240, 80, density = Density(1f)) {
                 ShippedLanguageProvider("en") {
                     NxThemed(Themes.default, dark = true) {
                         CompositionLocalProvider(

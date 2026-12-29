@@ -1,21 +1,21 @@
 package dev.hivens.update.sets
 import kotlinx.coroutines.runBlocking
-import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.KeyPairGenerator
 import java.security.MessageDigest
 import java.security.spec.ECGenParameterSpec
+import java.time.Duration
 import java.util.Base64
 import java.util.concurrent.TimeUnit
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.writeBytes
-import kotlin.io.path.writeText
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The installed launcher hands over to a newer set that checks, waits for it to be up, and falls back from one that is not. */
@@ -41,15 +41,12 @@ class SetHandOffTest {
         signWith: java.security.PrivateKey = keys.private,
         extra: Map<String, String> = emptyMap(),
     ) {
-        val src = Files.createDirectories(dir.resolve("src-$version"))
         val files = mapOf("runtime/bin/java" to java, "lib/nexira.jar" to version, "launch.args" to "-Xmx64m\n") + extra
-        files.forEach { (path, text) -> Files.createDirectories(src.resolve(path).parent); src.resolve(path).writeText(text) }
         val entries = files.mapValues { (path, text) -> LayerFile(text.length.toLong(), sha(text.toByteArray()), executable = path == "runtime/bin/java") }
-        val probe = Layer("app", "app-$version.layer", 0, "0".repeat(64), entries)
-        val blob = ByteArrayOutputStream().also { LayerBlob.write(probe, src, it) }.toByteArray()
-        val index = ReleaseIndex(version = version, platform = "linux-x64", layers = listOf(probe.copy(size = blob.size.toLong(), sha256 = sha(blob))))
+        val blob = files.keys.sorted().joinToString("") { files.getValue(it) }.toByteArray()
+        val index = ReleaseIndex(version = version, platform = "linux-x64", layers = listOf(Layer("app", "app-$version.layer", blob.size.toLong(), sha(blob), entries)))
         val bytes = index.encode()
-        val set = runBlocking { store.assemble(index, bytes, SignedIndex.sign(bytes, "test", signWith), fetch = { _, _, into -> into.writeBytes(blob) }) }
+        val set = runBlocking { store.assemble(index, bytes, SignedIndex.sign(bytes, "test", signWith), fetch = { _, into -> into.writeBytes(blob) }) }
         store.switchTo(set.name)
     }
 
@@ -76,6 +73,7 @@ class SetHandOffTest {
         installSet("2.5.1", signWith = stranger.private)
         val decision = assertIs<SetHandOff.Decision.Run>(handOff().decide())
         assertEquals("2.5.0", decision.set.index.version)
+        assertEquals(GivenUp.Cause.Refused, store.givenUp("2.5.1")?.cause)
     }
 
     @Test
@@ -99,6 +97,34 @@ class SetHandOffTest {
 
         assertEquals("2.5.0", store.current()?.index?.version, "the pointer went back")
         assertEquals("2.5.0", (handOff().decide() as SetHandOff.Decision.Run).set.index.version)
+        assertEquals(GivenUp(GivenUp.Cause.Exited, "1"), store.givenUp("2.5.1"), "the launcher that runs instead can tell why")
+        assertNull(store.givenUp("2.5.0"))
+    }
+
+    @Test
+    fun `an installed launcher that keeps no cause still leaves a set that reads as given up`() {
+        installSet("2.5.0")
+        val dir = store.current()!!.dir
+        assertNull(store.givenUp("2.5.0"), "a set just made was not tried yet")
+
+        Files.writeString(dir.resolve(STARTING), "1")
+        assertNull(store.givenUp("2.5.0"), "one start with no answer is tried again")
+
+        for (mark in listOf(MAX_TRIES.toString(), "2026-12-13T10:15:30Z")) {
+            Files.writeString(dir.resolve(STARTING), mark)
+            assertEquals(GivenUp(GivenUp.Cause.Unknown), store.givenUp("2.5.0"), mark)
+        }
+
+        Files.writeString(dir.resolve(HEALTHY), "up")
+        assertNull(store.givenUp("2.5.0"), "a set that came up runs")
+    }
+
+    @Test
+    fun `a cause a newer installed launcher keeps reads as unknown`() {
+        installSet("2.5.0")
+        Files.writeString(store.current()!!.dir.resolve(".given-up"), "Melted\n99")
+
+        assertEquals(GivenUp.Cause.Unknown, store.givenUp("2.5.0")?.cause)
     }
 
     /**
@@ -193,12 +219,12 @@ class SetHandOffTest {
         installSet("2.5.0")
         installSet("2.5.1")
         val set = (handOff().decide() as SetHandOff.Decision.Run).set
-        val starting = set.dir.resolve(SetHandOff.STARTING)
+        val starting = set.dir.resolve(STARTING)
 
         Files.writeString(starting, "1")
         assertEquals("2.5.1", (handOff().decide() as SetHandOff.Decision.Run).set.index.version, "one start with no answer")
 
-        Files.writeString(starting, SetHandOff.MAX_TRIES.toString())
+        Files.writeString(starting, MAX_TRIES.toString())
         assertEquals("2.5.0", (handOff().decide() as SetHandOff.Decision.Run).set.index.version, "two in a row")
     }
 
@@ -207,7 +233,7 @@ class SetHandOffTest {
         installSet("2.5.0")
         installSet("2.5.1")
         val set = (handOff().decide() as SetHandOff.Decision.Run).set
-        Files.writeString(set.dir.resolve(SetHandOff.STARTING), "2026-12-13T10:15:30Z")
+        Files.writeString(set.dir.resolve(STARTING), "2026-12-13T10:15:30Z")
 
         assertEquals("2.5.1", (handOff().decide() as SetHandOff.Decision.Run).set.index.version)
     }
@@ -215,8 +241,8 @@ class SetHandOffTest {
     /** What the set's signal handler does: the mark goes while the set is not up, and stays once it is. */
     @Test
     fun `a stop takes the mark back only before the set is up`() {
-        val healthy = dir.resolve(SetHandOff.HEALTHY)
-        val starting = dir.resolve(SetHandOff.STARTING)
+        val healthy = dir.resolve(HEALTHY)
+        val starting = dir.resolve(STARTING)
 
         Files.writeString(starting, "1")
         SetHandOff.takeBackStart(healthy)
@@ -235,8 +261,8 @@ class SetHandOffTest {
     @Test
     fun `a launcher sent SIGTERM before it is up takes its mark back and ends`() {
         if (windows) return
-        val healthy = dir.resolve(SetHandOff.HEALTHY)
-        val starting = dir.resolve(SetHandOff.STARTING)
+        val healthy = dir.resolve(HEALTHY)
+        val starting = dir.resolve(STARTING)
         val ready = dir.resolve("ready")
         Files.writeString(starting, "1")
         val runtime = Path.of(System.getProperty("java.home"), "bin", "java").toString()
@@ -258,6 +284,17 @@ class SetHandOffTest {
         }
     }
 
+    /** The installed 2.5.2 waits 90 seconds and never tries again a set it gave up. */
+    @Test
+    fun `a slow start that moves answers inside the ninety seconds, and one that stands still does not`() {
+        fun answers(age: Long, still: Long) = SetHandOff.answersNow(Duration.ofSeconds(age), Duration.ofSeconds(still))
+
+        assertFalse(answers(age = 40, still = 1), "the first frame may still come in time")
+        assertTrue(answers(age = 79, still = 0), "the launcher's first line came after 79 seconds")
+        assertTrue(answers(age = 83, still = 5))
+        assertFalse(answers(age = 80, still = 70), "a start that hangs is given up")
+    }
+
     @Test
     fun `a set that stays silent past the wait is given up`() {
         if (windows) return
@@ -266,6 +303,7 @@ class SetHandOffTest {
         val set = (handOff().decide() as SetHandOff.Decision.Run).set
         assertFalse(handOff().start(set, emptyArray(), wrapper = null, wait = 1))
         assertEquals("2.5.0", store.current()?.index?.version)
+        assertEquals(GivenUp(GivenUp.Cause.Silent, "1"), store.givenUp("2.5.1"))
     }
 
     @Test

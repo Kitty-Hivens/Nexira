@@ -1,5 +1,7 @@
 package dev.hivens.launch
 
+import dev.hivens.packs.api.InstanceWork
+
 /**
  * Why a launch control cannot start a game right now.
  *
@@ -41,7 +43,7 @@ sealed interface LaunchBlock {
  * Ordered by what the player should hear first. Work in progress is named before
  * anything else because it is the reason that will resolve by itself, and a missing
  * sign-in comes last because signing in would not help while any of the others holds.
- * [identityResolving] outranks [hasIdentity]: an offline name is no answer yet while the account may still come back.
+ * [identityResolving] outranks [hasIdentity]: nobody signed in is no answer yet while the account may still come back.
  */
 fun launchBlockFor(
     hasIdentity: Boolean,

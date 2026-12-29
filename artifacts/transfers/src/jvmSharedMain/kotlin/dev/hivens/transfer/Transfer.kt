@@ -36,10 +36,46 @@ data class Transfer(
     val headers: Map<String, String> = emptyMap(),
     /** When a file is already at [dest], what counts as "already right". */
     val skip: SkipIfPresent = SkipIfPresent.ByDigest,
+    /**
+     * Parts of the object that files on disk already hold. They are copied from there and only the rest is
+     * fetched. It takes a [size] and a digest: nothing else would notice a part that is not what it was said to be.
+     */
+    val held: List<HeldPart> = emptyList(),
 ) {
+    init {
+        require(held.isEmpty() || (expect != null && size > 0L)) { "parts of $url are held, and it has no size and digest to check them by" }
+        require(held.all { it.offset >= 0L && it.size >= 0L && it.offset + it.size <= size }) { "a held part of $url is outside it" }
+    }
+
     /** [url] first, then the fallbacks, deduplicated, in the order they are tried. */
     val sources: List<String> get() = (listOf(url) + mirrors).distinct()
 }
+
+/** The [size] bytes of an object from [offset] on, which are the contents of [file]. */
+data class HeldPart(val offset: Long, val size: Long, val file: Path)
+
+/**
+ * The ranges of an object of [size] bytes that have to come over the network when [held] is on disk. A held part
+ * between two of them and no longer than [HELD_GAP] is fetched with them, being cheaper than one more request.
+ */
+fun rangesOwed(size: Long, held: List<HeldPart>): List<LongRange> {
+    val owed = ArrayList<LongRange>()
+    fun owe(from: Long, until: Long) {
+        if (until <= from) return
+        val last = owed.lastOrNull()
+        if (last != null && from - last.last - 1 <= HELD_GAP) owed[owed.lastIndex] = last.first until until else owed += from until until
+    }
+    var at = 0L
+    for (part in held.sortedBy { it.offset }) {
+        owe(at, part.offset)
+        at = maxOf(at, part.offset + part.size)
+    }
+    owe(at, size)
+    return owed
+}
+
+/** The longest held part that is fetched all the same, 64 KiB. */
+const val HELD_GAP: Long = 64L * 1024
 
 /**
  * What makes a file already on disk good enough to leave alone.
@@ -107,8 +143,15 @@ class RangeNotSatisfiableException(url: String) :
     IOException("GET $url: resume offset is past the end of the resource")
 
 /** The server answered a ranged request with the whole resource. Not an error, a fact to act on. */
-class RangeIgnoredException(url: String) :
-    IOException("GET $url: host ignored the range request")
+open class RangeIgnoredException(url: String, why: String = "host ignored the range request") :
+    IOException("GET $url: $why")
+
+/**
+ * The server answered a ranged request with [status], which can be about the range or about the resource. Only a request
+ * without a range tells which, so what is on disk is good until that one succeeds.
+ */
+class RangeRefusedException(url: String, val status: Int) :
+    RangeIgnoredException(url, "host answered the range request with $status")
 
 /**
  * A response that was not a success, carrying the code so retry can tell the two

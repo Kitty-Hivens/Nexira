@@ -1,40 +1,13 @@
 package dev.hivens.ui
 
-import dev.hivens.ui.notifications.post
-import dev.hivens.widget.api.NoticeKeys
-import dev.hivens.notices.api.Notices
-import dev.hivens.accounts.AccountsHost
-import dev.hivens.accounts.TwoFactorLaunchGate
-import dev.hivens.activity.api.Activity
-import dev.hivens.activity.api.ActivityKeys
-import dev.hivens.background.api.BackgroundKeys
-import dev.hivens.background.api.BackgroundSettings
-import dev.hivens.background.api.IdleWallpaperIntake
-import dev.hivens.background.api.WallpaperIntake
+import dev.hivens.window.input.api.WindowInputKeys
+import dev.hivens.rails.api.RailsKeys
 import dev.hivens.console.api.ConsoleKeys
-import dev.hivens.console.api.ConsoleSettings
-import dev.hivens.core.activity.ActivityRegistry
-import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.ReadingLanguage
 import dev.hivens.files.readUtf8
-import dev.hivens.core.security.SslBypassStore
-import dev.hivens.core.update.PackUpdateStatusHub
-import dev.hivens.launcher.PackInstallService
 import dev.hivens.launcher.di.LauncherGraph
-import dev.hivens.launcher.instance.InstanceContentUpdater
-import dev.hivens.launch.LauncherController
-import dev.hivens.launcher.network.CertificateTrustGate
-import dev.hivens.launcher.network.UpstreamSite
 import dev.hivens.launcher.platform.PlatformPaths
-import dev.hivens.launcher.sources.SourceWorks
-import dev.hivens.launcher.update.ApplyRecovery
-import dev.hivens.launcher.update.PackAutoUpdateService
-import dev.hivens.net.api.NetKeys
-import dev.hivens.news.api.NewsKeys
-import dev.hivens.notices.api.NoticesKeys
-import dev.hivens.notices.api.PersistedNotification
-import dev.hivens.packs.PacksHost
 import dev.hivens.wardrobe.WardrobeHost
 import dev.hivens.pages.api.read
 import dev.hivens.services.ContributedServices
@@ -48,80 +21,36 @@ import dev.hivens.services.get
 import dev.hivens.system.api.HostActions
 import dev.hivens.system.api.HostSystemKeys
 import dev.hivens.system.api.NoHostActions
-import dev.hivens.ui.accounts.ClientAccountsHost
-import dev.hivens.ui.activity.ActivityCommands
-import dev.hivens.ui.activity.ActivityDriver
-import dev.hivens.ui.activity.SelectionRegistry
-import dev.hivens.ui.activity.activityFeed
-import dev.hivens.ui.activity.perform
-import dev.hivens.ui.background.BackgroundManager
-import dev.hivens.ui.background.BackgroundWrites
-import dev.hivens.ui.bootstrap.PackStartup
-import dev.hivens.ui.customization.CustomizationManager
-import dev.hivens.ui.customization.CustomizationStore
-import dev.hivens.ui.customization.carryRailLookIntoPresets
+import dev.hivens.ui.bootstrap.RecoveryIo
 import dev.hivens.ui.debug.DebugOverlayState
 import dev.hivens.ui.diag.RenderBackend
 import dev.hivens.ui.diag.Screens
 import dev.hivens.ui.host.CompositionWindows
+import dev.hivens.ui.host.HostNotices
 import dev.hivens.ui.host.HostWords
 import dev.hivens.ui.host.InterfaceRestartLog
 import dev.hivens.ui.host.LauncherHostAccess
 import dev.hivens.ui.host.WindowPolicy
 import dev.hivens.ui.host.WindowRegistry
 import dev.hivens.ui.host.loadersOf
-import dev.hivens.ui.host.sourceWorksOf
 import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.layout.DocumentStore
-import dev.hivens.ui.layout.INTERFACE_STEPS_FILE
-import dev.hivens.ui.layout.carryEditorIn
-import dev.hivens.ui.layout.carryEffectsIn
-import dev.hivens.ui.layout.carryModulesIn
-import dev.hivens.ui.layout.carryResidentsIn
-import dev.hivens.ui.logic.TwoFactorMarks
 import dev.hivens.ui.navigation.LauncherConfigs
-import dev.hivens.ui.navigation.MainWindowRequests
-import dev.hivens.ui.navigation.NavRequests
-import dev.hivens.ui.news.hostNewsChannels
 import dev.hivens.ui.notifications.CorePart
 import dev.hivens.ui.notifications.CoreProblem
 import dev.hivens.ui.notifications.CoreProblems
-import dev.hivens.ui.notifications.IndicationCenter
-import dev.hivens.ui.notifications.LaunchTarget
-import dev.hivens.ui.notifications.NotificationArchiveStore
-import dev.hivens.ui.notifications.NotificationCenter
 import dev.hivens.ui.notifications.NotifiedCoreProblems
-import dev.hivens.ui.notifications.drivers.InstallDriver
-import dev.hivens.ui.notifications.drivers.LaunchDriver
-import dev.hivens.ui.notifications.drivers.PackUpdateDriver
-import dev.hivens.ui.packs.ClientPacksHost
-import dev.hivens.ui.packs.withdrawNoticesOfInstalledPacks
-import dev.hivens.ui.platform.SystemActions
-import dev.hivens.clipboard.api.Clipboard
-import dev.hivens.pack.ui.kit.openInBrowser
-import dev.hivens.ui.screens.PackScreens
-import dev.hivens.ui.settings.LegacySettingsThroughService
 import dev.hivens.settings.files.SettingsDomainFiles
-import dev.hivens.ui.theme.Backdrop
-import dev.hivens.ui.utils.ConsoleSettingsStore
 import dev.hivens.ui.utils.PreferenceWriter
 import dev.hivens.ui.widgets.Commands
-import dev.hivens.ui.widgets.Sources
-import dev.hivens.ui.widgets.backdrop.BackdropKeys
 import dev.hivens.ui.widgets.modules.CompiledModules
+import dev.hivens.ui.widgets.modules.HOST_ID
 import dev.hivens.ui.widgets.modules.HostTakenContributions
 import dev.hivens.ui.widgets.modules.WidgetModuleHost
 import dev.hivens.ui.widgets.modules.WidgetModules
-import dev.hivens.ui.widgets.modules.broughtIn
 import dev.hivens.ui.widgets.modules.hostTakenWords
-import dev.hivens.ui.widgets.modules.moduleGraph
 import dev.hivens.ui.widgets.modules.offerAsLauncher
-import dev.hivens.ui.widgets.services.IdlePlayer
-import dev.hivens.ui.widgets.services.MusicPlayerService
-import dev.hivens.ui.widgets.services.PlaybackKeys
-import dev.hivens.ui.widgets.shell.ShellKeys
-import dev.hivens.ui.widgets.shell.withCarriedRailLook
 import dev.hivens.ui.widgets.state.HeldWidgetStates
 import dev.hivens.ui.widgets.state.WidgetStateFlushHook
 import dev.hivens.ui.widgets.state.WidgetStateGc
@@ -132,41 +61,35 @@ import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.CompositionKeys
 import dev.hivens.scope.FactoryFailures
 import dev.hivens.widget.api.InterfaceDocument
-import dev.hivens.widget.api.InterfaceKeys
-import dev.hivens.widget.api.InterfaceRestarts
+import dev.hivens.recovery.api.RecoveryKeys
+import dev.hivens.recovery.api.InterfaceRestarts
 import dev.hivens.scope.KeyContribution
 import dev.hivens.scope.ModuleKeysResult
 import dev.hivens.module.api.ModuleList
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.system.api.SystemKeys
 import dev.hivens.module.api.TakenContributions
-import dev.hivens.widget.api.TakenWords
+import dev.hivens.module.api.TakenWords
 import dev.hivens.scope.CommandRegistry
 import dev.hivens.scope.SourceRegistry
 import dev.hivens.widget.api.WidgetRegistry
 import dev.hivens.scope.LevelScope
 import dev.hivens.widget.api.WidgetServiceRegistry
 import dev.hivens.widget.api.WidgetStates
-import dev.hivens.widget.api.WindowInputs
-import dev.hivens.widget.api.WindowKeys
-import dev.hivens.widget.api.WindowState
+import dev.hivens.window.input.api.WindowInputs
 import dev.hivens.scope.command
 import dev.hivens.scope.flowSource
 import dev.hivens.scope.hostServices
 import dev.hivens.scope.registerModuleKeys
 import dev.hivens.widget.model.Document
-import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.Composition
 import dev.hivens.widget.model.CompositionName
 import dev.hivens.widget.model.Config
 import dev.hivens.widget.model.ConfigId
 import dev.hivens.widget.model.StandardDocument
-import dev.hivens.scope.DataSource
 import dev.hivens.widget.model.instanceIdsIn
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
-import java.time.Instant
-import kotlin.coroutines.CoroutineContext
 import kotlin.reflect.KClass
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
@@ -178,22 +101,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
-import dev.hivens.editor.EditorSession
+import dev.hivens.launcher.LegacySettingsThroughService
 import dev.hivens.launcher.SettingsService
-
-/**
- * What each level of the scope tree makes for itself: one per level, closed with it,
- * and what is read of that level's own services there.
- */
-fun Declarations.levelServices() {
-    // One per window each, so a second window has a state of its own and the two
-    // stay independent.
-    //
-    // A screen asked for from inside the window, by a card or a link, lands in
-    // the window's own history. One from outside every window goes through
-    // MainWindowRequests instead.
-    at(ScopeLevel.Window) { NavRequests() }
-}
 
 /**
  * The host's services the interface is made of, whatever the host, declared into [graph] beside the engine's.
@@ -203,9 +112,8 @@ fun Declarations.levelServices() {
  * commands only that host can run, and how many windows it can show. Everything else a
  * host binds on its own.
  *
- * [compiled] is every module compiled into the build. Which of them, and which of the
- * jars in the widgets directory, bring their keys in is the document's decision: see
- * [moduleKeys].
+ * [compiled] is every module compiled into the build, and all of them run, beside the jars
+ * switched on in the widgets directory: see [moduleKeys].
  */
 fun Declarations.uiCore(
     graph: LauncherGraph,
@@ -230,14 +138,7 @@ fun Declarations.uiCore(
     // The document drawn, the person's own where they have one.
     single {
         val preferences: PreferenceWriter = get()
-        DocumentStore(file = get<Path>().resolve(DocumentStore.FILE), standardOf = { get<Document>() }, save = preferences::write).also { store ->
-            // Before anything reads which modules the document names: a document saved before the editor was a module
-            // of its own names none, and gets it once.
-            carryEditorIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
-            carryModulesIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
-            carryEffectsIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
-            carryResidentsIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
-        }
+        DocumentStore(file = get<Path>().resolve(DocumentStore.FILE), standardOf = { get<Document>() }, save = preferences::write)
     }
     // The same document as the kernel says it, which the host offers the modules that arrange the interface.
     single<InterfaceDocument> { get<DocumentStore>() }
@@ -247,45 +148,21 @@ fun Declarations.uiCore(
         val store: DocumentStore = get()
         CompositionWindows { store.document.value }
     }
-    // Notification actions and drivers navigate here, into the main window.
-    single { MainWindowRequests() }
 
-
-    // What the process does with the launches and the packs whatever the interface draws, started with it: the
-    // account a second factor guards, and the packs' repair and update on the way up. The console's lines are the
-    // console module's.
-    single(eager = true) { TwoFactorMarks(get<LauncherController>().events, get()).also { it.start(get()) } }
-    single(eager = true) { BackgroundWrites(get()).also { it.start(get()) } }
-    single(eager = true) {
-        PackStartup(
-            autoUpdate         = get<ISettingsService>().getSettings().autoUpdatePacks,
-            recoverInterrupted = { get<ApplyRecovery>().recoverInterrupted() },
-            autoUpdatePacks    = { get<PackAutoUpdateService>().runOnce() },
-        ).also { it.start(get()) }
-    }
+    // What the process does with the launches whatever the interface draws, started with it: the account a second
+    // factor guards. The console's lines are the console module's, and the packs' repair and update the packs module's.
     // The one writer for what the interface saves on a click. createdAtStart, so
     // the drain on exit is armed before the first choice is made.
     single(eager = true) {
-        PreferenceWriter().also { writer ->
+        // The recovery deletes files the launcher holds in memory. What would be saved after that is what was reset.
+        PreferenceWriter(moot = { RecoveryIo.stateWasReset }).also { writer ->
             val drainFor = 3.seconds
             Runtime.getRuntime().addShutdownHook(Thread({ writer.drain(drainFor) }, "nexira-preferences-drain"))
         }
     }
-    // What a build before the rail's own selection left in the customization file, the rail's defaults of it.
-    // coerceInputValues is the half that matters: every field already has a default, so an unknown key was
-    // survivable while an unknown value was not. Coerced, one field takes its default.
-    single {
-        val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; coerceInputValues = true }
-        CustomizationStore(CustomizationManager(get<Path>(), json))
-    }
-    // One owner of console.json for the three surfaces that read it: the shell's
-    // window, Settings > Console and the pack's Logs tab.
-    single { ConsoleSettingsStore(get<Path>(), get(), get()) }
     // Dev UI-debug overlay switchboard. Process-lifetime so the toggle survives
     // shell recomposition + the crash-restart loop; inert on release builds.
     single { DebugOverlayState() }
-
-    levelServices()
 
     // The modules' settings, one file per settings domain, beside the settings file they were
     // split out of, which a domain reads until it has a file and mirrors its old fields into for
@@ -314,9 +191,13 @@ fun Declarations.uiCore(
         val host: Maker = this
         HostWords { host.get<LevelScope>() }
     }
+    single {
+        val host: Maker = this
+        HostNotices { host.get<LevelScope>() }
+    }
     // What the engine fetches in a language, the catalogue's texts and the release notes, is
     // fetched in the language the words are in now, and in the one the settings file names
-    // where the document brings no language module.
+    // where the build carries no language module.
     single<ReadingLanguage> {
         val words: HostWords = get()
         val settings: ISettingsService = get()
@@ -324,12 +205,11 @@ fun Declarations.uiCore(
     }
 
     // What the core could not do, said in the notification centre in the person's language.
-    // A pack said to be missing is taken back once a pack of that id is installed.
     single<CoreProblems> {
         val words: HostWords = get()
-        NotifiedCoreProblems(notifications = get(), scope = get()) {
+        NotifiedCoreProblems(notices = get<HostNotices>()::board, scope = get()) {
             words.strings(NexiraStrings.NAMESPACE)
-        }.also { problems -> withdrawNoticesOfInstalledPacks(get<IPackRepository>().observe(), problems, get()) }
+        }
     }
 
 
@@ -357,7 +237,7 @@ fun Declarations.uiCore(
             directory = directory,
             stateFile = dataDir.resolve("widget-modules.json"),
             json      = get(),
-            builtIn   = withCarriedRailLook(builtIn, get<CustomizationStore>().settings),
+            builtIn   = builtIn,
             scope     = get(),
             host      = moduleHost(directory, dataDir),
             compiled  = compiled,
@@ -367,20 +247,11 @@ fun Declarations.uiCore(
     // The same modules as the kernel lists them, which the host offers the modules that manage them.
     single<ModuleList> { get<WidgetModules>() }
 
-    // The compiled modules that are in: the ones the document names, read once, the ones those
-    // and the jars switched on require, and the ones brought in since.
-    single {
-        val named = get<DocumentStore>().document.value.modules.toSet()
-        ModulesIn(broughtIn(named, compiled, jarsRequire = get<WidgetModules>().state.value.requires))
-    }
-
-    // What the modules brought in contribute of the kinds the compiled modules take: the
-    // compiled modules in and the jars switched on, as either changes, each contribution with
-    // what its own module sees. Every module is handed the kinds it takes, see HostKeys.
+    // What the modules contribute of the kinds the compiled modules take: the compiled ones and
+    // the jars switched on, as those change, each contribution with what its own module sees. Every module is handed the kinds it takes, see HostKeys.
     single {
         val host: Maker = this
         HostTakenContributions(
-            brought  = get<ModulesIn>().ids,
             compiled = compiled,
             jars     = get<WidgetModules>().state,
             scope    = get(),
@@ -389,20 +260,9 @@ fun Declarations.uiCore(
     }
     single<TakenContributions> { get<HostTakenContributions>() }
 
-    // How a module brings in a compiled module the document does not name, which the host
-    // offers every module alike. The levels it tells to read the new keys are the app
-    // level's, there by the time any module runs.
-    single<BringIn> {
-        val host: Maker = this
-        val words: HostWords = get()
-        HostBringIn(
-            keys     = get(),
-            compiled = compiled,
-            modules  = get(),
-            app      = { host.find<LevelScope>() },
-            nameOf   = { moduleId, key -> words.strings(moduleId).text(key) },
-        )
-    }
+    // Whether a compiled module another opens a contribution of has its keys in, which the host
+    // offers every module alike.
+    single<BringIn> { CompiledIn(compiled, get()) }
 
     // Cross-widget service registry (Phase D). One global instance per
     // launcher process. Provider widgets register via provideService
@@ -411,18 +271,6 @@ fun Declarations.uiCore(
     // siblings. Wired into the composition root from AppShell so
     // LocalWidgetServiceRegistry resolves before any @Widget renders.
     single { WidgetServiceRegistry() }
-
-    // What the packs module needs from the application around it: the launch notices,
-    // and where a missing pack is said.
-    single<PacksHost> {
-        val driver: LaunchDriver = get()
-        ClientPacksHost(
-            onLaunched  = { pack -> driver.observe(LaunchTarget(pack)) },
-            indications = get(),
-            problems    = get(),
-            scope       = get(),
-        )
-    }
 
     // Where the clients of the game are, which the wardrobe reads the standard skins out of.
     single<WardrobeHost> {
@@ -433,47 +281,21 @@ fun Declarations.uiCore(
         }
     }
 
-    // What the accounts module needs from the application around it: where a failed
-    // sign-in or sign-out is said, the writer for the person's choices, and the
-    // certificate question about the launcher's own server.
-    single<AccountsHost> {
-        ClientAccountsHost(
-            problems        = get(),
-            preferences     = get(),
-            certificates    = get(),
-            certificateHost = get<UpstreamSite>().certificateHost,
-        )
-    }
-
-    // The app's keys: the host's own, those of every compiled module the document
-    // names, and those of every jar module that is switched on. Made together and
+    // The app's keys: the host's own, those of every compiled module, and those of every
+    // jar module that is switched on. Made together and
     // complete before the first widget composes, so nothing reads a registry that a
     // module has not reached yet.
     single {
-        val appScope: CoroutineScope = get()
-        val archive: NotificationArchiveStore = get()
-        val center: NotificationCenter = get()
-        val backgrounds: BackgroundManager = get()
         val host: Maker = this
         val keys = HostKeys(
             sources = uiDataRegistry(
-                activity         = activityFeed(get<ActivityRegistry>().activities, appScope),
-                notifications    = archive.log,
-                doNotDisturb     = center.doNotDisturb,
-                sslBypass        = sslBypassSource(get(), get<UpstreamSite>().certificateHost, appScope),
-                background       = backgrounds.settings,
                 restarts         = get<InterfaceRestartLog>().restarts,
             ).apply(platformSources),
             // Reactive write side: commands widgets fire via rememberCommand /
             // rememberAction without injecting the backing service. What only some
             // hosts can do is added by the host.
             commands = uiCommandRegistry(
-                clearNotifications = { archive.clear() },
-                dismissNotifications = { dismissed -> archive.remove { it in dismissed } },
-                setDoNotDisturb    = { center.setDoNotDisturb(it) },
-                updateBackground   = { change -> backgrounds.update(change) },
                 toggleDebugOverlay = get<DebugOverlayState>().takeIf { it.available }?.let { overlay -> overlay::toggle },
-                notices            = center,
             ).apply { host.platformCommands(this) },
             services = graph.services.apply {
                 // What the host offers the modules, and what each sees, by what it declared it depends on.
@@ -496,7 +318,6 @@ fun Declarations.uiCore(
         val words: HostWords = get()
         moduleKeys(
             keys     = keys,
-            named    = get<ModulesIn>().ids.value,
             compiled = compiled,
             jars     = jarKeysOf(modules),
             onCrash  = modules::switchOffAfterCrash,
@@ -520,8 +341,8 @@ fun Declarations.uiCore(
     // A jar module read again while the launcher runs answers its keys with its new
     // code, and what its old code made is dropped here as it does.
     //
-    // The engine installs, updates and reattaches through the sources the catalogue
-    // opened under this level, so it is handed them here, before anything is drawn.
+    // The launch installs a loader through the ones the modules brought under this level,
+    // so it is handed them here, before anything is drawn.
     single {
         val appScope: CoroutineScope = get()
         val keys: HostKeys = get()
@@ -535,8 +356,6 @@ fun Declarations.uiCore(
             failures = reportedTo(get(), keys),
         ).also { app ->
             followModuleReloads(get<WidgetModules>().state, keys, app, appScope)
-            followRequirements(get<WidgetModules>().state, compiled, get(), appScope)
-            get<SourceWorks>().attach(sourceWorksOf(app))
             get<LoaderRegistry>().attach(loadersOf(app))
         }
     }
@@ -570,123 +389,6 @@ fun Declarations.uiCore(
     }
     single(eager = true) { WidgetStateFlushHook(get()) }
 
-    // The wallpaper settings, one per process because the manager carries the
-    // shutdown flush for its debounced writes.
-    single { BackgroundManager(get<Path>(), get()) }
-
-    // A preset saved with the rail's selection beside its document carries it into the rail at start, before any
-    // module reads the presets, so nothing that reads them has to know the customization file.
-    single(eager = true) {
-        carryRailLookIntoPresets(get<Path>().resolve(EditorSession.PRESETS), get())
-        RailLookCarriedOver
-    }
-
-    // Notification subsystem: data-only state holders (Center +
-    // Registry) are pure singletons; LaunchDriver bridges them to
-    // LauncherController for both pack and SC-server flows (the
-    // observer is keyed by LaunchTarget so the same singleton handles
-    // both kinds of launches without aliasing notifications).
-    // Durable message log feeding the notification-history widget. Disk-backed
-    // (<dataDir>/notifications.json), survives auto-dismiss + restart.
-    single {
-        val dataDir: Path = get()
-        NotificationArchiveStore(
-            file  = dataDir.resolve("notifications.json"),
-            json  = get(),
-            scope = get(),
-        )
-    }
-    single {
-        val settings: ISettingsService = get()
-        val preferences: PreferenceWriter = get()
-        NotificationCenter(
-            archive             = get<NotificationArchiveStore>()::record,
-            // Seed the popup-mute from the persisted preference and write the
-            // flip back, so "do not disturb" survives a restart.
-            initialDoNotDisturb = settings.getSettings().doNotDisturb,
-            persistDoNotDisturb = { value ->
-                preferences.write("do not disturb") { settings.updateSettings { it.copy(doNotDisturb = value) } }
-            },
-        )
-    }
-    single { IndicationCenter() }
-    // One account of what the launcher is doing, read by the activity surface.
-    // Redaction, rate limiting and the caps are the registry's own contract --
-    // see its KDoc for why each is load-bearing on permanent chrome.
-    single { ActivityRegistry(scope = get()) }
-    // Turns the capabilities the registry advertises back into calls. Kept
-    // out of the model on purpose: a lambda field would break Activity's
-    // equality and the registry's throttle depends on it.
-    single { ActivityCommands(installs = get(), controller = get(), registry = get()) }
-    // What the current view has selected. App-scoped so the surface can read it
-    // without knowing which screen published it; the view clears it on the way out.
-    single { SelectionRegistry() }
-    // One-slot handoff: the launch driver parks "needs a code", the accounts module answers.
-    single { TwoFactorLaunchGate() }
-    single {
-        val settingsService: ISettingsService = get()
-        val words: HostWords = get()
-        val windows: CompositionWindows = get()
-        LaunchDriver(
-            controller      = get(),
-            notifications   = get(),
-            indications     = get(),
-            activities      = get(),
-            showConsole     = { windows.show(LauncherConfigs.ConsoleComposition) },
-            appScope        = get(),
-            byName = find(),
-            settingsService = settingsService,
-            credentialStore = get(),
-            twoFactorGate   = get(),
-            stringsProvider = { words.strings(NexiraStrings.NAMESPACE) },
-        )
-    }
-    // Surfaces app-scoped installs (PackInstallService) into the notification
-    // center. createdAtStart so its collector is live before the first install
-    // can fire; start() launches on the shared app scope.
-    single(eager = true) {
-        val words: HostWords = get()
-        InstallDriver(
-            service         = get(),
-            notifications   = get(),
-            appScope        = get(),
-            stringsProvider = { words.strings(NexiraStrings.NAMESPACE) },
-        ).also { it.start() }
-    }
-    // Feeds the self-identifying services (installs, updates, content) into the
-    // activity registry. Launch and game entries come from LaunchDriver, which
-    // is the only place that knows which pack a LaunchState belongs to.
-    // createdAtStart for the same reason as InstallDriver: the collector must
-    // be live before the first report can fire.
-    single(eager = true) {
-        ActivityDriver(
-            registry   = get(),
-            installs   = get<PackInstallService>().installs,
-            updates    = get<PackUpdateStatusHub>().statuses,
-            contentUpdates = get<InstanceContentUpdater>().runs,
-            repository = get(),
-            appScope   = get(),
-        ).also { it.start() }
-    }
-    // What the screens of packs are made from, their composition root, which they read through a key.
-    single {
-        val host: Maker = this
-        PackScreens { type -> host.get(type) }
-    }
-    // Surfaces pack-update outcomes (background auto-updater + manual flows via
-    // the status hub) into the notification center. Same lifecycle rationale as
-    // InstallDriver.
-    single(eager = true) {
-        val words: HostWords = get()
-        PackUpdateDriver(
-            hub             = get(),
-            repository      = get(),
-            notifications   = get(),
-            nav             = get(),
-            appScope        = get(),
-            stringsProvider = { words.strings(NexiraStrings.NAMESPACE) },
-        ).also { it.start() }
-    }
 }
 
 /** The widgets the arrangement an older build saved at [file] names, none where there is no such file or it will not parse. */
@@ -720,7 +422,7 @@ internal fun reportedTo(problems: CoreProblems, keys: HostKeys? = null): Factory
 internal fun corePartOf(id: String): CorePart = CORE_PARTS[id] ?: CorePart.Other
 
 private val CORE_PARTS: Map<String, CorePart> = buildMap {
-    listOf(ConsoleKeys.Visible.id, ConsoleKeys.SetVisible.id).forEach { put(it, CorePart.Console) }
+    listOf(ConsoleKeys.Visible.id, ConsoleKeys.SetVisible.id, ConsoleKeys.Show.id).forEach { put(it, CorePart.Console) }
 }
 
 /**
@@ -729,32 +431,21 @@ private val CORE_PARTS: Map<String, CorePart> = buildMap {
  * registry from stand-in flows and checks every widget's needs against it.
  */
 internal fun uiDataRegistry(
-    activity: StateFlow<List<Activity>>,
-    notifications: StateFlow<List<PersistedNotification>>,
-    doNotDisturb: StateFlow<Boolean>,
-    sslBypass: DataSource<Boolean>,
-    background: StateFlow<BackgroundSettings>,
     restarts: StateFlow<InterfaceRestarts> = MutableStateFlow(InterfaceRestarts()),
 ): SourceRegistry = SourceRegistry().apply {
-    register(ActivityKeys.Feed, flowSource(activity))
-    register(NoticesKeys.History, flowSource(notifications))
-    register(NoticesKeys.DoNotDisturb, flowSource(doNotDisturb))
-    // What the window's owner provides when it opens the window: its state as the host reads it.
-    declare(WindowKeys.State) { WindowState.Sample }
-    declare(WindowKeys.Input) { WindowInputs() }
-    declare(WindowKeys.Pointer) { null }
-    // What the composition's backdrop publishes of what it shows.
-    declare(BackdropKeys.Behind) { Backdrop.Page }
+    // What the window's owner provides when it opens the window: itself, and what is left of its input.
+    declare(WindowInputKeys.Untaken) { WindowInputs() }
+    declare(WindowInputKeys.Pointer) { null }
+    declare(HostSystemKeys.Window) { null }
     // What the editor publishes while somebody arranges, and the centre region of where its pane is. No sample for
     // either: a sampled arrangement would say somebody arranges, and a sampled pane would hold the editor off nothing.
     declare(CompositionKeys.Arrangement)
-    declare(CompositionKeys.ContentPane)
-    register(NetKeys.SslBypass, sslBypass)
-    register(BackgroundKeys.Settings, flowSource(background))
-    register(InterfaceKeys.Restarts, flowSource(restarts))
+    declare(RailsKeys.Content)
+    register(RecoveryKeys.Restarts, flowSource(restarts))
     register(SystemKeys.RenderBackend, flowSource(RenderBackend.state))
-    // What the main screen is, which only the host can ask the windowing system and only on its own thread.
-    register(HostSystemKeys.Screen, flowSource(Screens.state))
+    // What the screens are, which only the host can ask the windowing system and only on its own thread.
+    register(HostSystemKeys.Screen, flowSource(Screens.main))
+    register(HostSystemKeys.Screens, flowSource(Screens.all))
     // One per page, so a profile page kept in the history comes back on the section
     // it was left on.
     // Every key here carries the sample the palette and the editor show a widget on
@@ -766,24 +457,7 @@ internal fun uiDataRegistry(
         flowSource(open.map { console in it }.stateIn(app.coroutineScope, SharingStarted.Eagerly, console in open.value))
     }
     registerFactory(AppWindowKeys.Open, sample = { emptySet() }) { app -> flowSource(app.hostServices.get<CompositionWindows>().open) }
-    // The player whatever plays sound where the launcher runs answers, which every player widget reads and drives. A
-    // gallery draws one on a player that is idle and does nothing.
-    registerFactory(ConsoleKeys.Settings, sample = { ConsoleSettings() }) { app -> flowSource(app.hostServices.get<ConsoleSettingsStore>().settings) }
-    registerFactory(NewsKeys.Channels) { app ->
-        val host = app.hostServices
-        flowSource(MutableStateFlow(hostNewsChannels(host.get(), host.get(), host.get(), host.get<UpstreamSite>().baseUrl)))
-    }
-    registerFactory(NoticesKeys.Board) { app -> flowSource(MutableStateFlow(app.hostServices.get<NotificationCenter>())) }
-    registerFactory(NetKeys.CertificateQuestion, sample = { null }) { app ->
-        val pending = app.hostServices.get<CertificateTrustGate>().pending
-        flowSource(pending.map { it?.host }.stateIn(app.coroutineScope, SharingStarted.Eagerly, pending.value?.host))
-    }
-    registerFactory(Sources.PackScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<PackScreens>())) }
-    registerFactory(ActivityKeys.Selection, sample = { null }) { app -> flowSource(app.hostServices.get<SelectionRegistry>().selection) }
-    registerFactory(BackgroundKeys.Wallpaper, sample = { IdleWallpaperIntake }) { app -> flowSource(MutableStateFlow(app.hostServices.get<WallpaperIntake>())) }
     registerFactory(HostSystemKeys.Actions, sample = { NoHostActions }) { app -> flowSource(MutableStateFlow(app.hostServices.find<HostActions>() ?: NoHostActions)) }
-    registerFactory(Sources.ScreenEffects) { app -> flowSource(MutableStateFlow(app.hostServices.get<WidgetModules>())) }
-    registerFactory(PlaybackKeys.Player, sample = { IdlePlayer }) { app -> flowSource(MutableStateFlow(app.hostServices.get<MusicPlayerService>())) }
     // What the composition's owner provides around every surface it draws, with the
     // sample in the sense above: a composition of no document in particular.
     declare(CompositionKeys.Name) { SAMPLE_COMPOSITION }
@@ -802,80 +476,22 @@ private val SAMPLE_CONFIG = ConfigId("sample")
  * only it can run. Apart from the module for the reason [uiDataRegistry] is.
  */
 internal fun uiCommandRegistry(
-    clearNotifications: () -> Unit,
-    setDoNotDisturb: (Boolean) -> Unit,
-    updateBackground: (BackgroundSettings.() -> BackgroundSettings) -> Unit,
-    /** What takes the entries named out of the notification history. */
-    dismissNotifications: (Set<PersistedNotification>) -> Unit = {},
-    /** Where a link that passed the gate goes, the system's browser. */
-    browse: (String) -> Unit = SystemActions::openUrl,
     /** What shows and hides the developer overlay, null on a build without one, which then answers nothing for it. */
     toggleDebugOverlay: (() -> Unit)? = null,
-    /** The board the kernel's notices go on while the notices are the host's, none where nothing keeps them. */
-    notices: Notices? = null,
 ): CommandRegistry = CommandRegistry().apply {
-    notices?.let { board ->
-        register(NoticeKeys.Post, command { notice -> board.post(notice) })
-        register(NoticeKeys.Withdraw, command(board::dismiss))
-    }
-    register(NoticesKeys.ClearHistory, command { clearNotifications() })
-    register(NoticesKeys.DismissHistory, command(dismissNotifications))
-    register(NoticesKeys.SetDoNotDisturb, command(setDoNotDisturb))
-    register(BackgroundKeys.Update, command(updateBackground))
-    // What the system the launcher runs on does for any widget.
-    // Gated here, where every opener passes, since a link can come from a third party's description or the network.
-    register(SystemKeys.OpenUrl, command { url: String -> openInBrowser(url, browse) })
-    register(SystemKeys.OpenFolder, command(SystemActions::openFolder))
-    register(SystemKeys.OpenFile, command { path: String -> SystemActions.openFile(File(path)) })
-    // Asked of whatever holds a clipboard, which is a module the assembly named rather than a branch per platform.
-    // Where it named none there is nothing to copy to, and a copy is a command that did nothing, which is the answer
-    // the interface already gives for every key nobody answers.
-    //
-    // Nothing about threads here, deliberately. The clipboard contract says its calls belong on the windowing
-    // system's thread, and this is the code both platforms share, where there is no windowing system to name: the
-    // one that has one hands over a clipboard already safe to call from anywhere.
-    registerFactory(SystemKeys.CopyText) { app ->
-        val clipboard = app.hostServices.find(Clipboard::class)
-        command { text: String -> clipboard?.put(text) }
-    }
     registerFactory(ConsoleKeys.SetVisible) { app ->
         val windows = app.hostServices.get<CompositionWindows>()
         val console = LauncherConfigs.ConsoleComposition
         command { visible -> if (visible) windows.show(console) else windows.close(console) }
     }
-    registerFactory(ConsoleKeys.UpdateSettings) { app -> command(app.hostServices.get<ConsoleSettingsStore>()::update) }
-    registerFactory(ActivityKeys.Perform) { app ->
-        val activities = app.hostServices.get<ActivityCommands>()
-        val registry = app.hostServices.get<ActivityRegistry>()
-        command { request -> perform(request, registry, activities) }
+    registerFactory(ConsoleKeys.Show) { app ->
+        val windows = app.hostServices.get<CompositionWindows>()
+        command { windows.show(LauncherConfigs.ConsoleComposition) }
     }
-    registerFactory(NetKeys.TrustCertificate) { app ->
-        val gate = app.hostServices.get<CertificateTrustGate>()
-        command { until: Long -> gate.accept(Instant.ofEpochMilli(until)) }
-    }
-    registerFactory(NetKeys.DeclineCertificate) { app -> command { app.hostServices.get<CertificateTrustGate>().dismiss() } }
     registerFactory(AppWindowKeys.Show) { app -> command(app.hostServices.get<CompositionWindows>()::show) }
     registerFactory(AppWindowKeys.Close) { app -> command(app.hostServices.get<CompositionWindows>()::close) }
     toggleDebugOverlay?.let { toggle -> register(Commands.ToggleDebugOverlay, command { toggle() }) }
-    // What the editor and the shell's regions publish while they are drawn.
-    declare(ShellKeys.ToggleRightRail)
-    // What each window provides of the commands it takes.
-    declare(WindowKeys.Maximize)
-    declare(WindowKeys.Minimize)
-    declare(WindowKeys.Restore)
-    declare(WindowKeys.Close)
-    declare(WindowKeys.Frame)
-    declare(WindowKeys.PickFiles)
 }
-
-/**
- * Whether the launcher's own server is reached past its certificate. The store
- * keeps every grant and answers per host, so its grants are read through the one
- * host the protocol names, and a grant expiring is heard on the next change to them,
- * the way the rail heard it before it read this.
- */
-private fun sslBypassSource(store: SslBypassStore, host: String, scope: CoroutineScope): DataSource<Boolean> =
-    flowSource(store.bypasses.map { store.isBypassed(host) }.stateIn(scope, SharingStarted.Eagerly, store.isBypassed(host)))
 
 /** A module that brought keys: its id, and its name in the person's language as it is when asked. */
 internal class ModuleOwner(val moduleId: String, val name: () -> String)
@@ -898,6 +514,17 @@ internal class HostKeys(
 
     /** The key ids each jar module brought, by module id, and its contribution as it was when they were made. */
     internal val jars = HashMap<String, Pair<Set<String>, JarKeys>>()
+
+    private val refused = HashSet<String>()
+
+    /** Whether a key contribution of the module [moduleId] was refused, so it is in with only part of its keys or none. */
+    @Synchronized
+    fun isRefused(moduleId: String): Boolean = moduleId in refused
+
+    @Synchronized
+    internal fun refuse(moduleId: String) {
+        refused += moduleId
+    }
 
     /** The module that brought the key [id], or null for one of the host's own. */
     @Synchronized
@@ -948,18 +575,13 @@ internal fun jarKeysOf(modules: WidgetModules): List<JarKeys> =
 /**
  * Registers into [keys] the keys of the modules the launcher brings in:
  *
- * - every module compiled into the build, out of [compiled], that [named] names. A
- *   module the document does not name brings no keys, which leaves a widget that
- *   needs one misplaced rather than drawn on nothing.
+ * - every module compiled into the build, [compiled]. What a build is made of is what it
+ *   runs, and no other list says so.
  * - every jar module in [jars], which are the ones switched on in the module list.
- *   Switching a jar on is how a person declares it, so it needs no name in the
- *   document as well.
  *
  * Both see the same of the host: what it offers every module alike, and nothing of its own graph.
  *
- * A name nothing here carries is logged and otherwise left alone, since its jar may
- * simply not be installed. A module whose keys cannot all be registered registers
- * none and is logged by name. One whose own code threw while declaring them is handed
+ * A module whose keys cannot all be registered registers none and is logged by name. One whose own code threw while declaring them is handed
  * to [onCrash], the way a module that crashed the interface is, which switches it off.
  *
  * [nameOf] answers a module's name, a key into its words, in the person's language,
@@ -971,38 +593,25 @@ internal fun jarKeysOf(modules: WidgetModules): List<JarKeys> =
  */
 internal fun moduleKeys(
     keys: HostKeys,
-    named: Set<String>,
     compiled: List<CompiledModule>,
     jars: List<JarKeys>,
     nameOf: (moduleId: String, key: String) -> String = { _, key -> key },
     onCrash: (moduleId: String, failure: Throwable) -> Unit = { _, _ -> },
 ) {
-    val carried = compiled.map { it.id }.toSet() + jars.map { it.moduleId }
-    (named - carried).forEach { moduleKeysLog.warn("The interface names the module '{}', which this launcher does not carry", it) }
-    compiled.filter { it.id in named }.forEach { module -> compiledModuleKeys(keys, module, nameOf) }
+    compiled.forEach { module ->
+        val owner = ModuleOwner(module.id) { nameOf(module.id, module.name) }
+        module.contributions.filterIsInstance<KeyContribution>().forEach { contribution ->
+            val result = registerModuleKeys(module.id, contribution, keys.sources, keys.commands, keys.services)
+            // A compiled module cannot be switched off, so its refusal is kept for whoever would open what it carries.
+            settle(keys, module.id, owner, result) {}
+            if (result is ModuleKeysResult.Refused) keys.refuse(module.id)
+        }
+    }
     jars.forEach { jar ->
         val result = registerModuleKeys(jar.moduleId, jar.current, keys.sources, keys.commands, keys.services)
         settle(keys, jar.moduleId, ModuleOwner(jar.moduleId) { nameOf(jar.moduleId, jar.name) }, result) { cause -> onCrash(jar.moduleId, cause) }
         if (result is ModuleKeysResult.Registered) {
             synchronized(keys) { keys.jars[jar.moduleId + "/" + jar.contributionId] = result.ids to jar }
-        }
-    }
-}
-
-/**
- * Registers into [keys] the keys of the compiled [module], each key contribution on its own, and answers what came of each. The one way a compiled module's keys go in,
- * whether the document names it ([moduleKeys]) or it is brought in later ([HostBringIn]), so both go
- * through the same checks.
- */
-internal fun compiledModuleKeys(
-    keys: HostKeys,
-    module: CompiledModule,
-    nameOf: (moduleId: String, key: String) -> String,
-): List<ModuleKeysResult> {
-    val owner = ModuleOwner(module.id) { nameOf(module.id, module.name) }
-    return module.contributions.filterIsInstance<KeyContribution>().map { contribution ->
-        registerModuleKeys(module.id, contribution, keys.sources, keys.commands, keys.services).also { result ->
-            settle(keys, module.id, owner, result) { /* a compiled module cannot be switched off */ }
         }
     }
 }
@@ -1043,17 +652,14 @@ internal fun followModuleReloads(modules: StateFlow<WidgetModules.Snapshot>, key
 }
 
 /**
- * Brings in what the jars of [modules] require of [compiled] as they change, a jar switched on while the
- * launcher runs say, so what it requires is there for what it contributes at once.
+ * Answers a module that opens another's contribution whether that module is in: one of [compiled], all of whose keys
+ * went into [keys]. Every compiled module is in from the start, so nothing is left to bring in.
  */
-internal fun followRequirements(modules: StateFlow<WidgetModules.Snapshot>, compiled: List<CompiledModule>, bringIn: BringIn, scope: CoroutineScope) {
-    val graph = moduleGraph(compiled)
-    scope.launch {
-        modules.collect { now -> now.requires.mapNotNull(graph::providerOf).distinct().forEach { val _ = bringIn.bringIn(it) } }
-    }
+internal class CompiledIn(compiled: List<CompiledModule>, private val keys: HostKeys) : BringIn {
+    private val carried = compiled.mapTo(HashSet()) { it.id }
+
+    // The host is always in: what it offers under its APIs is there already.
+    override fun bringIn(moduleId: String): Boolean = moduleId == HOST_ID || (moduleId in carried && !keys.isRefused(moduleId))
 }
 
 private val moduleKeysLog = LoggerFactory.getLogger("ModuleKeys")
-
-/** That the presets' rail selections were carried into their rails, which the host does once at start. */
-internal object RailLookCarriedOver

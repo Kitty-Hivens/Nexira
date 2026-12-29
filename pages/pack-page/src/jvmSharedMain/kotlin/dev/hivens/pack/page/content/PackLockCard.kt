@@ -29,8 +29,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.hivens.core.api.dto.modrinth.ModrinthProject
-import dev.hivens.launcher.instance.InstalledContent
+import dev.hivens.catalogue.api.ProjectDetails
+import dev.hivens.pack.scan.InstalledContent
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
@@ -69,9 +69,12 @@ internal enum class RowLock {
 @Composable
 internal fun PackLockCard(
     content: InstalledContent,
+    name: String,
+    /** What the pack says of the file, for one that says nothing itself. */
+    about: String?,
     lock: RowLock,
     mark: @Composable () -> Unit,
-    resolveProject: suspend () -> ModrinthProject?,
+    resolveProject: suspend () -> ProjectDetails?,
     onDetails: () -> Unit,
     onOpenPackSettings: () -> Unit,
     dismiss: () -> Unit,
@@ -83,8 +86,7 @@ internal fun PackLockCard(
     var page by remember(content.fileName) { mutableStateOf(content.homepageUrl) }
     if (page == null) {
         LaunchedEffect(content.fileName) {
-            page = runCatching { resolveProject() }.getOrNull()
-                ?.let { "https://modrinth.com/${it.projectType}/${it.slug}" }
+            page = runCatching { resolveProject() }.getOrNull()?.pageUrl
         }
     }
 
@@ -92,8 +94,8 @@ internal fun PackLockCard(
         mark()
         Column(Modifier.weight(1f)) {
             NxText(
-                text       = content.displayName,
-                fontFamily = familyForText(content.displayName),
+                text       = name,
+                fontFamily = familyForText(name),
                 style      = NxType.bodyMedium,
                 color      = NxInk.main,
                 fontWeight = FontWeight.SemiBold,
@@ -113,6 +115,8 @@ internal fun PackLockCard(
             )
         }
     }
+
+    about?.let { NxText(it, style = NxType.bodySmall, color = NxInk.quiet, maxLines = 4, overflow = TextOverflow.Ellipsis) }
 
     Box(Modifier.fillMaxWidth().height(1.dp).background(NxInk.line))
 

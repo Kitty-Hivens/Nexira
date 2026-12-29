@@ -11,7 +11,6 @@ class PlatformPathsTest {
         val data = Path.of("/home/test/data")
         val paths = PlatformPaths(data)
         assertEquals(data.resolve("logs"), paths.logsDir)
-        assertEquals(data.resolve("crash-reports"), paths.crashDir)
         assertEquals(data.resolve("skin-cache"), paths.skinCacheDir)
         assertEquals(data.resolve("clients"), paths.clientsDir)
         assertEquals(data.resolve("libraries"), paths.librariesDir)

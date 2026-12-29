@@ -7,7 +7,7 @@ import dev.hivens.test.stopThenDelete
 import dev.hivens.ui.ModuleAppLevel
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.module.api.ModuleStrings
-import dev.hivens.widget.api.TakenWords
+import dev.hivens.module.api.TakenWords
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
@@ -35,20 +35,20 @@ class ModuleWordsTest {
 
     private val module = ModuleStrings(
         tables = mapOf("en" to mapOf("hello" to "Hello from the module")),
-        namespaces = mapOf(NexiraStrings.NAMESPACE to mapOf("en" to mapOf("navBack" to "Back, says the module"))),
+        namespaces = mapOf(NexiraStrings.NAMESPACE to mapOf("en" to mapOf("trayShow" to "Back, says the module"))),
     )
 
     @Test
     fun `a module that leaves takes its words with it, those for other namespaces among them`() {
         ModuleAppLevel(dataDir, listOf(I18nModule), scope).use { shell ->
-            val ownBack = shell.value(I18nKeys.Words).strings(NexiraStrings.NAMESPACE).text("navBack")
+            val ownBack = shell.value(I18nKeys.Words).strings(NexiraStrings.NAMESPACE).text("trayShow")
             shell.jars.value = snapshot(mapOf("mod" to module))
             assertEquals("Hello from the module", shell.value(I18nKeys.Words).strings("mod").text("hello"))
-            assertEquals("Back, says the module", shell.value(I18nKeys.Words).strings(NexiraStrings.NAMESPACE).text("navBack"))
+            assertEquals("Back, says the module", shell.value(I18nKeys.Words).strings(NexiraStrings.NAMESPACE).text("trayShow"))
 
             shell.jars.value = snapshot(emptyMap())
             assertEquals("hello", shell.value(I18nKeys.Words).strings("mod").text("hello"))
-            assertEquals(ownBack, shell.value(I18nKeys.Words).strings(NexiraStrings.NAMESPACE).text("navBack"), "the launcher's own word is back")
+            assertEquals(ownBack, shell.value(I18nKeys.Words).strings(NexiraStrings.NAMESPACE).text("trayShow"), "the launcher's own word is back")
         }
     }
 

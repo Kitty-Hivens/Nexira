@@ -3,7 +3,6 @@ package dev.hivens.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,7 +26,6 @@ import dev.hivens.recovery.api.RecoveryKeys
 import dev.hivens.i18n.api.LocalTranslator
 import androidx.compose.runtime.CompositionLocalProvider
 import dev.hivens.widget.model.Frame
-import dev.hivens.window.FrameRegions
 import dev.hivens.window.OpeningFrame
 import dev.hivens.window.api.Window
 import kotlinx.coroutines.flow.StateFlow
@@ -69,14 +67,12 @@ class WindowChromeHooks(defaultClose: () -> Unit) {
 @Composable
 fun ShellHost(
     window: Window,
-    regions: FrameRegions,
     pre: GuiBootstrap.PreBoot,
     outcomeFlow: StateFlow<BootOutcome?>,
     stageFlow: StateFlow<BootStage>,
     startupUpdate: StartupUpdate,
     opening: OpeningFrame,
     frame: Frame,
-    ownFrame: Boolean,
     chrome: WindowChromeHooks,
     quit: () -> Unit,
     isRestart: Boolean = false,
@@ -92,7 +88,7 @@ fun ShellHost(
     // The look the boot window opens in, the person's choice as the look manager answered it before the boot. The
     // shell's own look takes its place inside once it mounts.
     val bootLook = remember(boot) { ShellLookValues.Look.atBoot(boot) }
-    // The screen the boot is drawn behind, as a module answered it, none where the document names no such module.
+    // The screen the boot is drawn behind, as a module answered it, none where the build carries no such module.
     val bootScreen = remember(boot) { boot[BootKeys.Screen] }
     val recoverySurface = remember(boot) { boot[RecoveryKeys.Surface] }
 
@@ -125,11 +121,9 @@ fun ShellHost(
                 AppShellContent(
                     boot = ready.result,
                     window = window,
-                    regions = regions,
                     chrome = chrome,
                     opening = opening,
                     frame = frame,
-                    ownFrame = ownFrame,
                     look = look,
                     quitApp = quit,
                 )

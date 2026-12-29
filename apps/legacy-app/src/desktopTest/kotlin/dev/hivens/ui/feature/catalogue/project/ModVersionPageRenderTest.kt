@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -14,25 +14,25 @@ import dev.hivens.catalogue.api.DependencyKind
 import dev.hivens.catalogue.api.GameVersionTag
 import dev.hivens.catalogue.api.InstallOffer
 import dev.hivens.catalogue.api.ProjectPageView
+import dev.hivens.catalogue.api.ProjectRef
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.catalogue.api.VersionDependency
 import dev.hivens.core.api.dto.modrinth.ModrinthGameVersion
 import dev.hivens.core.api.dto.modrinth.ModrinthProject
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.launcher.content.ContentKind
-import dev.hivens.launcher.instance.loadersFor
 import dev.hivens.themes.Themes
 import dev.hivens.ui.feature.catalogue.toBuild
 import dev.hivens.ui.feature.catalogue.toDetails
 import dev.hivens.ui.feature.catalogue.toTags
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
+import dev.hivens.scope.SourceRegistry
 import dev.hivens.scope.CommandRegistry
 import kotlinx.serialization.json.Json
 import org.jetbrains.skia.Data
 import org.jetbrains.skia.EncodedImageFormat
 import java.nio.file.Files
-import javax.swing.SwingUtilities
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -74,7 +74,7 @@ class ModVersionPageRenderTest {
     private fun project(): ProjectPageView {
         val p = json.decodeFromString<ModrinthProject>(resource("sodium.project.json"))
         return ProjectPageView(
-            target = ProjectTarget.Catalogue(p.id, intoInstanceId = "inst-1"),
+            target = ProjectTarget.Catalogue(ProjectRef("Modrinth", p.id), intoInstanceId = "inst-1"),
             visit = "sheet",
             loading = false,
             project = p.toDetails(),
@@ -100,21 +100,21 @@ class ModVersionPageRenderTest {
                 // One with the catalogue's art and a pinned build, one with neither, and
                 // one the author warns against: the three shapes a row can take.
                 VersionDependency(
-                    projectId = "AANobbMI",
+                    project = ProjectRef("Modrinth", "AANobbMI"),
                     title = "Sodium",
                     iconUrl = null,
                     versionNumber = "0.6.13",
                     kind = DependencyKind.Required,
                 ),
                 VersionDependency(
-                    projectId = "P7dR8mSH",
+                    project = ProjectRef("Modrinth", "P7dR8mSH"),
                     title = "Fabric API",
                     iconUrl = null,
                     versionNumber = null,
                     kind = DependencyKind.Required,
                 ),
                 VersionDependency(
-                    projectId = "H8CaAYZC",
+                    project = ProjectRef("Modrinth", "H8CaAYZC"),
                     title = "Starlight",
                     iconUrl = null,
                     versionNumber = null,
@@ -136,7 +136,7 @@ class ModVersionPageRenderTest {
         val project = project().copy(
             packMcVersion = "1.21.1",
             packLoader = "neoforge",
-            packLoaders = ContentKind.entries.flatMap { loadersFor(it, "neoforge", "1.21.1") },
+            packLoaders = listOf("neoforge"),
         )
         val fabric = builds.first { "fabric" in it.loaders }
         val build = build().copy(versionId = fabric.id, build = fabric.toBuild())
@@ -155,11 +155,11 @@ class ModVersionPageRenderTest {
         Files.createDirectories(out.parent)
         val commands = CommandRegistry()
         var png: Data? = null
-        SwingUtilities.invokeAndWait {
-            val scene = ImageComposeScene(1160, 900, density = Density(1f)) {
+        run {
+            val scene = TestScene(1160, 900, density = Density(1f)) {
                 NxThemed(Themes.default, dark = true) {
                     ModuleLanguageProvider("ru", listOf(ProjectBuildPageModule, CatalogueKitModule, ContentKitModule)) {
-                    CompositionLocalProvider(LocalCommandRegistry provides commands) {
+                    CompositionLocalProvider(LocalCommandRegistry provides commands, LocalSourceRegistry provides SourceRegistry()) {
                         Box(Modifier.fillMaxSize().background(NxColor.page).padding(14.dp)) {
                             ModVersionBody(
                                 project = project,

@@ -1,32 +1,51 @@
 package dev.hivens.launcher.update
 
-import dev.hivens.core.update.PackBuild
+import dev.hivens.core.smrt.contents
+import dev.hivens.packs.api.switches
+import dev.hivens.packs.api.carried
+import dev.hivens.pack.content.Switched
+import dev.hivens.pack.content.ModRoster
+import dev.hivens.pack.content.OffName
+import dev.hivens.pack.content.OffPacks
+import dev.hivens.pack.content.ResourcePackChoice
+import dev.hivens.pack.content.scanInstanceState
+import dev.hivens.pack.content.managedRealPaths
+import dev.hivens.pack.apply.SnapshotRollback
+import dev.hivens.pack.apply.ApplyJournal
+import dev.hivens.pack.apply.PackSnapshotService
+import dev.hivens.pack.apply.ApplyGuard
+import dev.hivens.pack.apply.InstanceRemovedException
+import dev.hivens.pack.apply.requireSameProvenance
+import dev.hivens.packs.api.PackBuild
 import dev.hivens.core.api.dto.smrt.SmrtModEntry
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.toBaselineManifest
 import dev.hivens.core.api.dto.smrt.toDomain
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackReattacher
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.manifest.FileManifest
-import dev.hivens.core.data.OptionalContentRules
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackReference
 import dev.hivens.manifest.fileManifestOf
 import dev.hivens.manifest.flatten
 import dev.hivens.files.DirectoryLock
+import dev.hivens.packs.api.ReattachBasis
+import dev.hivens.packs.api.ReattachConfirmation
+import dev.hivens.packs.api.ReattachPreview
 import dev.hivens.transfer.RepairReport
-import dev.hivens.core.update.PackSnapshot
-import dev.hivens.core.update.PackUpdater
-import dev.hivens.core.update.UpdateCheck
-import dev.hivens.core.update.UpdateDirection
-import dev.hivens.core.update.UpdateOutcome
-import dev.hivens.core.update.UpdatePlan
-import dev.hivens.core.update.CompatChange
+import dev.hivens.packs.api.PackSnapshot
+import dev.hivens.packs.api.PackUpdater
+import dev.hivens.packs.api.UpdateCheck
+import dev.hivens.packs.api.UpdateDirection
+import dev.hivens.packs.api.UpdateOutcome
+import dev.hivens.packs.api.UpdatePlan
+import dev.hivens.packs.api.CompatChange
 import dev.hivens.core.update.UpdateReconciler
-import dev.hivens.core.update.classifyCompat
+import dev.hivens.packs.api.classifyCompat
 import dev.hivens.core.update.mergedWith
 import dev.hivens.core.update.reconcileMods
-import dev.hivens.launcher.record.withBuildOf
+import dev.hivens.launcher.smrt.DownloadReason
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.launcher.smrt.SmrtSyncService
 import kotlinx.coroutines.CancellationException
@@ -51,7 +70,7 @@ import kotlin.time.TimeSource
  *
  * Only mirror-origin instances are meaningful; the reconcile treats a null
  * baseline (a pre-baseline or non-mirror install) as an add/update-only plan
- * graded amber via [dev.hivens.core.update.CompatChange.Unknown]. Failures (network,
+ * graded amber via [dev.hivens.packs.api.CompatChange.Unknown]. Failures (network,
  * sha1 mismatch, IO) throw, consistent with the fail-loud sync path.
  *
  * `pinnedPackVersion` is read here as the CURRENT installed version (what launch
@@ -61,24 +80,18 @@ import kotlin.time.TimeSource
 class PackUpdateService(
     private val client: SmrtPackClient,
     private val syncService: SmrtSyncService,
-    private val repository: IPackRepository,
+    private val repository: PackRepository,
     private val snapshotService: PackSnapshotService,
     private val journal: ApplyJournal,
     private val dataDir: Path,
+    /** The rule for `mods/`, which a reattach hands back to the build. */
+    private val roster: ModRoster,
     /** The reader's language tags, best first, for the release notes the mirror writes per language. */
     private val languages: () -> List<String> = { emptyList() },
 ) : PackUpdater, PackReattacher {
     private val log = LoggerFactory.getLogger(PackUpdateService::class.java)
     private val guard = ApplyGuard(snapshotService, journal, repository)
-
-    private fun clientDirOf(instance: PackInstance): Path =
-        dataDir.resolve("instances").resolve(instance.instanceDirName)
-
-    private fun currentVersionOf(instance: PackInstance): String? =
-        instance.pinnedPackVersion ?: instance.packRef.version
-
-    /** Every mirror build has a manifest, so any two of them can be compared unread. */
-    override fun describesBuildContents(instance: PackInstance): Boolean = true
+    private val snapshots = SnapshotRollback(snapshotService, repository, journal, dataDir)
 
     /**
      * Read-only preview: is a different build current on the mirror, and what
@@ -95,7 +108,7 @@ class PackUpdateService(
         // cache namespaces with two TTLs, which drift apart and let the banner
         // name a build the decision was not made against.
         val target = client.fetchManifest(packId, forceRefresh)
-        if (currentVersionOf(instance) == target.packVersion) {
+        if (instance.installedVersion == target.packVersion) {
             return@withContext UpdateCheck.UpToDate
         }
         previewFor(instance, target)
@@ -106,7 +119,7 @@ class PackUpdateService(
      * backward. Same advisory caveat as [checkForUpdate].
      */
     override suspend fun previewSwitch(instance: PackInstance, targetVersion: String): UpdateCheck = withContext(Dispatchers.IO) {
-        if (currentVersionOf(instance) == targetVersion) {
+        if (instance.installedVersion == targetVersion) {
             return@withContext UpdateCheck.UpToDate
         }
         previewFor(instance, client.fetchManifestVersion(instance.packRef.id, targetVersion))
@@ -126,27 +139,28 @@ class PackUpdateService(
         progress: ((current: Int, total: Int, path: String) -> Unit)?,
     ): UpdateOutcome {
         val packId = instance.packRef.id
+        if (targetVersion != null && instance.installedVersion == targetVersion) return UpdateOutcome.AlreadyCurrent
         val target = if (targetVersion != null) {
-            client.fetchManifestVersion(packId, targetVersion)
+            client.manifestToDownload(packId, targetVersion, DownloadReason.Update)
         } else {
-            client.fetchManifest(packId)
+            client.latestToDownload(packId, instance.installedVersion, DownloadReason.Update)
         }
-        if (currentVersionOf(instance) == target.packVersion) {
+        if (instance.installedVersion == target.packVersion) {
             return UpdateOutcome.AlreadyCurrent
         }
-        val clientDir = clientDirOf(instance)
+        val clientDir = instance.folderIn(dataDir)
         return DirectoryLock.withLock(clientDir) {
             withContext(Dispatchers.IO) {
                 val fresh = repository.get(instance.id) ?: throw InstanceRemovedException(instance)
                 requireSameProvenance(instance, fresh)
+                val _ = OffPacks.putBack(clientDir)
                 val targetManifest = target.toBaselineManifest()
                 val paths = fresh.installedManifest?.flatten()?.keys.orEmpty() + targetManifest.flatten().keys
                 val plan = computePlan(fresh, target, targetManifest, scanInstanceState(clientDir, paths), fetchBaselineMods(fresh))
                 val compat = gradeCompat(fresh, target)
-                val enabledState = OptionalContentRules.enabledState(target.mods, fresh.optionalContent)
-                val assetState = OptionalContentRules.assetState(target.assets, fresh.optionalContent, OptionalContentRules.placedIn(clientDir))
+                val switches = target.contents().switches(fresh.optionalContent)
                 val commitBuild: suspend () -> Unit = {
-                    syncService.applyUpdate(clientDir, target, plan, enabledState, progress, assetState)
+                    syncService.applyUpdate(clientDir, target, plan, switches, progress)
                     commit(fresh, target, pinExplicit = targetVersion != null)
                 }
                 // A label-only move writes no file, so there is nothing to snapshot
@@ -155,7 +169,7 @@ class PackUpdateService(
                     commitBuild()
                 } else {
                     val managed = managedRealPaths(fresh.installedManifest, targetManifest)
-                    guard.apply(clientDir, fresh, managed, currentVersionOf(fresh), target.packVersion, rewrite = commitBuild)
+                    guard.apply(clientDir, fresh, managed, fresh.installedVersion, target.packVersion, rewrite = commitBuild)
                 }
                 // After the commit and outside it: the update is done by here, and a
                 // cache that failed to clear is no reason to undo it. Left alone, the
@@ -165,7 +179,7 @@ class PackUpdateService(
                     .onFailure { if (it is CancellationException) throw it else log.warn("update: could not drop the cached views of {}", packId, it) }
                 log.info(
                     "update: pack={} {} -> {} ({} add, {} update, {} delete, {} conflict, compat={})",
-                    packId, currentVersionOf(fresh), target.packVersion,
+                    packId, fresh.installedVersion, target.packVersion,
                     plan.toAdd.size, plan.toUpdate.size, plan.toDelete.size, plan.conflicts.size, compat,
                 )
                 UpdateOutcome.Applied(target.packVersion, compat, plan)
@@ -181,22 +195,23 @@ class PackUpdateService(
      * The manifest comes from the PINNED version, not the mirror's latest: a repair
      * restores the pack the user has, and measuring it against a newer build would
      * report every changed file as damage and then "fix" it into an update nobody
-     * asked for.
+     * asked for. [modsAlone] is as [SmrtSyncService.verifyAndRepair] has it.
      */
     suspend fun verifyAndRepair(
         instance: PackInstance,
+        modsAlone: Boolean = false,
         progress: ((current: Int, total: Int, path: String) -> Unit)? = null,
     ): RepairReport = withContext(Dispatchers.IO) {
         val packId = instance.packRef.id
-        val version = currentVersionOf(instance)
+        val version = instance.installedVersion
         val manifest = if (version != null) {
             client.fetchManifestVersion(packId, version)
         } else {
             client.fetchManifest(packId)
         }
-        val enabledState = OptionalContentRules.enabledState(manifest.mods, instance.optionalContent)
-        val assetState = OptionalContentRules.assetState(manifest.assets, instance.optionalContent, OptionalContentRules.placedIn(clientDirOf(instance)))
-        val report = syncService.verifyAndRepair(clientDirOf(instance), manifest, enabledState, assetState, progress)
+        val clientDir = instance.folderIn(dataDir)
+        val switches = manifest.contents().switches(instance.optionalContent)
+        val report = syncService.verifyAndRepair(clientDir, manifest, switches, modsAlone, progress)
         log.info(
             "repair: pack={} version={} checked={} intact={} repaired={} fetched={}B failed={}",
             packId, version, report.checked, report.intact, report.repaired.size, report.bytesFetched, report.failed.size,
@@ -207,8 +222,8 @@ class PackUpdateService(
     private suspend fun previewFor(instance: PackInstance, target: SmrtPackManifest): UpdateCheck {
         val targetManifest = target.toBaselineManifest()
         val paths = instance.installedManifest?.flatten()?.keys.orEmpty() + targetManifest.flatten().keys
-        val plan = computePlan(instance, target, targetManifest, scanInstanceState(clientDirOf(instance), paths), fetchBaselineMods(instance))
-        val from = currentVersionOf(instance)
+        val plan = computePlan(instance, target, targetManifest, scanInstanceState(instance.folderIn(dataDir), paths), fetchBaselineMods(instance))
+        val from = instance.installedVersion
         return UpdateCheck.Available(
             fromVersion = from,
             toVersion = target.packVersion,
@@ -227,7 +242,7 @@ class PackUpdateService(
      */
     private suspend fun directionOf(packId: String, from: String?, to: String): UpdateDirection {
         if (from == null) return UpdateDirection.Unknown
-        val order = runCatching { client.listBuilds(packId).builds.map { it.versionNumber } }
+        val order = runCatching { listingWith(packId, to) }
             .onFailure { log.warn("update: build listing unavailable for {}; direction unranked: {}", packId, it.toString()) }
             .getOrNull()
             ?: return UpdateDirection.Unknown
@@ -239,6 +254,15 @@ class PackUpdateService(
             toIndex > fromIndex -> UpdateDirection.Older
             else -> UpdateDirection.Unknown
         }
+    }
+
+    /**
+     * The builds of [packId] in the mirror's order, asked for again where the kept listing does not name [version]: it is
+     * older than the build the check has just found, and every screen that lists the builds reads the same one.
+     */
+    private suspend fun listingWith(packId: String, version: String): List<String> {
+        val kept = client.listBuilds(packId).builds.map { it.versionNumber }
+        return if (version in kept) kept else client.listBuilds(packId, forceRefresh = true).builds.map { it.versionNumber }
     }
 
     /**
@@ -271,7 +295,7 @@ class PackUpdateService(
                 baseline = instance.installedManifest,
                 target = targetManifest,
                 current = current,
-            )
+            ).sparingOptions(instance.installedManifest)
         }
         val modPlan = reconcileMods(baselineMods, target.mods, current)
         val assetPlan = UpdateReconciler.reconcile(
@@ -279,7 +303,21 @@ class PackUpdateService(
             target = assetsOnly(targetManifest),
             current = current,
         )
-        return modPlan.mergedWith(assetPlan)
+        return modPlan.mergedWith(assetPlan).sparingOptions(instance.installedManifest)
+    }
+
+    /**
+     * The game's options are the player's from the first start on. So no build deletes them, and one that ships them where
+     * [baseline] tells of none, which leaves nothing to know an edit by, puts its own beside them.
+     */
+    private fun UpdatePlan.sparingOptions(baseline: FileManifest?): UpdatePlan {
+        val path = ResourcePackChoice.OPTIONS
+        val beside = path in toUpdate && baseline?.flatten().orEmpty()[path] == null
+        return copy(
+            toUpdate = if (beside) toUpdate - path else toUpdate,
+            toDelete = toDelete - path,
+            conflicts = if (beside) conflicts + path else conflicts,
+        )
     }
 
     /**
@@ -291,7 +329,7 @@ class PackUpdateService(
      */
     private suspend fun fetchBaselineMods(instance: PackInstance): List<SmrtModEntry>? {
         if (instance.installedManifest == null) return null
-        val version = currentVersionOf(instance) ?: return null
+        val version = instance.installedVersion ?: return null
         return runCatching { client.fetchManifestVersion(instance.packRef.id, version).mods }
             .onFailure {
                 log.warn(
@@ -342,17 +380,11 @@ class PackUpdateService(
                 pinnedPackVersion = target.packVersion,
                 followLatest = if (pinExplicit) false else current.followLatest,
                 installedManifest = target.toBaselineManifest(),
-                cachedManifest = CachedManifestSnapshot(
-                    minecraftVersion = target.minecraft.version,
-                    loaderName = target.loader.name,
-                    loaderVersion = target.loader.version,
-                    javaMajor = target.java.major,
-                    authRequirement = target.auth?.toDomain(),
-                ),
+                cachedManifest = target.contents().runsOn,
                 // The choice as it stands now, carried onto the new build. The files
                 // were placed from the choice read when the apply began, and a switch
                 // made during it is relabelled once the lock is released.
-                optionalContent = OptionalContentRules.carried(target, current.optionalContent, OptionalContentRules.placedIn(clientDirOf(current))),
+                optionalContent = target.contents().carried(current.optionalContent),
             )
         }
 
@@ -367,7 +399,7 @@ class PackUpdateService(
             val clock = StepClock()
             val target = reattachTarget(instance, source)
             clock.step("target")
-            reattachPlan(clientDirOf(instance), instance, target, clock).preview
+            reattachPlan(instance.folderIn(dataDir), instance, target, clock).preview
                 .also { log.info("reattach preview: {} measured in {}", instance.instanceDirName, clock) }
         }
 
@@ -385,7 +417,7 @@ class PackUpdateService(
         progress: ((current: Int, total: Int, path: String) -> Unit)?,
     ): PackInstance {
         val target = client.fetchManifestVersion(source.id, confirmed.build)
-        val clientDir = clientDirOf(instance)
+        val clientDir = instance.folderIn(dataDir)
         val written = DirectoryLock.withLock(clientDir) {
             withContext(Dispatchers.IO) {
                 val fresh = repository.get(instance.id) ?: throw InstanceRemovedException(instance)
@@ -393,19 +425,19 @@ class PackUpdateService(
                 // player read, or nothing is.
                 val measured = reattachPlan(clientDir, fresh, target)
                 measured.preview.requireConfirmed(confirmed, instance.id)
+                val _ = OffPacks.putBack(clientDir)
                 // What the sweep takes is captured too, folders file by file, so a
                 // reattach that fails part way puts the player's mods back with
                 // everything else.
                 val managed = managedRealPaths(measured.baseline, target.toBaselineManifest()) +
                     filesUnder(clientDir, measured.preview.removed)
-                val enabledState = OptionalContentRules.enabledState(target.mods, fresh.optionalContent)
-                val assetState = OptionalContentRules.assetState(target.assets, fresh.optionalContent, OptionalContentRules.placedIn(clientDir))
-                guard.apply(clientDir, fresh, managed, currentVersionOf(fresh), target.packVersion, reattach = true) {
+                val switches = target.contents().switches(fresh.optionalContent)
+                guard.apply(clientDir, fresh, managed, fresh.installedVersion, target.packVersion, reattach = true) {
                     // The download is checked against the file in place before it is
                     // fetched, and through a link that check reads the link's target.
                     measured.links.forEach { Files.deleteIfExists(clientDir.resolve(it)) }
-                    syncService.applyUpdate(clientDir, target, measured.plan, enabledState, progress, assetState)
-                    val drop = syncService.dropStrays(clientDir, measured.strays)
+                    syncService.applyUpdate(clientDir, target, measured.plan, switches, progress)
+                    val drop = roster.dropStrays(clientDir, measured.strays)
                     if (drop.blocked.isNotEmpty()) throw IOException("could not remove ${drop.blocked.joinToString()} from mods/")
                     commit(fresh, target, pinExplicit = false, reattachTo = source)
                 } ?: throw InstanceRemovedException(instance)
@@ -460,7 +492,7 @@ class PackUpdateService(
         target: SmrtPackManifest,
         clock: StepClock = StepClock(),
     ): ReattachPlan {
-        val baseline = record.installedManifest ?: currentVersionOf(record)?.let { version ->
+        val baseline = record.installedManifest ?: record.installedVersion?.let { version ->
             runCatching { client.fetchManifestVersion(record.packRef.id, version).toBaselineManifest() }
                 .onFailure { if (it is CancellationException) throw it else log.warn("reattach: no baseline for {}: {}", record.instanceDirName, it.toString()) }
                 .getOrNull()
@@ -480,10 +512,10 @@ class PackUpdateService(
         // A link under a mod's name is not the build's file whatever it points at
         // today, so it is written over like any other difference. The scan reads
         // through it and would call it the build's.
-        val links = target.mods.flatMap { mod -> listOf("mods/${mod.filename}", "mods/${mod.filename}$DISABLED") }
+        val links = OffName.both(target.mods.map { "mods/${it.filename}" })
             .filter { Files.isSymbolicLink(clientDir.resolve(it)) }
         val plan = computePlan(based, target, targetManifest, current, baselineMods)
-            .strictInMods(target, current, links.map { it.removeSuffix(DISABLED) }.toSet())
+            .strictInMods(target, current, links.map(OffName::own).toSet())
         clock.step("plan")
 
         val touched = plan.toAdd.toSet() + plan.toUpdate + plan.toDelete + plan.conflicts
@@ -495,19 +527,18 @@ class PackUpdateService(
         fun sortByName(path: String, on: Boolean) {
             if (path in touched) return
             val active = Files.isRegularFile(clientDir.resolve(path))
-            val off = Files.isRegularFile(clientDir.resolve("$path$DISABLED"))
+            val off = Files.isRegularFile(clientDir.resolve(OffName.of(path)))
             when {
                 on && !active && off -> turnedOn += path
                 !on && active && !off -> turnedOff += path
             }
         }
-        val enabledState = OptionalContentRules.enabledState(target.mods, record.optionalContent)
-        target.mods.forEach { mod -> sortByName("mods/${mod.filename}", enabledState[mod.filename] ?: (mod.required || mod.defaultEnabled)) }
-        val assetState = OptionalContentRules.assetState(target.assets, record.optionalContent, OptionalContentRules.placedIn(clientDir))
-        target.assets.filter { it.hasOffName }.forEach { asset ->
-            sortByName(asset.dest, !asset.toggleable || (assetState[asset.dest] ?: true))
-        }
-        val scan = syncService.strays(clientDir, target)
+        target.contents().switches(record.optionalContent).filterKeys(OffName::appliesTo).forEach(::sortByName)
+        val scan = roster.strays(
+            clientDir,
+            expected = target.mods.associate { it.filename to it.sha1 },
+            ownPaths = target.assets.map { it.dest }.filterTo(HashSet()) { it.startsWith("mods/") },
+        )
         clock.step("strays")
         val strays = scan.strays
         val preview = ReattachPreview(
@@ -563,16 +594,13 @@ class PackUpdateService(
      */
     override suspend fun availableBuilds(instance: PackInstance): List<PackBuild> = withContext(Dispatchers.IO) {
         val tags = languages()
-        client.listBuilds(instance.packRef.id).builds.map { it.forLanguage(tags) }
+        client.listBuilds(instance.packRef.id).toPackBuilds(tags)
     }
 
     /** The same listing, stale-then-fresh, for a screen that must not miss a build the cache predates. */
     override fun availableBuildsStream(instance: PackInstance): Flow<List<PackBuild>> =
         client.buildsStream(instance.packRef.id)
-            .map { listing ->
-                val tags = languages()
-                listing.builds.map { it.forLanguage(tags) }
-            }
+            .map { it.toPackBuilds(languages()) }
             .flowOn(Dispatchers.IO)
 
     /** Snapshots [instance] can be rolled back to, newest first. */
@@ -580,43 +608,32 @@ class PackUpdateService(
         snapshotService.list(instance.instanceDirName)
 
     /**
-     * Roll [instance] back to snapshot [snapshotId]: restore the captured files
-     * and the pre-update build onto the record under the mutation lock. Returns the
+     * Roll [instance] back to snapshot [snapshotId] through [SnapshotRollback], then put
+     * the restored files under the names the record's choice gives them. Returns the
      * record as written.
      */
     override suspend fun rollback(instance: PackInstance, snapshotId: String): PackInstance {
-        val clientDir = clientDirOf(instance)
-        val rolled = DirectoryLock.withLock(clientDir) {
-            withContext(Dispatchers.IO) {
-                val current = repository.get(instance.id) ?: throw InstanceRemovedException(instance)
-                val managed = managedRealPaths(null, current.installedManifest ?: FileManifest())
-                val reattach = snapshotService.takenByReattach(current.instanceDirName, snapshotId)
-                val restored = snapshotService.restore(clientDir, current.instanceDirName, snapshotId, managed)
-                // A rollback is a deliberate pin: stop following latest so the update we
-                // just undid is not re-applied on the next startup.
-                val written = repository.update(current.id) { it.withBuildOf(restored, provenance = reattach).copy(followLatest = false) }
-                    ?: current.withBuildOf(restored, provenance = reattach).copy(followLatest = false)
-                written to reattach
-            }
-        }
+        // Read before the rollback, which writes the snapshot's provenance onto the record.
+        val reattach = snapshotService.takenByReattach(instance.instanceDirName, snapshotId)
+        val written = snapshots.rollback(instance, snapshotId)
         // A reattach undone is a Local pack again, whose mods are its owner's: the
         // build's rules for which of them are switched on are no longer its rules.
-        if (!rolled.second) relabelAfterRollback(clientDir, rolled.first)
-        return rolled.first
+        if (!reattach) relabelAfterRollback(instance.folderIn(dataDir), written)
+        return written
     }
 
     /**
      * Puts the restored files under the names the record's choice gives them.
      *
      * A snapshot gives each file back under the name it had when it was taken, and
-     * the record keeps the choice as it is now, so a mod or a resource pack switched
-     * since came back under its old name: on in the record and off in the game, or
+     * the record keeps the choice as it is now, so a mod switched since came back
+     * under its old name: on in the record and off in the game, or
      * the other way round. Which files are switchable at all is the restored build's
      * manifest's to say, so without it (offline, a build the mirror retired) the
      * names stay as restored and the next sync or update relabels them.
      */
     private suspend fun relabelAfterRollback(clientDir: Path, instance: PackInstance) {
-        val version = currentVersionOf(instance) ?: return
+        val version = instance.installedVersion ?: return
         val manifest = try {
             client.fetchManifestVersion(instance.packRef.id, version)
         } catch (e: CancellationException) {
@@ -627,20 +644,14 @@ class PackUpdateService(
         }
         DirectoryLock.withLock(clientDir) {
             withContext(Dispatchers.IO) {
-                syncService.relabel(clientDir, manifest.mods, OptionalContentRules.enabledState(manifest.mods, instance.optionalContent))
-                syncService.relabelAssets(
-                    clientDir,
-                    manifest.assets,
-                    OptionalContentRules.assetState(manifest.assets, instance.optionalContent, OptionalContentRules.placedIn(clientDir)),
-                )
+                // First: it takes such a pack out of the game's selection, which the switches leave as it is.
+                val _ = OffPacks.putBack(clientDir)
+                val _ = Switched(clientDir).apply(manifest.contents().switches(instance.optionalContent))
             }
         }
     }
 
 }
-
-/** The name a switched-off file sits under, beside its own. */
-private const val DISABLED = ".disabled"
 
 /**
  * How long each step of a measurement took, for the log line that reports it. A

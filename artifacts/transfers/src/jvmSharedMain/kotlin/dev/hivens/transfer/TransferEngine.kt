@@ -6,6 +6,7 @@ import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
+import io.ktor.client.statement.request
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentLength
@@ -55,6 +56,9 @@ import kotlin.time.Duration.Companion.milliseconds
  *  - **Parallel blocks** above [parallelThreshold], because a resource pack, a
  *    shader pack or a JDK is one object, and per-file concurrency does nothing
  *    for one object.
+ *  - **Only what is missing** of an object whose other parts are on disk already
+ *    ([Transfer.held]), whole where the host serves no ranges or a part turns out
+ *    not to be what it was said to be.
  *  - **Mirror fallback** after the retries, not instead of them.
  *  - **Verification** against whatever digest the caller pinned, dropping bad
  *    bytes instead of committing them.
@@ -296,6 +300,9 @@ class TransferEngine(
                 // The object is shorter than the map claims. No number of attempts
                 // changes that, and the caller's refetch is the answer.
                 throw e
+            } catch (e: RangeIgnoredException) {
+                // Nor does it change what the host does with ranges.
+                throw e
             } catch (e: Throwable) {
                 if (!isTransientTransferError(e)) throw e
                 gate.onTransientError()
@@ -323,7 +330,8 @@ class TransferEngine(
      * request gets the real thing, but a manifest pinning the wrong hash would
      * otherwise cost a full re-download per attempt -- so once is the allowance.
      */
-    private suspend fun fetchFromAnySource(t: Transfer, onProgress: (Long, Long) -> Unit): Long {
+    private suspend fun fetchFromAnySource(asked: Transfer, onProgress: (Long, Long) -> Unit): Long {
+        var t = asked
         val partial = partialOf(t.dest)
         var lastError: Throwable? = null
         var fetched = 0L
@@ -353,6 +361,11 @@ class TransferEngine(
                                     "expected ${expect.value}, got $actual"
                             )
                             lastError = mismatch
+                            if (t.held.isNotEmpty()) {
+                                log.warn("transfer: {}; a part held on disk may be damaged, fetching the whole", mismatch.message)
+                                t = t.copy(held = emptyList())
+                                continue
+                            }
                             if (mismatchRetried) break
                             mismatchRetried = true
                             log.warn("transfer: {}; refetching once from the same source", mismatch.message)
@@ -364,7 +377,8 @@ class TransferEngine(
                     recordBlockMap(t, snapped)
                     return fetched
                 } catch (e: Throwable) {
-                    if (!isTransientTransferError(e)) throw e
+                    // A source that does not have the file, or will not give it, says nothing of the next one.
+                    if (!isTransientTransferError(e) && (e !is HttpStatusException || url == t.sources.last())) throw e
                     lastError = e
                     log.warn(
                         "transfer: {} from {} gave up after {} attempts: {}",
@@ -390,6 +404,9 @@ class TransferEngine(
      * the end instead of three quick failures. Bytes that arrive and are thrown away,
      * a stream that cannot be resumed, do not count: a line that cuts it every time
      * is given up on after the budget rather than asked forever.
+     *
+     * A host that refuses ranges may only send on to one that has the file and takes them, as CurseForge's does. A
+     * stream that was sent on is resumed there.
      */
     private suspend fun runAttempts(
         t: Transfer,
@@ -399,27 +416,47 @@ class TransferEngine(
     ): Long {
         var lastError: Throwable? = null
         var rangesIgnored = false
+        var from = url
+        var sentOn: String? = null
+
+        // Once, and with nothing in the request that was meant for the first host alone.
+        fun goesOn(): Boolean {
+            val further = sentOn?.takeIf { from == url && it != url && t.headers.isEmpty() } ?: return false
+            from = further
+            rangesIgnored = false
+            return true
+        }
         fun blockedNow(): Boolean = !rangesIgnored && (
-            t.size >= parallelThreshold ||
+            t.held.isNotEmpty() || t.size >= parallelThreshold ||
                 (t.size <= 0L && (journals.read(partial)?.size ?: 0L) >= parallelThreshold)
             )
         var blocked = blockedNow()
         val landed = ConcurrentHashMap<Int, Long>()
         // What is on disk for the next attempt to resume from.
+        // With a journal the length of the partial says nothing: a block that lands ahead of the others makes it long.
         fun kept(): Long {
-            val blocks = journals.read(partial)?.let { it.done.size.toLong() * it.blockSize } ?: 0L
-            val prefix = if (t.expect != null) runCatching { Files.size(partial) }.getOrDefault(0L) else 0L
-            return maxOf(blocks + landed.values.sum(), prefix)
+            if (rangesIgnored) return 0L
+            journals.read(partial)?.let { return it.fetched + landed.values.sum() }
+            return if (t.expect != null) runCatching { Files.size(partial) }.getOrDefault(0L) else 0L
         }
         var barren = 0
         while (true) {
             val before = kept()
             try {
-                return if (blocked) fetchBlocks(t, url, partial, onProgress, landed) else streamWhole(t, url, partial, onProgress)
+                return if (blocked) fetchBlocks(t, from, partial, onProgress, landed)
+                else streamWhole(t, from, partial, resume = !rangesIgnored, onProgress) { sentOn = it }
+            } catch (e: RangeRefusedException) {
+                // What is on disk stays until the file is had without a range: the refusal may be of the file itself.
+                lastError = e
+                if (goesOn()) continue
+                log.debug("transfer: {}, asking for {} whole", e.message, t.dest.fileName)
+                rangesIgnored = true
+                blocked = false
+                landed.clear()
             } catch (e: RangeIgnoredException) {
                 // Nothing to wait for: this host serves whole bodies. Switch modes
                 // and spend the attempt on the transfer instead of on a backoff.
-                log.debug("transfer: {} ignores ranges, streaming {} whole", url, t.dest.fileName)
+                log.debug("transfer: {} ignores ranges, streaming {} whole", from, t.dest.fileName)
                 rangesIgnored = true
                 blocked = false
                 landed.clear()
@@ -430,6 +467,7 @@ class TransferEngine(
                 if (!isTransientTransferError(e)) throw e
                 gate.onTransientError()
                 lastError = e
+                if (rangesIgnored) goesOn()
                 // A stream that broke part-way has just written down the blocks it
                 // got. Asked again as a stream, the next attempt would delete them
                 // and start from zero, which on a line that cuts at the same place
@@ -462,15 +500,26 @@ class TransferEngine(
      * by block instead of streaming from zero again. That is how a transfer with
      * no declared size -- a JDK archive, a loader installer -- gains resume the
      * moment it first breaks.
+     *
+     * Without [resume] no range is asked for, and what is on disk goes only once the
+     * host has begun to send the whole. [onSentOn] is told where the body came from.
      */
-    private suspend fun streamWhole(t: Transfer, url: String, partial: Path, onProgress: (Long, Long) -> Unit): Long {
-        journals.delete(partial)
-        val resumable = t.expect != null
-        val have = if (resumable && Files.isRegularFile(partial)) {
-            runCatching { Files.size(partial) }.getOrDefault(0L)
-        } else {
-            dropPartial(partial)
-            0L
+    private suspend fun streamWhole(
+        t: Transfer,
+        url: String,
+        partial: Path,
+        resume: Boolean,
+        onProgress: (Long, Long) -> Unit,
+        onSentOn: (String) -> Unit,
+    ): Long {
+        if (resume) journals.delete(partial)
+        val have = when {
+            !resume -> 0L
+            t.expect != null && Files.isRegularFile(partial) -> runCatching { Files.size(partial) }.getOrDefault(0L)
+            else -> {
+                dropPartial(partial)
+                0L
+            }
         }
 
         var got = 0L
@@ -487,7 +536,7 @@ class TransferEngine(
                         dropPartial(partial)
                         throw RangeNotSatisfiableException(url)
                     }
-                    if (!resp.status.isSuccess()) throw httpFailure(url, resp)
+                    if (!resp.status.isSuccess()) throw if (have > 0L) rangeRefused(url, resp) else httpFailure(url, resp)
                     val resumed = resp.status == HttpStatusCode.PartialContent
                     val bodyLength = resp.contentLength() ?: -1L
                     declared = when {
@@ -497,7 +546,11 @@ class TransferEngine(
                     }
                     etag = resp.headers[HttpHeaders.ETag]
                     val append = resumed && have > 0L
-                    if (!append) dropPartial(partial)
+                    if (!append) {
+                        dropPartial(partial)
+                        journals.delete(partial)
+                    }
+                    onSentOn(resp.request.url.toString())
                     base = if (append) have else 0L
                     val total = declared.coerceAtLeast(0L)
                     onProgress(base, total)
@@ -542,7 +595,7 @@ class TransferEngine(
         val journal = openJournal(t, url, partial) { landed.clear() }
         val done = journal.done.toMutableSet()
         val bookkeeping = Mutex()
-        val progress = BlockProgress(done.size.toLong() * journal.blockSize + landed.values.sum(), journal.size, onProgress)
+        val progress = BlockProgress(journal.fetched + landed.values.sum(), journal.owed, onProgress)
         progress.report()
 
         var moved = 0L
@@ -610,7 +663,7 @@ class TransferEngine(
         request(t, url, "bytes=$from-${range.last}") { resp ->
             if (resp.status == HttpStatusCode.OK) throw RangeIgnoredException(url)
             if (resp.status == HttpStatusCode.RequestedRangeNotSatisfiable) throw RangeNotSatisfiableException(url)
-            if (!resp.status.isSuccess()) throw httpFailure(url, resp)
+            if (!resp.status.isSuccess()) throw rangeRefused(url, resp)
             FileChannel.open(target, StandardOpenOption.CREATE, StandardOpenOption.WRITE).use { file ->
                 var at = from
                 try {
@@ -640,7 +693,9 @@ class TransferEngine(
      *
      * A journal that does not apply takes the partial with it. Keeping bytes whose
      * provenance we cannot state is how a file ends up committed as a mixture of
-     * two versions at exactly the right length.
+     * two versions at exactly the right length. Nor does one apply whose partial is
+     * gone: the blocks it calls done are nowhere, and with no digest the holes would
+     * be committed.
      *
      * With a digest pinned, [appliesTo] is the whole test: a mixture fails
      * verification at the end and the transfer starts over, so the journal is
@@ -652,10 +707,11 @@ class TransferEngine(
      */
     private suspend fun openJournal(t: Transfer, url: String, partial: Path, onFresh: () -> Unit = {}): TransferJournal {
         val stored = journals.read(partial)
-        val applies = stored != null && appliesTo(stored, t)
+        val applies = stored != null && appliesTo(stored, t) && Files.isRegularFile(partial)
         if (applies && t.expect != null) return stored
 
-        val probe = probe(t, url)
+        // With every part on disk there is nothing to ask the host for, its length included.
+        val probe = if (t.held.isNotEmpty() && rangesOwed(t.size, t.held).isEmpty()) Probe(t.size, null) else probe(t, url)
         if (applies && stored.size == probe.size && validatorHolds(stored.etag, probe.etag)) return stored
 
         if (stored != null) {
@@ -673,7 +729,37 @@ class TransferEngine(
             blockSize = blockSize,
             expect = t.expect?.value,
             etag = probe.etag,
+            pieces = if (t.held.isNotEmpty() && probe.size == t.size) fillHeld(t, partial) else null,
         ).also { journals.write(partial, it) }
+    }
+
+    /**
+     * Copies what is held of [t] into [partial] and answers the blocks that are left to fetch, or null, for the whole
+     * object, where a held part cannot be read.
+     */
+    private fun fillHeld(t: Transfer, partial: Path): List<TransferJournal.Piece>? {
+        try {
+            FileChannel.open(partial, StandardOpenOption.CREATE, StandardOpenOption.WRITE).use { out ->
+                for (part in t.held) {
+                    out.position(part.offset)
+                    FileChannel.open(part.file, StandardOpenOption.READ).use { source ->
+                        var copied = 0L
+                        while (copied < part.size) {
+                            val n = source.transferTo(copied, part.size - copied, out)
+                            if (n <= 0L) throw EOFException("${part.file} ends at $copied of ${part.size} bytes")
+                            copied += n
+                        }
+                    }
+                }
+            }
+        } catch (e: IOException) {
+            log.warn("transfer: a held part of {} cannot be read, fetching the whole", t.dest.fileName, e)
+            dropPartial(partial)
+            return null
+        }
+        return rangesOwed(t.size, t.held).flatMap { range ->
+            (range.first..range.last step blockSize.toLong()).map { TransferJournal.Piece(it, minOf(it + blockSize - 1, range.last)) }
+        }
     }
 
     /**
@@ -718,29 +804,7 @@ class TransferEngine(
                     Probe(total, resp.headers[HttpHeaders.ETag])
                 }
                 resp.status.isSuccess() -> throw RangeIgnoredException(url)
-                else -> {
-                    val failure = httpFailure(url, resp)
-                    // A host can refuse the ranged request and still serve the whole
-                    // object. CurseForge's edge CDN does exactly that: `bytes=0-0`
-                    // comes back 404, while the same URL with no Range answers 302 to
-                    // a host that has the file, and the 200 there even advertises
-                    // `accept-ranges: bytes`. From here the refusal is
-                    // indistinguishable from the object genuinely being absent, so
-                    // the way to tell them apart is to stop asking for a range: the
-                    // plain GET either brings the file or returns the same status,
-                    // and then it is the real answer rather than one about ranges.
-                    //
-                    // Only for a status that will not change on its own. A retryable
-                    // one is asked again instead, since giving up on blocks for the
-                    // rest of a large transfer over a 503 is a worse trade than the
-                    // wait.
-                    if (failure.retryable) throw failure
-                    log.debug(
-                        "transfer: {} refused a ranged request ({}), streaming {} whole instead",
-                        url, failure.status, t.dest.fileName,
-                    )
-                    throw RangeIgnoredException(url)
-                }
+                else -> throw rangeRefused(url, resp)
             }
         }
     }
@@ -803,6 +867,23 @@ class TransferEngine(
             gate.onBytes(n.toLong())
         }
         return total
+    }
+
+    /**
+     * What a request for a range that failed says of the transfer.
+     *
+     * A host can refuse the ranged request and still serve the whole object. CurseForge's edge CDN does exactly that:
+     * any Range comes back 404, while the same URL without one answers 302 to a host that has the file, and the 200
+     * there even advertises `accept-ranges: bytes`. From here the refusal is indistinguishable from the object being
+     * absent, so the way to tell them apart is to stop asking for a range: the plain GET either brings the file or
+     * returns the same status, and then it is the real answer.
+     *
+     * Only for a status that will not change on its own. A retryable one is asked again instead, since giving up on
+     * ranges for the rest of a large transfer over a 503 is a worse trade than the wait.
+     */
+    private suspend fun rangeRefused(url: String, resp: HttpResponse): IOException {
+        val failure = httpFailure(url, resp)
+        return if (failure.retryable) failure else RangeRefusedException(url, failure.status)
     }
 
     private suspend fun httpFailure(url: String, resp: HttpResponse): HttpStatusException {

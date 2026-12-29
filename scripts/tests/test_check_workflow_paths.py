@@ -1,6 +1,6 @@
 """The filter check reads a workflow's lists the way they are written and a pattern the way GitHub does.
 
-Run with `python3 -m unittest discover -s scripts/tests`, which the suite-lint workflow does.
+Run with `python3 -m unittest discover -s scripts/tests`, which the checks workflow does.
 """
 
 from __future__ import annotations

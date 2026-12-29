@@ -1,6 +1,5 @@
 package dev.hivens.about.page
 
-import androidx.compose.foundation.Image
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandHorizontally
@@ -41,7 +40,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
@@ -52,8 +50,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import dev.hivens.about.page.generated.resources.Res
-import dev.hivens.about.page.generated.resources.feather
 import dev.hivens.app.information.api.AppInformation
 import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.strings
@@ -63,6 +59,7 @@ import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
+import dev.hivens.ui.nx.FloatingRoom
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.nx.NxIconButton
@@ -77,9 +74,8 @@ import dev.hivens.ui.theme.NxType
 import dev.hivens.update.api.UpdateKeys
 import dev.hivens.update.api.UpdatePhase
 import dev.hivens.update.api.UpdateUrgency
-import dev.hivens.widget.api.SystemKeys
+import dev.hivens.system.api.SystemKeys
 import dev.hivens.widget.model.Widget
-import org.jetbrains.compose.resources.painterResource
 
 /**
  * The whole page about the launcher as one sheet, read from the top down the way the last page of a book is: who made
@@ -111,7 +107,8 @@ private fun Colophon() {
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = if (wide) 48.dp else 20.dp, vertical = if (wide) 44.dp else 24.dp),
+                .padding(horizontal = if (wide) 48.dp else 20.dp)
+                .padding(top = if (wide) 44.dp else 24.dp, bottom = FloatingRoom),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.widthIn(max = SHEET_WIDTH).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -129,15 +126,10 @@ private fun Colophon() {
     }
 }
 
-/** The feather, the name, the motto in the hand it is written in, which build this is, and where the launcher lives. */
+/** The mark, the name, the motto in the hand it is written in, which build this is, and where the launcher lives. */
 @Composable
 private fun Masthead(s: Strings) {
-    Image(
-        painter            = painterResource(Res.drawable.feather),
-        contentDescription = s.text("aboutLogoDesc"),
-        modifier           = Modifier.size(112.dp),
-        colorFilter        = ColorFilter.tint(NxColor.lead()),
-    )
+    ApplicationMark(112.dp, s.text("aboutLogoDesc"))
     Spacer(Modifier.height(18.dp))
     NxText(
         text       = AppInformation.found.name,
@@ -162,7 +154,8 @@ private fun Masthead(s: Strings) {
 /**
  * The version that runs and when its commit was made, on one quiet line, and the newer one where the launcher's own
  * update knows of it. The update's dialog says the rest, so this only opens it, named for where the update stands: one
- * that is ready says so, and one that has to be installed is drawn as the warning it is.
+ * that is ready says so, one that has to be installed is drawn as the warning it is, and one that did not start is not
+ * offered. One with no build for this computer is a line and no button.
  */
 @Composable
 private fun Build(s: Strings) {
@@ -185,18 +178,29 @@ private fun Build(s: Strings) {
     val target = view.target ?: return
     if (view.phase is UpdatePhase.UpToDate || view.phase is UpdatePhase.Unavailable) return
     val named = "v" + target.removePrefix("v")
+    if (view.phase == UpdatePhase.NotBuiltHere) {
+        Spacer(Modifier.height(12.dp))
+        NxText(s.text("aboutNewVersionNotBuilt", named), style = NxType.bodySmall, color = NxInk.quiet, textAlign = TextAlign.Center)
+        return
+    }
     val ready = view.phase == UpdatePhase.Ready
-    val urgent = view.urgency != UpdateUrgency.Normal && !ready
+    val givenUp = view.phase is UpdatePhase.RolledBack
+    val urgent = view.urgency != UpdateUrgency.Normal && !ready && !givenUp
     Spacer(Modifier.height(12.dp))
     NxButton(
         label   = when {
+            givenUp -> s.text("aboutNewVersionGivenUp", named)
             ready -> s.text("aboutNewVersionReady", named)
             urgent -> s.text("aboutNewVersionUrgent", named)
             else -> s.text("aboutNewVersion", named)
         },
         onClick = details,
         style   = if (urgent) NxButtonStyle.Destructive else NxButtonStyle.Secondary,
-        icon    = if (ready) NxIcon.RestartAlt else NxIcon.Download,
+        icon    = when {
+            givenUp -> NxIcon.Warning
+            ready -> NxIcon.RestartAlt
+            else -> NxIcon.Download
+        },
         compact = true,
     )
 }

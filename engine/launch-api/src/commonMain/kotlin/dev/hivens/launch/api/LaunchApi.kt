@@ -17,7 +17,7 @@ import dev.hivens.module.ApiVersion
  * it where this launcher carries a version that does not serve that one.
  */
 object LaunchApi {
-    /** What a manifest names this API by, and what a document names the module by to bring it in. */
+    /** What a manifest names this API by, and what a requirement names the module by. */
     const val ID: String = "nexira.launch"
 
     /**
@@ -35,6 +35,11 @@ object LaunchApi {
      * 1.2: `LoaderChoice`, the loaders a person can pick, so that what offers them does not carry a list of its own.
      * 1.3: `LaunchDefaults`, with the key that reads them and the command that changes them.
      * 1.4: `LoaderRefused`, which a loader throws where the device cannot install it.
+     * 1.5: `RuntimeChoices`, the versions of Minecraft and the loaders a pack can be made with and the Java they take, and
+     *    `LoaderResolver.knownJava`. A loader's `version.json` is read for the Java it names.
+     * 1.6: what is peculiar to a loader is its own answer: `LoaderMods`, `LoaderStart`, `ScreenSwitch` and `LoaderLook`, with
+     *    `LaunchKeys.Loaders`, the loaders brought in, for whoever names and draws one. `CurrentLaunch`, the state of the
+     *    launch for a service, which reads no key. `MojangArguments.defaultUserJvm`.
      */
-    val VERSION: ApiVersion = ApiVersion(1, 4)
+    val VERSION: ApiVersion = ApiVersion(1, 6)
 }

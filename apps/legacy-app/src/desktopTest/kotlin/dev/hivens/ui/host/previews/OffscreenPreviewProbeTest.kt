@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
@@ -46,7 +46,7 @@ class OffscreenPreviewProbeTest {
 
     /** The shape the preview pipeline uses: construct empty, then content, then close. */
     private fun renderCatching(content: @Composable () -> Unit): Attempt {
-        val scene = ImageComposeScene(width = 64, height = 64, density = Density(1f))
+        val scene = TestScene(width = 64, height = 64, density = Density(1f))
         val result = runCatching {
             scene.setContent(content)
             scene.render().close()
@@ -60,7 +60,7 @@ class OffscreenPreviewProbeTest {
 
     @Test
     fun `a well-behaved composable renders off screen`() {
-        val scene = ImageComposeScene(width = 64, height = 64, density = Density(1f))
+        val scene = TestScene(width = 64, height = 64, density = Density(1f))
         try {
             scene.setContent { Box(Modifier.fillMaxSize().background(Color.Red)) }
             val image = scene.render()

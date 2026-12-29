@@ -8,6 +8,7 @@ import dev.hivens.update.sets.ReleasePlatform
 import dev.hivens.update.sets.SetHandOff
 import dev.hivens.update.sets.SetStore
 import dev.hivens.update.sets.TrustedKey
+import dev.hivens.update.sets.WholeFileUpdateLeftovers
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path
@@ -44,7 +45,9 @@ class Starter(
         // taken for a set that failed to start.
         if (!SingleInstance.acquire(dataDir)) return HANDED
         SingleInstance.release()
-        return if (handOff.start(set, args, wrapper)) HANDED else RUN_HERE
+        if (!handOff.start(set, args, wrapper)) return RUN_HERE
+        WholeFileUpdateLeftovers.tidy(dataDir, wrapper)
+        return HANDED
     }
 
     companion object {

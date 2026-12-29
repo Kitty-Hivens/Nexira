@@ -22,7 +22,10 @@ import kotlin.test.assertTrue
  */
 class RenderedSlotsDeclaredTest {
 
-    private val sourceRoots = listOf("jvmSharedMain", "desktopMain", "androidMain").map { File("src/$it/kotlin") }
+    // The host's own sources and those of every project a widget comes from: the containers are the modules'.
+    private val sourceRoots: List<File> = listOf("apps/legacy-app").plus(listOf("modules", "pages", "look").flatMap { group ->
+        File(REPOSITORY, group).listFiles().orEmpty().filter { it.isDirectory }.map { "$group/${it.name}" }
+    }).flatMap { project -> SOURCE_SETS.map { File(REPOSITORY, "$project/src/$it/kotlin") } }.filter { it.isDirectory }
 
     // SlotRenderer(instance, SlotId("y"), ...) or SlotRenderer(parent = instance, slot = SlotId("y"), ...). A name made
     // as it runs, a tab's say, is left out: it is not known until then.
@@ -41,8 +44,10 @@ class RenderedSlotsDeclaredTest {
 
     @Test
     fun `the sources are where this test reads them`() {
-        sourceRoots.forEach { assertTrue(it.isDirectory, "expected sources at ${it.absolutePath}") }
-        assertTrue(renderedSlots().isNotEmpty(), "no SlotRenderer call was recognised, so the check below proves nothing")
+        assertTrue(File(REPOSITORY, "settings.gradle.kts").isFile, "expected the repository at ${REPOSITORY.absolutePath}")
+        // One of each group, so a group whose sources moved does not leave the check below proving less than it says.
+        val expected = setOf("top", "layers", "main", "header", "content")
+        assertEquals(emptySet(), expected - renderedSlots(), "calls this test no longer recognises")
     }
 
     @Test
@@ -62,4 +67,9 @@ class RenderedSlotsDeclaredTest {
     /** The slots [this] kind declares that it holds no content for, the record's where it is a single. */
     private fun WidgetInstance.missingSlots(): Set<String> =
         declared[kind.value].orEmpty() - children.keys.map { it.value }.toSet()
+
+    private companion object {
+        val REPOSITORY = File("../..")
+        val SOURCE_SETS = listOf("main", "jvmSharedMain", "desktopMain", "jvmMain", "androidMain")
+    }
 }

@@ -13,7 +13,7 @@ import androidx.compose.runtime.Composition
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Recomposer
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -102,7 +102,7 @@ class FeedbackApiTest {
 @OptIn(ExperimentalComposeUiApi::class)
 private fun renderSteps(source: MutableInteractionSource, steps: List<() -> Unit>): List<Int> {
     val indication = Neutral.INDICATION
-    val scene = ImageComposeScene(8, 8, Density(1f)) {
+    val scene = TestScene(8, 8, Density(1f)) {
         Box(Modifier.size(8.dp).background(Color.White).indication(source, indication))
     }
     try {

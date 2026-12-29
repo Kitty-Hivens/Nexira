@@ -1,12 +1,14 @@
 package dev.hivens.ui.notifications
 
+import dev.hivens.notices.NoticeBoard
 import dev.hivens.notices.api.Severity
 import dev.hivens.notices.api.Kind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
 import dev.hivens.themes.Themes
@@ -16,6 +18,10 @@ import org.jetbrains.skia.Bitmap
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalPlatformWindowInsets
+import androidx.compose.ui.platform.PlatformInsets
+import androidx.compose.ui.platform.PlatformWindowInsets
 
 /**
  * Off-screen behavioural check of the toast stack. The point is the DISMISSAL:
@@ -31,7 +37,7 @@ import org.junit.jupiter.api.Tag
 @Tag("integration")
 class NotificationStackRenderTest {
 
-    private fun push(center: NotificationCenter, key: String, title: String) {
+    private fun push(center: NoticeBoard, key: String, title: String) {
         center.push(
             sourceKey = key,
             sender    = key,
@@ -44,7 +50,7 @@ class NotificationStackRenderTest {
         )
     }
 
-    private fun ink(scene: ImageComposeScene, atNanos: Long): Int {
+    private fun ink(scene: TestScene, atNanos: Long): Int {
         val bmp = Bitmap.makeFromImage(scene.render(atNanos))
         var n = 0
         var y = 0
@@ -61,14 +67,14 @@ class NotificationStackRenderTest {
 
     @Test
     fun `a dismissed toast fades out instead of vanishing on the same frame`() {
-        val center = NotificationCenter()
+        val center = NoticeBoard()
         push(center, "a", "first")
         push(center, "b", "second")
 
-        val scene = ImageComposeScene(width = 900, height = 700, density = Density(1f)) {
+        val scene = TestScene(width = 900, height = 700, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
-                    NotificationStack(center = center)
+                    NotificationStack(center = center, muted = false, run = {})
                 }
             }
         }
@@ -100,11 +106,11 @@ class NotificationStackRenderTest {
 
     @Test
     fun `an empty backlog paints nothing and still composes`() {
-        val center = NotificationCenter()
-        val scene = ImageComposeScene(width = 900, height = 700, density = Density(1f)) {
+        val center = NoticeBoard()
+        val scene = TestScene(width = 900, height = 700, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
-                    NotificationStack(center = center)
+                    NotificationStack(center = center, muted = false, run = {})
                 }
             }
         }
@@ -119,7 +125,38 @@ class NotificationStackRenderTest {
         }
     }
 
+    // A phone: the status bar along the top, where a card stood with its first line under the clock.
+    @OptIn(InternalComposeUiApi::class)
+    @Test
+    fun `a toast stands clear of the system's bar`() {
+        val center = NoticeBoard()
+        push(center, "a", "first")
+        val phone = object : PlatformWindowInsets {
+            override val systemBars = PlatformInsets(top = BAR)
+        }
+        val scene = TestScene(width = 400, height = 700, density = Density(1f)) {
+            NxThemed(Themes.default, dark = true) {
+                CompositionLocalProvider(LocalPlatformWindowInsets provides phone) {
+                    Box(Modifier.fillMaxSize().background(Color.Black)) {
+                        NotificationStack(center = center, muted = false, run = {})
+                    }
+                }
+            }
+        }
+        try {
+            var t = 0L
+            repeat(40) { scene.render(t).close(); t += FRAME }
+            val shot = Bitmap.makeFromImage(scene.render(t))
+            val inked = (0 until shot.height).filter { y -> (0 until shot.width).any { x -> shot.getColor(x, y) != BACKDROP } }
+            assertTrue(inked.isNotEmpty(), "the toast is up")
+            assertTrue(inked.first() >= BAR, "the toast begins at ${inked.first()}, under a bar of $BAR")
+        } finally {
+            scene.close()
+        }
+    }
+
     private companion object {
+        const val BAR = 48
         const val FRAME = 16_000_000L
         /** Opaque black, the scene backdrop, as skia's ARGB int. */
         const val BACKDROP = 0xFF000000.toInt()

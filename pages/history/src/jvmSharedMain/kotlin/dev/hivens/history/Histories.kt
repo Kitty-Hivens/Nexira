@@ -3,7 +3,7 @@ package dev.hivens.history
 import dev.hivens.history.api.History
 import dev.hivens.pages.api.HistoryEntry
 import dev.hivens.pages.api.Show
-import dev.hivens.widget.api.InterfaceRestarts
+import dev.hivens.recovery.api.InterfaceRestarts
 import dev.hivens.widget.model.CompositionName
 import dev.hivens.pages.api.ScreenId
 import kotlinx.coroutines.flow.MutableStateFlow

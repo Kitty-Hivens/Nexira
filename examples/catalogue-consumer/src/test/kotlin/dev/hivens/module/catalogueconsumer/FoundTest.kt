@@ -2,7 +2,7 @@ package dev.hivens.module.catalogueconsumer
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.ProjectHit
@@ -108,7 +108,7 @@ class FoundTest {
         var read: SearchResults? = null
         var search: ((String) -> Unit)? = null
         fun draw() {
-            val scene = ImageComposeScene(50, 50, density = Density(1f)) {
+            val scene = TestScene(50, 50, density = Density(1f)) {
                 CompositionLocalProvider(
                     LocalSourceRegistry provides sources,
                     LocalCommandRegistry provides commands,
@@ -139,7 +139,7 @@ class FoundTest {
     fun `a widget where the catalogue module is not brought in reads nothing and has no search`() {
         val (window, sources, commands) = tree(withCatalogue = false)
         var found = true
-        val scene = ImageComposeScene(50, 50, density = Density(1f)) {
+        val scene = TestScene(50, 50, density = Density(1f)) {
             CompositionLocalProvider(
                 LocalSourceRegistry provides sources,
                 LocalCommandRegistry provides commands,

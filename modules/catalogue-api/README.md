@@ -35,6 +35,7 @@ The keys stand at three levels, and the level says how many of a thing there are
 | To do this               | Fire                                                                                            |
 |--------------------------|-------------------------------------------------------------------------------------------------|
 | Change the search        | `SetKind`, `SetOrigin`, `SetQuery`, `SetSort`, `ToggleFilter`, `ExcludeFilter`, `ClearFilters`  |
+| Aim it at a pack         | `Aim`, with the pack and, where there is one, the kind to open on                               |
 | Read on, or again        | `MoreResults`, `RetryResults`                                                                   |
 | Keep the place in a list | `ScrollResults`                                                                                 |
 | Make a page open at once | `WarmPack`, `WarmProject` while the pointer rests on its card                                   |
@@ -42,19 +43,23 @@ The keys stand at three levels, and the level says how many of a thing there are
 
 ## Writing a source
 
-Implement `PackSourceContribution` for packs, `ProjectSearchContribution` for mods, resource packs and shaders, and list them among your module's contributions. A jar lists them in `META-INF/services`.
+Implement `PackSourceContribution` for packs, `ProjectSourceContribution` for mods, resource packs and shaders, and list them among your module's contributions. A jar lists them in `META-INF/services`.
 
 - **The id is for good.** Installed packs are found by it.
 - **`packType` decides who searches your packs.** Named, they go through a project search with its filters. Null, they go through your own `PackListing.search`.
 - **Set `paged` to false** where one answer is the whole list.
-- **A source only lists.** Installing and updating is work a module compiled into the launcher brings, and `SourceView.abilities` says which of it there is.
+- **Installing a pack is work a source brings** with what it opens, `SourcePackWork` of the packs API, and `SourceView.abilities` says which of it there is.
+- **A project is installed from `ProjectListing.builds`.** The file of a build needs an address and a sha1, and `ProjectBuild.content` says what it is in a pack. Without them it is shown and not installed.
+- **A question that could not be asked throws.** An empty answer means there is nothing, and a page tells the two apart.
+- **`searches` is false** for a source that only describes what it is asked about. It is asked last whose a file is.
 
 ## What to know
 
-- **Every label of a source is a key** into the words of the module that brought it, `SourceView.module`.
+- **Every label of a source is a key** into the words of the module that brought it, `SourceView.module`. `label` is for a switch, `place` for a sentence: `Hivens` and `The Hivens mirror`.
 - **Draw the old results until the new ones are there.** Clearing the page at every letter makes it flash.
 - **Filters a source does not have are not in `Browse`.** Draw what the view offers and nothing by name.
+- **A build's channel is `VersionChannel.of(build.versionType, build.versionNumber)`.** A build with no channel, or one this build does not know, reads as the channel its number implies.
 
 ## What answers it
 
-[`catalogue`](../catalogue/README.md), over [`source-mirror`](../source-mirror/README.md) and [`source-modrinth`](../source-modrinth/README.md). A module outside this tree names the API in its manifest as `nexira.catalogue=6.0`.
+[`catalogue`](../catalogue/README.md), over [`source-mirror`](../source-mirror/README.md) and [`source-modrinth`](../source-modrinth/README.md). A module outside this tree names the API in its manifest as `nexira.catalogue=7.0`.

@@ -3,7 +3,7 @@ package dev.hivens.mottie
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -44,7 +44,7 @@ class SignInDrawnTest {
                 override val id = "made.up.keys"
                 override val label = id
                 override fun declare(keys: ModuleKeys) {
-                    val ways = listOf(ProviderView(AccountKeys.SMARTYCRAFT, "SmartyCraft", ProviderView.PASSWORD), ProviderView(AccountKeys.MICROSOFT, "Microsoft", ProviderView.DEVICE_CODE))
+                    val ways = listOf(ProviderView("smartycraft", "SmartyCraft", ProviderView.PASSWORD), ProviderView("microsoft", "Microsoft", ProviderView.DEVICE_CODE))
                     keys.source(AccountKeys.Providers, sample = { ways }) { flowSource(MutableStateFlow(ways)) }
                     keys.source(AccountKeys.SignIns, sample = { emptyMap() }) { flowSource(flows) }
                     keys.source(AccountKeys.Session, sample = { SessionState.SignedOut }) { flowSource(MutableStateFlow<SessionState>(SessionState.SignedOut)) }
@@ -59,7 +59,7 @@ class SignInDrawnTest {
     @Test
     fun `the code is shown until it is taken, and then signing in is over`() {
         BroughtUp(listOf(accounts), Files.createTempDirectory("mottie")).use { modules ->
-            val scene = onComposeThread { ImageComposeScene(420, 560, density = Density(1f)) {
+            val scene = run { TestScene(420, 560, density = Density(1f)) {
                 modules.Provide {
                     MottieTheme(startLight = false) {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) { SignIn(onDone = { done++ }, onBack = {}) }
@@ -69,11 +69,11 @@ class SignInDrawnTest {
             var time = 0L
             fun draw(name: String) {
                 // Past the end of whatever moves into its place.
-                repeat(40) { time += 33_000_000L; onComposeThread { scene.render(time) }; Thread.sleep(2) }
-                val picture = checkNotNull(onComposeThread { scene.render(time) }.encodeToData(EncodedImageFormat.PNG))
+                repeat(40) { time += 33_000_000L; run { scene.render(time) }; Thread.sleep(2) }
+                val picture = checkNotNull(run { scene.render(time) }.encodeToData(EncodedImageFormat.PNG))
                 File("build/render").apply { mkdirs() }.resolve("$name.png").writeBytes(picture.bytes)
             }
-            fun microsoft(flow: SignInFlow?) { flows.value = if (flow == null) emptyMap() else mapOf(AccountKeys.MICROSOFT to flow) }
+            fun microsoft(flow: SignInFlow?) { flows.value = if (flow == null) emptyMap() else mapOf("microsoft" to flow) }
 
             microsoft(SignInFlow.Failed(SignInError(SignInError.FAILED)))
             draw("microsoft-failed")
@@ -83,7 +83,7 @@ class SignInDrawnTest {
             microsoft(null)
             draw("microsoft-done")
             assertEquals(1, done, "the sign-in worked and the card still asks for it")
-            onComposeThread { scene.close() }
+            run { scene.close() }
         }
     }
 }

@@ -4,7 +4,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -103,7 +103,7 @@ class NxTypeTest {
     }
 
     private fun compose(content: @Composable () -> Unit) {
-        val scene = ImageComposeScene(8, 8, Density(1f), content = content)
+        val scene = TestScene(8, 8, Density(1f), content = content)
         try {
             scene.render(0L).close()
         } finally {

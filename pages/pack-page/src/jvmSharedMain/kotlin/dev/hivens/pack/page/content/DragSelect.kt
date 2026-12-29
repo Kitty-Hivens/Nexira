@@ -85,7 +85,7 @@ internal fun Modifier.dragSelect(
 
             if (!held) {
                 if (up != null && currentSelecting) {
-                    tapRow(listState, down.position)?.let { index ->
+                    rowUnder(listState.spans(), down.position.y)?.let { index ->
                         currentKeyAt(index)?.let { key -> currentSetSelected(key, !currentIsSelected(key)) }
                     }
                 }
@@ -98,7 +98,7 @@ internal fun Modifier.dragSelect(
             // because there the row under the finger is usually selected already,
             // and growing a selection meant scrolling past it to find a row that
             // was not.
-            val anchor = dragRow(listState, down.position) ?: return@awaitEachGesture
+            val anchor = rowUnder(listState.spans(), down.position.y) ?: return@awaitEachGesture
             if (currentKeyAt(anchor) == null) return@awaitEachGesture
             val range = DragRange(anchor, paint = true)
 
@@ -123,7 +123,7 @@ internal fun Modifier.dragSelect(
                     if (!change.pressed) break
                     change.consume()
 
-                    dragRow(listState, change.position)?.let { index ->
+                    rowReached(listState.spans(), anchor, change.position.y)?.let { index ->
                         apply(range.moveTo(index) { i -> currentKeyAt(i)?.let(currentIsSelected) ?: false })
                     }
 
@@ -197,68 +197,39 @@ internal class DragRange(private val anchor: Int, private val paint: Boolean) {
     }
 }
 
-/**
- * Which row a DRAG has reached, decided by the row's MIDDLE and not by its edge.
- *
- * Taking the row whose bounds the pointer is inside reads as the obvious answer
- * and is not, for a drag: it hands a row over the instant the pointer touches its
- * first pixel, so a hand wavering on a boundary takes a row nobody aimed at and a
- * range drawn through it is a row longer than it looks.
- *
- * Nearest centre is the other obvious answer and is no better. For rows of one
- * height the nearest centre changes hands exactly at the edge between them, which
- * is the rule it was meant to replace, written a longer way.
- *
- * What is wanted is the last row whose centre the pointer has gone PAST. Moving
- * down, the next row joins when the pointer reaches its middle; moving up, the
- * last row leaves at the same line. One threshold per boundary, the same going
- * either way, so a hand resting on a boundary does not flicker between two rows.
- */
-private fun dragRow(listState: LazyListState, position: Offset): Int? =
-    rowPassed(listState.spans(), position.y)
-
-/**
- * Which row a TAP landed on, which is a different question and gets a different
- * answer: the row the pointer is inside.
- *
- * A tap has no direction, so there is nothing for a midpoint to be a threshold
- * between. Deciding it the way a drag is decided means a tap on the upper half of
- * a row picks the row above it, which is what this did for one build and is wrong
- * by inspection. Measured by tapping a list and watching the row above light up.
- *
- * A pointer in the gap between two rows is inside neither, and answering nothing
- * there would drop the tap, so the nearest centre has it.
- */
-private fun tapRow(listState: LazyListState, position: Offset): Int? =
-    rowUnder(listState.spans(), position.y)
-
 private fun LazyListState.spans(): List<RowSpan> =
     layoutInfo.visibleItemsInfo.map { RowSpan(it.index, it.offset, it.size) }
 
 /** One row of the list as this file needs it: where it sits and how tall it is. */
-internal data class RowSpan(val index: Int, val offset: Int, val size: Int)
-
-/**
- * The last row of [rows] whose centre is at or above [y], or the first row where
- * the pointer is above every centre. Null only where there are no rows at all.
- *
- * [rows] arrive in index order, which is how the list reports them, so the first
- * centre below the pointer ends the walk.
- */
-internal fun rowPassed(rows: List<RowSpan>, y: Float): Int? {
-    if (rows.isEmpty()) return null
-    var answer = rows.first().index
-    for (row in rows) {
-        if (row.offset + row.size / 2f > y) break
-        answer = row.index
-    }
-    return answer
+internal data class RowSpan(val index: Int, val offset: Int, val size: Int) {
+    val middle: Float get() = offset + size / 2f
 }
 
-/** The row of [rows] the pointer is inside, or the nearest centre where it is in a gap. */
+/**
+ * The row a drag that began on [anchor] has reached with the pointer at [y]: the farthest one whose middle it has come to,
+ * or [anchor] itself where it has come to none. Null only where there are no rows at all.
+ *
+ * The middle and not the edge, or a hand wavering on a boundary takes a row nobody aimed at. A row joins and leaves at the
+ * same line whichever way the pointer goes, and a hold that has not moved is the row it is on, in either half of it.
+ *
+ * [rows] are the ones in sight, in index order. The rows past them were gone over on the way to where the list stands now.
+ */
+internal fun rowReached(rows: List<RowSpan>, anchor: Int, y: Float): Int? {
+    if (rows.isEmpty()) return null
+    val down = rows.lastOrNull { it.middle <= y }?.index ?: (rows.first().index - 1)
+    val up = rows.firstOrNull { it.middle >= y }?.index ?: (rows.last().index + 1)
+    return if (down > anchor) down else if (up < anchor) up else anchor
+}
+
+/**
+ * The row of [rows] the pointer is inside, which a tap picks and a drag begins on, or the one with the nearest middle where
+ * it is in a gap. Null under the last of them: there is room there for what floats over the list, and it is no row's.
+ */
 internal fun rowUnder(rows: List<RowSpan>, y: Float): Int? {
+    val last = rows.lastOrNull() ?: return null
+    if (y >= last.offset + last.size) return null
     rows.firstOrNull { y >= it.offset && y < it.offset + it.size }?.let { return it.index }
-    return rows.minByOrNull { abs(it.offset + it.size / 2f - y) }?.index
+    return rows.minByOrNull { abs(it.middle - y) }?.index
 }
 
 /** Every index from [from] to [to], whichever way round they arrived. */

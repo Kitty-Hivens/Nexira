@@ -1,6 +1,6 @@
 package dev.hivens.players
 
-import dev.hivens.ui.audio.PlaybackState
+import dev.hivens.player.api.PlayerStatus
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,9 +52,9 @@ class PlaybackMeasureTest {
         // the press landed while the clock stayed at 0:00.
         val file = Path.of("/music/track.flac")
         val states = listOf(
-            PlaybackState.Playing(file, positionMs = 45_000L, durationMs = 180_000L),
-            PlaybackState.Paused(file, positionMs = 45_000L, durationMs = 180_000L),
-            PlaybackState.Ready(file, positionMs = 45_000L, durationMs = 180_000L),
+            Transport(PlayerStatus.Playing, positionMs = 45_000L, durationMs = 180_000L),
+            Transport(PlayerStatus.Paused, positionMs = 45_000L, durationMs = 180_000L),
+            Transport(PlayerStatus.Ready, positionMs = 45_000L, durationMs = 180_000L),
         )
         for (state in states) {
             assertEquals("0:45", elapsedLabel(state), "the clock in $state")
@@ -66,8 +66,8 @@ class PlaybackMeasureTest {
     fun `nothing loaded prints no clock at all`() {
         // Empty rather than 0:00, so a card can put its own dashes there: a zero is
         // a position in a track, and there is no track.
-        assertEquals("", elapsedLabel(PlaybackState.Idle))
-        assertEquals("", totalLabel(PlaybackState.Idle))
-        assertEquals(0f, progressFraction(PlaybackState.Idle))
+        assertEquals("", elapsedLabel(Transport.Idle))
+        assertEquals("", totalLabel(Transport.Idle))
+        assertEquals(0f, progressFraction(Transport.Idle))
     }
 }

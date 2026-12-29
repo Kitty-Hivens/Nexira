@@ -14,7 +14,7 @@ import dev.hivens.scope.SourceKey
  * second window browses on its own and a trip to a project page comes back to the
  * same search. A project, a build and a pack page live
  * at the page level, one per history entry, shown by the screen that draws the page.
- * They exist only where a document names the catalogue module, and a widget that needs
+ * They exist only where the build carries the catalogue module, and a widget that needs
  * one stands misplaced anywhere else.
  *
  * Commands are fire-and-forget. What came of one is read from a source.
@@ -111,8 +111,8 @@ object CatalogueKeys {
      */
     val WarmPack: CommandKey<CataloguePackRef> = CommandKey(WARM_PACK_ID)
 
-    /** The same for a catalogue project, named by its id. */
-    val WarmProject: CommandKey<String> = CommandKey(WARM_PROJECT_ID)
+    /** The same for a project. */
+    val WarmProject: CommandKey<ProjectRef> = CommandKey(WARM_PROJECT_ID)
 
     // ── Window ──────────────────────────────────────────────────────────
 
@@ -150,10 +150,10 @@ object CatalogueKeys {
     val SetTarget: CommandKey<String?> = CommandKey(SET_TARGET_ID, ScopeLevel.Window)
 
     /**
-     * Opens a browse into the pack with this id: it becomes the target, and once it is
-     * read the search moves to a kind it takes.
+     * Opens a browse into a pack: it becomes the target, and once it is read the search
+     * moves to the kind asked for, or to one it takes, see [BrowseAim].
      */
-    val Aim: CommandKey<String> = CommandKey(AIM_ID, ScopeLevel.Window)
+    val Aim: CommandKey<BrowseAim> = CommandKey(AIM_ID, ScopeLevel.Window)
 
     /** Asks for a filter, or drops it when it is already chosen either way. */
     val ToggleFilter: CommandKey<FilterPick> = CommandKey(TOGGLE_FILTER_ID, ScopeLevel.Window)
@@ -211,7 +211,7 @@ object CatalogueKeys {
     /** Remembers where the person left a list, see [ResultsScroll]. */
     val ScrollResults: CommandKey<ResultsScroll> = CommandKey(SCROLL_RESULTS_ID, ScopeLevel.Window)
 
-    /** Installs the project with this id into the target pack. The outcome is in [Results]. */
+    /** Installs the project of [Results] with this id into the target pack. The outcome is in [Results]. */
     val InstallResult: CommandKey<String> = CommandKey(INSTALL_RESULT_ID, ScopeLevel.Window)
 
     /** Opens the install that asks where for this project, and reads every pack's answer. */

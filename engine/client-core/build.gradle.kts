@@ -31,14 +31,15 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 implementation(project(":artifacts:transfers"))
+                // Which of a pack's files can be switched off, and the name they sit under then.
+                implementation(project(":engine:pack-content"))
                 // api, not implementation: a pack record carries the baseline an install laid down, so a caller sees the type.
                 api(project(":artifacts:file-manifest"))
                 // api, not implementation: what is left of the engine passes the pack record about, and the
                 // record is published by the packs API, since a source module's work is written against it.
                 api(project(":modules:packs-api"))
-                implementation(project(":artifacts:clock"))
-                implementation(project(":artifacts:redaction"))
-                implementation(project(":artifacts:machine"))
+                // api: a catalogue build and the mirror's manifest carry their release channel, which is the catalogue's.
+                api(project(":modules:catalogue-api"))
 
                 // Logging
                 implementation(libs.slf4j.api)

@@ -7,7 +7,7 @@ plugins {
 }
 
 // The games running now as a module over the packs module: which packs run, from its launches, named as its
-// library names them, each with when it started. Brought in by a document that names it.
+// library names them, each with when it started.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.

@@ -17,12 +17,24 @@ class InstanceDirNameTest {
         assertTrue(name.length <= 96, "still bounded: ${name.length}")
     }
 
-    /** Every Cyrillic letter becomes an underscore, so two names of one length used to reduce to one directory. */
+    /** Every letter that was not Latin became an underscore, and the folder opened was one nobody could recognise. */
     @Test
-    fun `two names that sanitise alike still get their own directories`() {
+    fun `a name keeps its letters and loses what a file system does not take`() {
+        fun named(name: String) = instanceDirName(name, id, encodes = { true }).removeSuffix("-$id")
+
+        assertEquals("Create (без контента)", named("Create (без контента)"))
+        assertEquals("工業 2.0", named(" 工業 2.0"))
+        assertEquals("a_b_c_d_", named("a/b\\c:d?"))
+        assertEquals("a".repeat(58), named("a".repeat(58) + "\uD840\uDC0B"), "no half of a character is left at the bound")
+    }
+
+    /** A game started in a folder its Java cannot name finds neither its natives nor its files. */
+    @Test
+    fun `letters the system cannot hand to a game are replaced, and two such names keep their own directories`() {
         val other = "7a1b3c5d-9e2f-4a6b-8c0d-1e3f5a7b9c2d"
 
-        assertNotEquals(instanceDirName("Индустриальная", id), instanceDirName("Технологичнаяя", other))
-        assertEquals("______________-$id", instanceDirName("Индустриальная", id))
+        fun ascii(name: String, id: String) = instanceDirName(name, id, encodes = { false })
+        assertNotEquals(ascii("Индустриальная", id), ascii("Технологичнаяя", other))
+        assertEquals("______________-$id", ascii("Индустриальная", id))
     }
 }

@@ -1,9 +1,12 @@
 package dev.hivens.launch
 
 import dev.hivens.app.information.api.AppInformation
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.GameTerms
+import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.files.resolveWithinRoot
+import dev.hivens.launch.api.loader.ScreenSwitch
 import dev.hivens.machine.OS
+import dev.hivens.launch.runtime.MojangVersion
 import dev.hivens.launch.runtime.loader.ResolvedRuntime
 import dev.hivens.launch.JvmArgPolicy
 import org.slf4j.LoggerFactory
@@ -26,6 +29,11 @@ data class GameLaunch(
     val mainClass: String,
     /** What the game itself is called with. */
     val gameArgs: List<String>,
+    /**
+     * What the loader draws in the window of the game from a second, hidden one, null for one that draws nothing so. For a
+     * host with room for one window, see [withoutSplash].
+     */
+    val splash: ScreenSwitch? = null,
 ) {
     /**
      * The options for a JVM created in this process through the invocation API.
@@ -58,6 +66,18 @@ data class GameLaunch(
         .flatMap { it.split(File.pathSeparatorChar) }
         .filter { it.isNotEmpty() }
 
+    /**
+     * This launch with the loader's splash off, whether its file under [gameDir] is what says so or a JVM argument. The
+     * file is set again for every launch, since a loader may write its own default into it on every start. Throws where
+     * the file cannot be written.
+     */
+    fun withoutSplash(gameDir: Path): GameLaunch {
+        val switch = splash ?: return this
+        if (switch is ScreenSwitch.JvmArgument) return copy(jvmArgs = listOf(switch.off) + jvmArgs)
+        val _ = EarlyLoadingScreen.writeConfig(gameDir, switch, enabled = false)
+        return this
+    }
+
     /** The whole command for a host that runs the Java at [javaExec]. */
     fun commandLine(javaExec: String): List<String> =
         ArrayList<String>(jvmArgs.size + gameArgs.size + 2).apply {
@@ -79,29 +99,13 @@ data class GameLaunch(
     }
 }
 
-/**
- * Where a bound join's authlib is pointed instead of Mojang: [launcherUrl] answers the auth and account hosts, and
- * [sessionHost] the session and services hosts, which is also what the redirect agent is given.
- *
- * A value rather than the server's whole protocol configuration. The command builder needs two addresses and has no
- * business knowing a base url, a timeout or where the official jar is, and naming the configuration tied the launch
- * to the one server whose protocol that is.
- */
-data class AuthlibRedirect(val launcherUrl: String, val sessionHost: String)
-
-class GameCommandBuilder(
-    private val redirect: AuthlibRedirect,
-) {
+class GameCommandBuilder {
     private val logger = LoggerFactory.getLogger(GameCommandBuilder::class.java)
 
 
-    /**
-     * The half of [EarlyLoadingScreen] that lives on the command line: Forge 1.13
-     * to 1.19 reads this property. Later loaders ignore it and are switched
-     * through `fml.toml` by the launch path.
-     */
-    private fun addEarlyWindowGuard(args: MutableList<String>, earlyLoadingScreen: Boolean?) {
-        if (earlyLoadingScreen == false) args.add("-Dfml.earlyprogresswindow=false")
+    /** The half of [EarlyLoadingScreen] that lives on the command line. A screen a config file switches is the launch path's to set. */
+    private fun addEarlyWindowGuard(args: MutableList<String>, screen: ScreenSwitch?, earlyLoadingScreen: Boolean?) {
+        if (earlyLoadingScreen == false && screen is ScreenSwitch.JvmArgument) args.add(screen.off)
     }
 
     /**
@@ -133,14 +137,15 @@ class GameCommandBuilder(
 
     /**
      * Splits and, for a launch that will carry a token, filters the user's own
-     * JVM arguments through [JvmArgPolicy]. What is refused is logged rather
+     * JVM arguments through [JvmArgPolicy], [codeProperties] being the loader's
+     * own that load code. What is refused is logged rather
      * than dropped in silence -- a flag that quietly stops applying reads as the
      * launcher being broken.
      */
-    private fun userJvmArgs(raw: String?, restrict: Boolean): List<String> {
+    private fun userJvmArgs(raw: String?, restrict: Boolean, codeProperties: Set<String>): List<String> {
         if (raw.isNullOrBlank()) return emptyList()
         if (!restrict) return raw.trim().split(Regex("\\s+"))
-        val result = JvmArgPolicy.filter(raw)
+        val result = JvmArgPolicy.filter(raw, codeProperties)
         if (result.refused.isNotEmpty()) {
             logger.warn(
                 "Refused {} JVM argument(s) on a server-bound launch: {}",
@@ -179,73 +184,60 @@ class GameCommandBuilder(
         runtime: ResolvedRuntime,
         session: SessionData,
         jvmArgsOverride: String?,
-        redirectAuthHost: Boolean = true,
+        // What the provider of the session wants the game started with.
+        terms: GameTerms = GameTerms(),
         // Hold the user's own JVM arguments to what a launch carrying a session
         // token may pass on. Same partition as the roster sweep and the
         // environment seal: a pack with no server binding is its owner's game.
         restrictJvmArgs: Boolean = true,
         agentJarPath: Path? = null,
         metricsOutPath: Path? = null,
-        authlibAgentJarPath: Path? = null,
+        // The agents of those terms that are on disk, each with the options it starts with.
+        termAgents: List<Pair<Path, String>> = emptyList(),
         windowWidth: Int? = null,
         windowHeight: Int? = null,
         fullScreen: Boolean = false,
-        // What EarlyLoadingScreen.enforced answered: false emits the property,
-        // true and null leave the loader's default.
+        // What EarlyLoadingScreen.enforced answered: false turns off a
+        // screen an argument switches, true and null leave the loader's default.
         earlyLoadingScreen: Boolean? = null,
+        // What GameLogConfig answered for this runtime.
+        logArgs: List<String> = emptyList(),
+        // What TargetArguments answered for the place this launch goes to.
+        targetArgs: List<String> = emptyList(),
     ): GameLaunch {
         val args = ArrayList<String>()
 
-        // BootstrapLauncher (1.17+/NeoForge) carries a JPMS module path; the
-        // modern `arguments` template (anything with a ${placeholder}) needs
-        // substitution and a self-built classpath -- modlauncher 1.13-1.16 has
-        // the template but no module path.
-        val usesModulePath = runtime.mainClass.contains("bootstraplauncher", ignoreCase = true)
+        // A loader that boots through a JPMS module path names it among its
+        // arguments (`-p`); the modern `arguments` template (anything with a
+        // ${placeholder}) needs substitution and a self-built classpath, and may
+        // come with no module path.
+        val usesModulePath = runtime.jvmArgs.any { it in MODULE_PATH_FLAGS }
         val usesModernArgs = usesModulePath || runtime.jvmArgs.any { it.contains($$"${") }
         if (javaMajor <= 8) args.add("-noverify")
         addMacOsStartupFlags(args)
 
-        // authlib redirect: point every era's host set at the SC backend so
-        // joining an SC/mirror-derived server authenticates there. Legacy
-        // auth/account flows live under /launcher/; the SESSION
-        // service -- the join -- lives at the BARE host. Over https, since the host
-        // is the bridge and the join carries the account's access token: SC's own
-        // patched authlib hardcoded http://<host>, which is where the plain http
-        // came from, and the bridge forwards to SC itself. Modern authlib (1.16.4+) additionally IGNORES the redirect
-        // unless session AND services are both set -- it then joins against PROD
-        // Mojang and the SC server kicks the session as invalid. Mirror-derived
-        // packs ONLY -- a Modrinth / local / own pack keeps the default Mojang
-        // hosts so its own auth provider (e.g. real Yggdrasil) is never
-        // redirected to the mirror.
-        if (redirectAuthHost) {
-            args.add("-Dminecraft.api.auth.host=${redirect.launcherUrl}")
-            args.add("-Dminecraft.api.account.host=${redirect.launcherUrl}")
-            args.add("-Dminecraft.api.session.host=https://${redirect.sessionHost}")
-            args.add("-Dminecraft.api.services.host=https://${redirect.sessionHost}")
-        }
-        args.add("-Dminecraft.launcher.brand=${AppInformation.found.upstream}")
-        // This launcher's own version, which is what it is. It used to be the version of the
-        // official SmartyCraft launcher that this one presents itself as upstream, and that claim
-        // belongs where the sign-in is made rather than on the game's command line: the server
-        // reads it in neither place, and the game shows it to whoever opens the right screen.
+        args.addAll(terms.jvmArgs)
+        val launcherName = terms.launcherName ?: AppInformation.found.name
+        args.add("-Dminecraft.launcher.brand=$launcherName")
         args.add("-Dminecraft.launcher.version=${AppInformation.found.version}")
 
         val nativesPath = resolveWithinRoot(gameDir, nativesDirName).toAbsolutePath()
         args.add("-Djava.library.path=$nativesPath")
-        args.add("-Dfml.ignoreInvalidMinecraftCertificates=true")
-        addEarlyWindowGuard(args, earlyLoadingScreen)
+        addEarlyWindowGuard(args, runtime.start.loadingScreen, earlyLoadingScreen)
 
-        val userArgs = userJvmArgs(jvmArgsOverride, restrictJvmArgs)
+        val userArgs = userJvmArgs(jvmArgsOverride, restrictJvmArgs, runtime.start.codeProperties)
         args.addAll(userArgs)
         addAttachGuard(args, restrictJvmArgs)
         if (usesModernArgs) {
-            args.addAll(modernJvmArgs(runtime, gameDir, sharedAssetsDir, sharedLibrariesDir, nativesPath, versionLabel))
+            args.addAll(modernJvmArgs(runtime, gameDir, sharedAssetsDir, sharedLibrariesDir, nativesPath, versionLabel, launcherName))
             // Java 9+ Vector API speeds up some mods (JEI, Ars Nouveau); only
             // meaningful where the module path is in play.
             if (usesModulePath) args.add("--add-modules=jdk.incubator.vector")
         } else {
             args.addAll(runtime.jvmArgs)
         }
+        // Last, since the last one of a property is the one that holds. A configuration somebody typed for a pack of their own stays.
+        if (restrictJvmArgs || userArgs.none { it.startsWith("-D${GameLogConfig.PROPERTY}=") }) args.addAll(logArgs)
         // A heap typed into the arguments is the one the game gets. See JvmHeapArgs.
         if (JvmHeapArgs.maxIn(userArgs).isEmpty()) {
             val typedMin = JvmHeapArgs.minIn(userArgs).isNotEmpty()
@@ -253,23 +245,30 @@ class GameCommandBuilder(
             args.add("-Xmx${maxOf(memoryMB.toLong(), JvmHeapArgs.minMb(userArgs) ?: 0L)}M")
         }
         addProfilerArgs(args, agentJarPath, metricsOutPath)
-        addAuthlibAgentArg(args, authlibAgentJarPath)
+        for ((jar, options) in termAgents) args.add("-javaagent:${jar.toAbsolutePath()}=$options")
 
         args.add("-cp")
         args.add(if (usesModernArgs) modernClasspath(runtime) else packClasspath(runtime))
         val jvmArgs: List<String> = args
 
+        val gamePath = gameDir.toAbsolutePath().toString()
+        val assetsPath = (runtime.namedAssets ?: sharedAssetsDir).toAbsolutePath().toString()
         val game = ArrayList<String>()
-        game.add("--username"); game.add(session.playerName)
-        game.add("--version"); game.add(versionLabel)
-        game.add("--gameDir"); game.add(gameDir.toAbsolutePath().toString())
-        game.add("--assetsDir"); game.add(sharedAssetsDir.toAbsolutePath().toString())
-        game.add("--assetIndex"); game.add(runtime.assetIndexId)
-        addSessionAuthArgs(game, session)
+        if (runtime.gameTemplate.isEmpty()) {
+            game.add("--username"); game.add(session.playerName)
+            game.add("--version"); game.add(versionLabel)
+            game.add("--gameDir"); game.add(gamePath)
+            game.add("--assetsDir"); game.add(assetsPath)
+            game.add("--assetIndex"); game.add(runtime.assetIndexId)
+            addSessionAuthArgs(game, session)
+        } else {
+            game.addAll(filledIn(runtime.gameTemplate, session, versionLabel, gamePath, assetsPath))
+        }
         addWindowArgs(game, windowWidth, windowHeight, fullScreen)
         game.addAll(runtime.gameArgs)
+        game.addAll(targetArgs)
 
-        return GameLaunch(jvmArgs, runtime.mainClass, game)
+        return GameLaunch(jvmArgs, runtime.mainClass, game, runtime.start.splash)
     }
 
     /**
@@ -288,20 +287,24 @@ class GameCommandBuilder(
         runtime: ResolvedRuntime,
         session: SessionData,
         jvmArgsOverride: String?,
-        redirectAuthHost: Boolean = true,
+        // What the provider of the session wants the game started with.
+        terms: GameTerms = GameTerms(),
         // Hold the user's own JVM arguments to what a launch carrying a session
         // token may pass on. Same partition as the roster sweep and the
         // environment seal: a pack with no server binding is its owner's game.
         restrictJvmArgs: Boolean = true,
         agentJarPath: Path? = null,
         metricsOutPath: Path? = null,
-        authlibAgentJarPath: Path? = null,
+        // The agents of those terms that are on disk, each with the options it starts with.
+        termAgents: List<Pair<Path, String>> = emptyList(),
         windowWidth: Int? = null,
         windowHeight: Int? = null,
         fullScreen: Boolean = false,
-        // What EarlyLoadingScreen.enforced answered: false emits the property,
-        // true and null leave the loader's default.
+        // What EarlyLoadingScreen.enforced answered: false turns off a
+        // screen an argument switches, true and null leave the loader's default.
         earlyLoadingScreen: Boolean? = null,
+        // What GameLogConfig answered for this runtime.
+        logArgs: List<String> = emptyList(),
     ): List<String> = buildPackLaunch(
         memoryMB = memoryMB,
         gameDir = gameDir,
@@ -313,15 +316,16 @@ class GameCommandBuilder(
         runtime = runtime,
         session = session,
         jvmArgsOverride = jvmArgsOverride,
-        redirectAuthHost = redirectAuthHost,
+        terms = terms,
         restrictJvmArgs = restrictJvmArgs,
         agentJarPath = agentJarPath,
         metricsOutPath = metricsOutPath,
-        authlibAgentJarPath = authlibAgentJarPath,
+        termAgents = termAgents,
         windowWidth = windowWidth,
         windowHeight = windowHeight,
         fullScreen = fullScreen,
         earlyLoadingScreen = earlyLoadingScreen,
+        logArgs = logArgs,
     ).commandLine(javaExec)
 
     /**
@@ -342,11 +346,10 @@ class GameCommandBuilder(
 
     /**
      * Ordered `-cp` for a pack: the libraries in the order the loader declared
-     * them, with the client jar inserted right after the last bootstrap jar
-     * (launchwrapper / asm / bootstraplauncher / foundation), which is what
-     * keeps the bootstrap ahead of the client the way the legacy Forge path
-     * always did. `foundation` is Cleanroom's launchwrapper replacement, whose
-     * `Foundation` bootstrap starts FMLTweaker, so it counts as one. Mods stay
+     * them, with the client jar inserted right after the last jar the loader
+     * boots through ([dev.hivens.launch.api.loader.LoaderStart.bootsThrough]),
+     * which is what keeps the bootstrap ahead of the client the way the legacy
+     * Forge path always did. Mods stay
      * off this list. The loader scans the per-instance mods/ dir for them.
      *
      * Only the client jar moves, and that matters. Hoisting the bootstrap jars
@@ -368,9 +371,9 @@ class GameCommandBuilder(
      */
     private fun packClasspath(runtime: ResolvedRuntime): String {
         val libPaths = runtime.libraries.map { it.path }
-        // A vanilla runtime has no bootstrap jar at all, so indexOfLast answers
+        // A runtime that boots through none has indexOfLast answer
         // -1 and the client jar lands at the head of the classpath.
-        val afterBootstrap = libPaths.indexOfLast { isBootstrapJar(it) } + 1
+        val afterBootstrap = runtime.libraries.indexOfLast { runtime.start.bootsThrough(it.coord) } + 1
         // listOf(clientJar), NOT `+ clientJar`: a Path is Iterable<Path> over its
         // name segments, so `List<Path> + Path` would spread the client jar into
         // its path components instead of appending it as one classpath entry.
@@ -393,13 +396,6 @@ class GameCommandBuilder(
             }
         }
 
-    /** A jar the loader boots through before Minecraft's own classes are touched. */
-    private fun isBootstrapJar(path: Path): Boolean {
-        val name = path.fileName.toString().lowercase()
-        return name.contains("launchwrapper") || name.contains("asm") ||
-            name.contains("bootstraplauncher") || name.contains("foundation")
-    }
-
     /**
      * Full `-cp` for a modern (templated) launch: the resolved libraries only,
      * NOT the class-bearing client jar. Modern Forge/NeoForge load minecraft from
@@ -410,8 +406,7 @@ class GameCommandBuilder(
      * BootstrapLauncher which entries to keep flat versus promote to modules,
      * mirroring the official launcher.
      *
-     * The resources-only client jar ([ResolvedRuntime.clientResourcesJar], the
-     * installer's `-extra` output) IS appended: it carries `version.json` but no
+     * The resources-only client jar ([ResolvedRuntime.clientResourcesJar]) IS appended: it carries `version.json` but no
      * classes, so it restores that resource on `-cp` (the official launcher ships
      * it there) without creating a second `minecraft` module. Without it, mods that
      * read the MC version from `version.json` as a resource -- CustomSkinLoader --
@@ -435,6 +430,7 @@ class GameCommandBuilder(
         sharedLibrariesDir: Path,
         nativesPath: Path,
         versionLabel: String,
+        launcherName: String,
     ): List<String> {
         val substitutions = mapOf(
             $$"${library_directory}" to sharedLibrariesDir.toAbsolutePath().toString(),
@@ -444,7 +440,7 @@ class GameCommandBuilder(
             $$"${assets_root}" to sharedAssetsDir.toAbsolutePath().toString(),
             $$"${game_directory}" to gameDir.toAbsolutePath().toString(),
             $$"${primary_jar}" to runtime.clientJar.toAbsolutePath().toString(),
-            $$"${launcher_name}" to AppInformation.found.upstream,
+            $$"${launcher_name}" to launcherName,
             $$"${launcher_version}" to AppInformation.found.version,
         )
         fun substitute(token: String): String {
@@ -461,7 +457,7 @@ class GameCommandBuilder(
             when {
                 token == "-cp" || token == "-classpath" || token == "--class-path" ->
                     i += if (i + 1 < jvm.size) 2 else 1
-                token == "-p" || token == "--module-path" -> {
+                token in MODULE_PATH_FLAGS -> {
                     if (i + 1 < jvm.size) {
                         out.add(token)
                         out.add(substitute(jvm[i + 1]))
@@ -500,22 +496,26 @@ class GameCommandBuilder(
     }
 
     /**
-     * Attaches the authlib-redirect agent for an SC-bound join. The SC host
-     * rides the `=host=<host>` agent-option suffix: the JVM splits the jar path
-     * from options on the FIRST `=`, and the host is a bare hostname (no `=`, no
-     * path), so the split is unambiguous -- unlike the profiler's metrics path
-     * (a user-data path that could carry an `=`), which goes via `-D`. The host
-     * matches the `-Dminecraft.api.*.host` redirect above so legacy and modern
-     * authlib aim at the same SC backend. No-op unless an agent path is present.
+     * [template] with each `${...}` of it filled in. One is always a word of its own there, so a folder with a space in its
+     * name stays one argument.
      */
-    private fun addAuthlibAgentArg(args: MutableList<String>, authlibAgentJarPath: Path?) {
-        if (authlibAgentJarPath == null) return
-        args.add("-javaagent:${authlibAgentJarPath.toAbsolutePath()}=host=${redirect.sessionHost}")
+    private fun filledIn(template: List<String>, session: SessionData, versionLabel: String, gamePath: String, assetsPath: String): List<String> {
+        val values = mapOf(
+            $$"${auth_player_name}" to session.playerName,
+            // A dash is what these versions take for no session where they are given none.
+            MojangVersion.SESSION to if (session.accessToken.isBlank()) "-" else "token:${session.accessToken}:${session.uuid}",
+            $$"${auth_uuid}" to session.uuid.ifBlank { "0" },
+            $$"${auth_access_token}" to session.accessToken.ifBlank { "0" },
+            $$"${version_name}" to versionLabel,
+            $$"${game_directory}" to gamePath,
+            $$"${game_assets}" to assetsPath,
+        )
+        return template.map { values[it] ?: it }
     }
 
     private fun addSessionAuthArgs(args: MutableList<String>, session: SessionData) {
-        // Never emit a blank uuid/token. An offline relaunch of a server whose
-        // per-server SmartyCraft token was never cached leaves accessToken empty,
+        // Never emit a blank uuid/token. A launch with no session
+        // of the provider the pack is bound to leaves accessToken empty,
         // which puts an empty element in argv ("--accessToken" then "") -- the
         // client crashes parsing it before it can even report a bad session.
         // A "0" placeholder degrades to a clean in-game "invalid session" instead.
@@ -525,7 +525,10 @@ class GameCommandBuilder(
         // Offline play has no Mojang/SC session: userType "legacy" tells the client
         // not to expect one. The uuid is the vanilla OfflinePlayer:<name> value, so
         // singleplayer world data lines up with other launchers' offline mode.
-        args.add("--userType"); args.add(if (session.offline) "legacy" else "mojang")
+        args.add("--userType"); args.add(if (session.offline) "legacy" else session.gameUserType)
     }
 
+    private companion object {
+        val MODULE_PATH_FLAGS = setOf("-p", "--module-path")
+    }
 }

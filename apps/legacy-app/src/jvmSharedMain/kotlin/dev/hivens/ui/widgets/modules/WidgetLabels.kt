@@ -11,18 +11,15 @@ import dev.hivens.widget.model.WidgetKind
  * Turns a widget's name or a property's label into words.
  *
  * A built-in widget names itself by a key into the launcher's own words. A module's widget names
- * itself by a key into the words its module ships, which this looks at first, under the module's id
- * as their namespace, and a key the module has no entry for falls through to the launcher's words and
+ * itself by a key into the words its module ships, which this looks at first, under the ids [modulesOf]
+ * answers as their namespaces, and a key none of them has an entry for falls through to the launcher's words and
  * then shows as itself. So a module in one language can write its names in plain text and ship nothing.
  */
-class WidgetLabels(private val moduleOf: (WidgetKind) -> String?) {
+class WidgetLabels(private val modulesOf: (WidgetKind) -> List<String>) {
 
     /** [key] as the widget of [kind] says it, in the language of [words]. */
     fun of(kind: WidgetKind, key: String, words: Translator): String {
-        moduleOf(kind)?.let { module ->
-            val own = words.strings(module)
-            if (own.has(key)) return own.text(key)
-        }
+        modulesOf(kind).map(words::strings).firstOrNull { it.has(key) }?.let { return it.text(key) }
         return words.strings(NexiraStrings.NAMESPACE).text(key)
     }
 
@@ -32,17 +29,14 @@ class WidgetLabels(private val moduleOf: (WidgetKind) -> String?) {
      */
     fun option(kind: WidgetKind, key: String, option: String, words: Translator): String {
         val optionKey = "$key.$option"
-        moduleOf(kind)?.let { module ->
-            val own = words.strings(module)
-            if (own.has(optionKey)) return own.text(optionKey)
-        }
+        modulesOf(kind).map(words::strings).firstOrNull { it.has(optionKey) }?.let { return it.text(optionKey) }
         val launcher = words.strings(NexiraStrings.NAMESPACE)
         return if (launcher.has(optionKey)) launcher.text(optionKey) else option
     }
 
     companion object {
         /** Knows no module: every key is the launcher's own. */
-        val BUILT_IN = WidgetLabels { null }
+        val BUILT_IN = WidgetLabels { emptyList() }
     }
 }
 

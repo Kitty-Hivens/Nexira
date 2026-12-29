@@ -15,6 +15,8 @@ class DesktopHostActions(
 
     override val menuEntrySupported: Boolean get() = desktop.isSupported()
 
+    override val menuEntryInstalled: Boolean get() = desktop.isInstalled()
+
     override fun installMenuEntry(): Result<String> = desktop.installEntry().map { it.toString() }
 
     override val dataDirMoveSupported: Boolean = true

@@ -1,5 +1,14 @@
 package dev.hivens.ui.screens.detail.versions
 
+import dev.hivens.packs.api.BuildContents
+import dev.hivens.packs.api.BuildEntry
+import dev.hivens.packs.api.BuildReader
+import dev.hivens.packs.api.CachedManifestSnapshot
+import dev.hivens.packs.api.PackWorks
+import dev.hivens.packs.api.SourcePackWork
+import androidx.compose.runtime.remember
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.LocalCommandRegistry
 import dev.hivens.ui.testGraph
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.ui.host.HostGraph
@@ -8,40 +17,23 @@ import androidx.compose.runtime.CompositionLocalProvider
 import dev.hivens.ui.screens.packScreensFrom
 import dev.hivens.pack.versions.page.PackVersionsScreen
 import androidx.compose.foundation.background
-import dev.hivens.launch.InstanceWorkRegistry
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
-import dev.hivens.core.api.dto.smrt.SmrtJava
-import dev.hivens.core.api.dto.smrt.SmrtLoader
-import dev.hivens.core.api.dto.smrt.SmrtBuildDiff
-import dev.hivens.core.api.dto.smrt.SmrtDiffEntry
-import dev.hivens.core.api.dto.smrt.SmrtDiffUpdate
-import dev.hivens.core.update.PackBuild
-import dev.hivens.core.api.dto.smrt.SmrtMinecraft
-import dev.hivens.core.api.dto.smrt.SmrtModEntry
-import dev.hivens.core.api.dto.smrt.SmrtPackManifest
-import dev.hivens.core.api.dto.smrt.SmrtPackSummary
-import dev.hivens.core.api.dto.smrt.SmrtSource
-import dev.hivens.core.api.interfaces.IMirrorPackClient
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackBuild
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackReference
-import dev.hivens.core.smrt.ModIconResolver
-import dev.hivens.core.update.CompatChange
-import dev.hivens.core.update.PackSnapshot
-import dev.hivens.core.update.PackUpdateStatus
-import dev.hivens.core.update.PackUpdateStatusHub
-import dev.hivens.core.update.PackUpdater
-import dev.hivens.core.update.UpdateCheck
-import dev.hivens.core.update.UpdateDirection
-import dev.hivens.core.update.UpdateOutcome
-import dev.hivens.core.update.UpdatePlan
-import dev.hivens.launcher.PackOperationService
-import dev.hivens.launcher.instance.InstanceSizeService
+import dev.hivens.packs.api.CompatChange
+import dev.hivens.packs.api.PackSnapshot
+import dev.hivens.packs.api.PackUpdater
+import dev.hivens.packs.api.UpdateCheck
+import dev.hivens.packs.api.UpdateDirection
+import dev.hivens.packs.api.UpdateOutcome
+import dev.hivens.packs.api.UpdatePlan
 import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.themes.Themes
@@ -86,7 +78,7 @@ class PackVersionsScreenRenderTest {
         pinnedPackVersion = "0.1.1",
     )
 
-    private class FakeRepo(private val pack: PackInstance) : IPackRepository {
+    private class FakeRepo(private val pack: PackInstance) : PackRepository {
         private val flow = MutableStateFlow(listOf(pack))
         override fun observe(): StateFlow<List<PackInstance>> = flow
         override suspend fun list(): List<PackInstance> = listOf(pack)
@@ -147,37 +139,16 @@ class PackVersionsScreenRenderTest {
         override suspend fun rollback(instance: PackInstance, snapshotId: String): PackInstance = instance
     }
 
-    private object FakeMirror : IMirrorPackClient {
-        private fun mod(name: String, sha1: String) = SmrtModEntry(
-            filename = "$name.jar", sha1 = sha1, sizeBytes = 1000,
-            source = SmrtSource.SmrtCache(url = "https://m/$sha1.jar"),
-        )
-        private fun manifest(version: String, fingerprint: String, mods: List<SmrtModEntry>) = SmrtPackManifest(
-            schemaVersion = 2, packId = "Create", packVersion = version, generatedAt = "t",
-            fingerprint = fingerprint,
-            minecraft = SmrtMinecraft("1.21.1"), loader = SmrtLoader("neoforge", "21.1.186"), java = SmrtJava(21),
-            mods = mods,
-        )
-        override suspend fun fetchManifest(packId: String): SmrtPackManifest =
-            fetchManifestVersion(packId, "0.1.2")
-        override suspend fun fetchManifestVersion(packId: String, version: String): SmrtPackManifest = when (version) {
-            "SNAPSHOT-0.0.0-2026.07.17" -> manifest(version, "aa", listOf(mod("Architectury", "a1"), mod("Sodium", "s1")))
-            else -> manifest(version, "ff", listOf(mod("Architectury", "a1"), mod("Sodium", "s2"), mod("Iris", "i1")))
-        }
-        override suspend fun fetchSummary(packId: String): SmrtPackSummary = SmrtPackSummary(
-            packId = packId, displayName = "Create", tagline = "t", minecraftVersion = "1.21.1",
-            latestPackVersion = "0.1.2", latestBuiltAt = "2026-07-19T02:14:01Z", latestChannel = "beta",
-        )
-        override suspend fun fetchDiff(packId: String, from: String, to: String): SmrtBuildDiff = SmrtBuildDiff(
-            schemaVersion = 2, packId = packId, from = from, to = to, contentChanged = true,
-            modsUpdated = listOf(SmrtDiffUpdate("Sodium.jar", versionFrom = "0.6.0", versionTo = "0.6.13", sha1From = "s1", sha1To = "s2")),
-            modsAdded = listOf(SmrtDiffEntry("Iris.jar", version = "1.8.12")),
-        )
-    }
+    private object FakeSource : SourcePackWork {
+        private fun mod(name: String, sha1: String, version: String? = null) = BuildEntry("mods/$name.jar", key = name, sha1 = sha1, size = 1000, version = version)
+        private val runsOn = CachedManifestSnapshot("1.21.1", "neoforge", "21.1.186", 21)
 
-    private object FakeHub : PackUpdateStatusHub {
-        override val statuses = MutableStateFlow<Map<String, PackUpdateStatus>>(emptyMap())
-        override fun report(id: String, status: PackUpdateStatus) {}
+        override val contents: BuildReader = object : BuildReader {
+            override suspend fun read(packId: String, build: String?): BuildContents = when (build) {
+                "SNAPSHOT-0.0.0-2026.07.17" -> BuildContents(listOf(mod("Architectury", "a1"), mod("Sodium", "s1", "0.6.0")), runsOn, "aa")
+                else -> BuildContents(listOf(mod("Architectury", "a1"), mod("Sodium", "s2", "0.6.13"), mod("Iris", "i1", "1.8.12")), runsOn, "ff")
+            }
+        }
     }
 
     /** Nothing is playing, so the running-pack guard stays out of the way. */
@@ -188,26 +159,19 @@ class PackVersionsScreenRenderTest {
     private fun render(width: Int, height: Int, name: String) {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val app = testGraph { graph ->
-            single<IPackRepository> { FakeRepo(pack) }
+            single<PackRepository> { FakeRepo(pack) }
             single<PackUpdater> { FakeUpdater }
-            single<IMirrorPackClient> { FakeMirror }
-            single<PackUpdateStatusHub> { FakeHub }
+            single<PackWorks> { PackWorks { FakeSource } }
             single<RunningPackSource> { IdleLaunches }
-            single { ModIconResolver(resolveProjectIcon = { null }) }
-            // The screen narrates whatever operation the instance is running,
-            // its own switch included, so it reaches for the app-scoped owner.
-            single { InstanceSizeService(dataDir = Path.of("/tmp/render"), scope = scope) }
-            single { PackOperationService(scope = scope, sizes = get(), work = InstanceWorkRegistry()) }
-
         }
         services = app
         val out = Path.of("build/render", name)
         Files.createDirectories(out.parent)
-        val scene = ImageComposeScene(width, height, density = Density(1f)) {
+        val scene = TestScene(width, height, density = Density(1f)) {
             HostGraph(app) {
                 NxThemed(Themes.default, dark = true) {
                     Box(Modifier.fillMaxSize().background(Color(BACKDROP))) {
-                        CompositionLocalProvider(LocalSourceRegistry provides packScreensFrom(app)) { PackVersionsScreen(instanceId = "1", onBack = {}) }
+                        CompositionLocalProvider(LocalSourceRegistry provides packScreensFrom(app), LocalCommandRegistry provides remember { CommandRegistry() }) { PackVersionsScreen(instanceId = "1", onBack = {}) }
                     }
                 }
             }

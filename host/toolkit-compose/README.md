@@ -16,7 +16,7 @@ The cursor and the clipboard are optional. Without a cursor provider the pointer
 | `ComposeToolkit` | the toolkit, one for the application, opened once per window |
 | `ComposeUi`      | what it is given to draw, a wrapper round the composable     |
 
-The root it opens answers every member of `ToolkitRoot`. `takesPress` is read off the semantics every tree of the window describes itself in, the window's own and each layer's: a node that can be clicked, long clicked, typed into or set to a value takes the press where it is placed.
+The root it opens answers every member of `ToolkitRoot`. `takesPress` is read off the semantics every tree of the window describes itself in, the window's own and each layer's: a node that can be clicked, long clicked, typed into, set to a value or dismissed takes the press where it is placed.
 
 ## What to know
 

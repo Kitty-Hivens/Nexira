@@ -22,8 +22,7 @@ class SignedIndexTest {
     private fun index(
         layers: List<Layer> = listOf(Layer("app", "app-2.5.0.tar", 10, sha, mapOf("lib/nexira.jar" to LayerFile(10, sha)))),
         platform: String = "linux-x64",
-        patches: List<LayerPatch> = emptyList(),
-    ) = ReleaseIndex(version = "2.5.0", platform = platform, layers = layers, patches = patches)
+    ) = ReleaseIndex(version = "2.5.0", platform = platform, layers = layers)
 
     private fun bytes(index: ReleaseIndex) = ReleaseIndex.json.encodeToString(ReleaseIndex.serializer(), index).encodeToByteArray()
 
@@ -34,6 +33,12 @@ class SignedIndexTest {
     fun `an index signed by a trusted key opens`() {
         val opened = assertIs<SignedIndex.Opened.Valid>(open(bytes(index())))
         assertEquals("2.5.0", opened.index.version)
+    }
+
+    @Test
+    fun `an index that still lists patches, as releases up to 2_5_2 do, opens`() {
+        val old = bytes(index()).decodeToString().dropLast(1) + ""","patches":[]}"""
+        assertIs<SignedIndex.Opened.Valid>(open(old.encodeToByteArray()))
     }
 
     @Test
@@ -73,11 +78,10 @@ class SignedIndexTest {
     }
 
     @Test
-    fun `a file in two layers, a layer named twice and a patch for no layer refuse the index`() {
+    fun `a file in two layers and a layer named twice refuse the index`() {
         val file = mapOf("lib/a.jar" to LayerFile(1, sha))
         assertIs<SignedIndex.Opened.Refused>(open(bytes(index(layers = listOf(Layer("app", "a.tar", 1, sha, file), Layer("libraries", "l.tar", 1, sha, file))))))
         assertIs<SignedIndex.Opened.Refused>(open(bytes(index(layers = listOf(Layer("app", "a.tar", 1, sha, emptyMap()), Layer("app", "b.tar", 1, sha, emptyMap()))))))
-        assertIs<SignedIndex.Opened.Refused>(open(bytes(index(patches = listOf(LayerPatch("runtime", sha, "p.zst", 1, sha))))))
     }
 
     @Test

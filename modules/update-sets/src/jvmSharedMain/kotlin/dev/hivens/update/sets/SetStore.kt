@@ -64,6 +64,25 @@ class SetStore(val root: Path) {
         return InstalledSet(name, dir, index)
     }
 
+    /**
+     * Why the installed launcher starts [version] no more, or null where it may start: there is no set of it, or one of
+     * them was not given up.
+     */
+    fun givenUp(version: String): GivenUp? {
+        val reasons = setsOf(version).map { it.givenUp() }
+        return if (null in reasons) null else reasons.firstOrNull()
+    }
+
+    /** Lets the installed launcher start [version] again. A set whose index did not check is dropped, so that it is made anew. */
+    fun allowAgain(version: String) {
+        for (set in setsOf(version)) {
+            if (set.givenUp()?.cause == GivenUp.Cause.Refused) drop(set.dir) else set.forgetGivenUp()
+        }
+    }
+
+    private fun setsOf(version: String): List<InstalledSet> =
+        if (sets.isDirectory()) sets.listDirectoryEntries().mapNotNull { set(it.name) }.filter { it.index.version == version } else emptyList()
+
     private fun pointed(pointer: Path): InstalledSet? =
         if (pointer.exists()) runCatching { pointer.readText().trim() }.getOrNull()?.let(::set) else null
 
@@ -80,7 +99,7 @@ class SetStore(val root: Path) {
         index: ReleaseIndex,
         indexBytes: ByteArray,
         signature: ByteArray,
-        fetch: suspend (layer: Layer, from: InstalledSet?, into: Path) -> Unit,
+        fetch: suspend (layer: Layer, into: Path) -> Unit,
         onLayer: (layer: Layer, reused: Boolean) -> Unit = { _, _ -> },
     ): InstalledSet {
         val name = nameOf(index, indexBytes)
@@ -104,7 +123,7 @@ class SetStore(val root: Path) {
                 onLayer(layer, true)
             } else {
                 val archive = downloads.resolve("${layer.sha256}.layer")
-                fetch(layer, running, archive)
+                fetch(layer, archive)
                 val sha = sha256Of(archive)
                 if (sha != layer.assetSha256) {
                     Files.deleteIfExists(archive)
@@ -147,10 +166,11 @@ class SetStore(val root: Path) {
 
     /**
      * Drops every set but the current and the previous one, what was being made for any other release than [keeping],
-     * and archives in [downloads] none of [keeping]'s layers name.
+     * and archives in [downloads] none of [keeping]'s layers name. The sets of the version [running] stay as well: a
+     * launcher left open over two updates runs from a set neither pointer names, and still opens files of it.
      */
-    fun prune(keeping: ReleaseIndex? = null) {
-        val keep = setOfNotNull(current()?.name, previous()?.name)
+    fun prune(keeping: ReleaseIndex? = null, running: String? = null) {
+        val keep = setOfNotNull(current()?.name, previous()?.name) + running?.let { setsOf(it).map(InstalledSet::name) }.orEmpty()
         if (sets.isDirectory()) sets.listDirectoryEntries().filter { it.name !in keep }.forEach(::drop)
         val making = keeping?.let { k -> k.layers.map { it.sha256 }.toSet() }.orEmpty()
         if (staging.isDirectory()) staging.listDirectoryEntries().filter { keeping == null || !it.name.startsWith("${keeping.version}-") }.forEach(::drop)

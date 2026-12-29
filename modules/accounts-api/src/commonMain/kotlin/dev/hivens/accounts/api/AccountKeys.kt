@@ -8,9 +8,9 @@ import dev.hivens.scope.SourceKey
  * Every key the accounts module answers: the id as a constant, for `needs` and for
  * the document, and the typed key a widget reads or fires.
  *
- * All of them but the sign-out question live at the app level, because the accounts are
- * the app's: two windows show one session. The question lives at the window level, the
- * window it was asked in. They exist only where a document names the accounts module,
+ * All of them but the sign-out question, [ShowAccounts] and [ShowSignIn] live at the app level, because the
+ * accounts are the app's: two windows show one session. Those live at the window level, the
+ * window they were asked in. They exist only where the build carries the accounts module,
  * and a widget that needs one stands misplaced anywhere else.
  *
  * Nothing here carries a secret. A session reads as a [SessionView], an account as an
@@ -22,28 +22,26 @@ import dev.hivens.scope.SourceKey
  * [SkinUploads].
  */
 object AccountKeys {
-    const val SMARTYCRAFT: String = "smartycraft"
-    const val MICROSOFT: String = "microsoft"
+    /** The key of a name with no provider behind it. Every other key is its provider's own, listed in [Providers]. */
     const val OFFLINE: String = "offline"
 
     const val SESSION_ID: String = "app.state"
     const val ACCOUNTS_ID: String = "accounts.list"
     const val PROVIDERS_ID: String = "accounts.providers"
-    const val FACE_ID: String = "accounts.face"
     const val REMEMBER_ID: String = "accounts.remember"
+    const val KEPT_IN_FILE_ID: String = "accounts.remember.inFile"
     const val SIGN_INS_ID: String = "accounts.signIns"
     const val SECOND_FACTOR_ID: String = "accounts.secondFactor"
     const val SKIN_UPLOADS_ID: String = "accounts.skin.uploads"
     const val REMOVALS_ID: String = "accounts.removals"
 
-    const val SIGN_IN_SMARTYCRAFT_ID: String = "auth.signIn.$SMARTYCRAFT"
-    const val SIGN_IN_MICROSOFT_ID: String = "auth.signIn.$MICROSOFT"
+    const val SIGN_IN_PASSWORD_ID: String = "auth.signIn.password"
+    const val SIGN_IN_DEVICE_CODE_ID: String = "auth.signIn.deviceCode"
     const val SIGN_IN_OFFLINE_ID: String = "auth.signIn.$OFFLINE"
     const val SIGN_IN_CODE_ID: String = "auth.signIn.code"
     const val CANCEL_SIGN_IN_ID: String = "auth.signIn.cancel"
     const val SIGN_OUT_ID: String = "auth.signOut"
     const val REMOVE_ACCOUNT_ID: String = "accounts.remove"
-    const val SET_FACE_ID: String = "accounts.face.set"
     const val PLAY_AS_ID: String = "accounts.playAs"
     const val SET_REMEMBER_ID: String = "accounts.remember.set"
     const val ANSWER_SECOND_FACTOR_ID: String = "accounts.secondFactor.answer"
@@ -53,6 +51,8 @@ object AccountKeys {
     const val SIGN_OUT_ASKED_ID: String = "accounts.signOut.asked"
     const val ASK_SIGN_OUT_ID: String = "accounts.signOut.ask"
     const val ANSWER_SIGN_OUT_ID: String = "accounts.signOut.answer"
+    const val SHOW_ACCOUNTS_ID: String = "accounts.show"
+    const val SHOW_SIGN_IN_ID: String = "accounts.show.signIn"
 
     /** Who the launcher is signed in as, that nobody is, or that startup is still finding out. */
     val Session: SourceKey<SessionState> = SourceKey(SESSION_ID)
@@ -62,18 +62,23 @@ object AccountKeys {
      * has first answered, so a reader does not offer to sign in an account that is
      * signed in. An offline identity is not an account. A provider may have several
      * here and has one active, the first of its own: the one a launch, an upload or
-     * [RemoveAccount] means where it names the provider alone. [PlayAs] changes it.
+     * [RemoveAccount] means where it names the provider alone. [PlayAs] changes it, and so
+     * does a sign-in that is kept. Once it is removed, the one that was active before it is again.
      */
     val Accounts: SourceKey<List<AccountView>?> = SourceKey(ACCOUNTS_ID)
 
     /** The providers a person can sign in with in this build, offline included. */
     val Providers: SourceKey<List<ProviderView>> = SourceKey(PROVIDERS_ID)
 
-    /** Which signed-in provider fronts the launcher when more than one is. Changed through [SetFace]. */
-    val Face: SourceKey<FaceChoice> = SourceKey(FACE_ID)
-
     /** Whether a sign-in keeps its account for the next start, as the person last chose. Changed through [SetRemember]. */
     val Remember: SourceKey<Boolean> = SourceKey(REMEMBER_ID)
+
+    /**
+     * Whether what a sign-in keeps, a password or a token, goes to an encrypted file of the launcher's, which another
+     * program of the person's could open, because no keyring of the system is in use. False until that is known. Say so
+     * wherever a sign-in is offered that is going to be kept.
+     */
+    val KeptInFile: SourceKey<Boolean> = SourceKey(KEPT_IN_FILE_ID)
 
     /** The sign-ins under way or failed, by provider key. A provider with none is absent. */
     val SignIns: SourceKey<Map<String, SignInFlow>> = SourceKey(SIGN_INS_ID)
@@ -90,15 +95,14 @@ object AccountKeys {
     /** The latest removal of each provider's account and how it ended, by provider key. Started by [RemoveAccount]. */
     val Removals: SourceKey<Map<String, RemovalView>> = SourceKey(REMOVALS_ID)
 
-    /** Signs in with a SmartyCraft name and password. Its progress is in [SignIns]. */
-    val SignInSmartyCraft: CommandKey<PasswordSignIn> = CommandKey(SIGN_IN_SMARTYCRAFT_ID)
-
     /**
-     * Starts a Microsoft device-code sign-in. Its code and progress are in [SignIns].
-     * Fails as `unavailable` in a build with no Microsoft client, which
-     * [Providers] lists no Microsoft provider for.
+     * Signs in with a name and a password at a provider of [ProviderView.PASSWORD]. Its progress is in [SignIns], and at a
+     * provider the build does not carry it fails as `unavailable`.
      */
-    val SignInMicrosoft: CommandKey<DeviceCodeSignIn> = CommandKey(SIGN_IN_MICROSOFT_ID)
+    val SignInPassword: CommandKey<PasswordSignIn> = CommandKey(SIGN_IN_PASSWORD_ID)
+
+    /** Starts a sign-in with a code at a provider of [ProviderView.DEVICE_CODE]. Its code and progress are in [SignIns]. */
+    val SignInDeviceCode: CommandKey<DeviceCodeSignIn> = CommandKey(SIGN_IN_DEVICE_CODE_ID)
 
     /** Signs in offline under this name, and keeps the name for the next start. */
     val SignInOffline: CommandKey<String> = CommandKey(SIGN_IN_OFFLINE_ID)
@@ -110,7 +114,7 @@ object AccountKeys {
     val CancelSignIn: CommandKey<String> = CommandKey(CANCEL_SIGN_IN_ID)
 
     /**
-     * Signs out of everything: every stored account, the face choice and the
+     * Signs out of everything: every stored account, who fronts the launcher and the
      * offline name. At once, so whatever offers it asks the person first.
      */
     val SignOut: CommandKey<Unit> = CommandKey(SIGN_OUT_ID)
@@ -122,9 +126,6 @@ object AccountKeys {
      * and the launcher stays as it was, for the offerer to ask the same question.
      */
     val RemoveAccount: CommandKey<AccountRemoval> = CommandKey(REMOVE_ACCOUNT_ID)
-
-    /** Names the provider that fronts the launcher, and signs in as its account at once. */
-    val SetFace: CommandKey<FaceChoice> = CommandKey(SET_FACE_ID)
 
     /**
      * Plays as this account: it becomes its provider's active one, the provider fronts the launcher, and the launcher
@@ -161,4 +162,16 @@ object AccountKeys {
 
     /** Answers this window's question: yes signs out as [SignOut] does, no leaves everything as it is. Either closes it. */
     val AnswerSignOut: CommandKey<Boolean> = CommandKey(ANSWER_SIGN_OUT_ID, ScopeLevel.Window)
+
+    /**
+     * Shows the accounts and the sign-in in this window, for a part that needs somebody signed in. Answered by whatever
+     * draws them there for as long as it is drawn, so a caller with no answer leads the person another way.
+     */
+    val ShowAccounts: CommandKey<Unit> = CommandKey(SHOW_ACCOUNTS_ID, ScopeLevel.Window)
+
+    /**
+     * Shows the sign-in with the provider of this key in this window, for a part that needs an account of that one. Answered
+     * as [ShowAccounts] is. [toPlayWith] finds the provider a game needs.
+     */
+    val ShowSignIn: CommandKey<String> = CommandKey(SHOW_SIGN_IN_ID, ScopeLevel.Window)
 }

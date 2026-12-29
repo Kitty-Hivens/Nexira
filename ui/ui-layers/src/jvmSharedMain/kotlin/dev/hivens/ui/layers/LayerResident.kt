@@ -39,6 +39,8 @@ class LayerResident internal constructor(
         internal set
     /** Whether the layer's frame ends at the top of the software keyboard rather than at the window's edge. */
     internal var liftsOverKeyboard by mutableStateOf(false)
+    /** Whether a press outside it on the bar the window is moved by closes it as well, see [OutsidePress]. */
+    internal var holdsFrame by mutableStateOf(false)
     /** What a press outside a modal asks for, null when such a press closes nothing. */
     internal var onOutsidePress by mutableStateOf<(() -> Unit)?>(null)
     internal var context by mutableStateOf<CompositionLocalContext?>(null)

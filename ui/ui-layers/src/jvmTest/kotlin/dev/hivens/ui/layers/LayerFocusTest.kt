@@ -62,7 +62,7 @@ class LayerFocusTest {
             }
         }.use { scene ->
             scene.settle()
-            field.requestFocus()
+            scene.onScene { field.requestFocus() }
             scene.settle()
             assertTrue(fieldFocused)
 
@@ -89,7 +89,7 @@ class LayerFocusTest {
             }
         }.use { scene ->
             scene.settle()
-            field.requestFocus()
+            scene.onScene { field.requestFocus() }
             scene.settle()
             assertTrue(fieldFocused, "a tooltip never takes the keyboard")
         }
@@ -129,7 +129,7 @@ class LayerFocusTest {
             }
         }.use { scene ->
             scene.settle()
-            field.requestFocus()
+            scene.onScene { field.requestFocus() }
             scene.settle()
             scene.pressEscape()
             assertFalse(fieldFocused, "the first Escape takes the keyboard out of the field")
@@ -152,7 +152,7 @@ class LayerFocusTest {
             }
         }.use { scene ->
             scene.settle()
-            field.requestFocus()
+            scene.onScene { field.requestFocus() }
             scene.settle()
             scene.pressEscape()
             assertEquals(1, closed, "the press went on to what the window has open")
@@ -219,7 +219,7 @@ class LayerFocusTest {
             }
         }.use { scene ->
             scene.settle()
-            field.requestFocus()
+            scene.onScene { field.requestFocus() }
             scene.settle()
             open = true
             scene.settle()
@@ -251,7 +251,7 @@ class LayerFocusTest {
             }
         }.use { scene ->
             scene.settle()
-            field.requestFocus()
+            scene.onScene { field.requestFocus() }
             scene.settle()
             open = true
             scene.settle()
@@ -284,18 +284,18 @@ class LayerFocusTest {
             scene.settle()
             val keys = checkNotNull(focusManager)
             assertEquals("", at, "a dialog opens with nothing focused")
-            keys.moveFocus(FocusDirection.Next)
+            scene.onScene { keys.moveFocus(FocusDirection.Next) }
             scene.settle()
             assertTrue(at in setOf("first", "last"), "a Tab from nothing lands in the layer, not on what it blocks, saw '$at'")
 
             focus(last, scene)
-            keys.moveFocus(FocusDirection.Next)
+            scene.onScene { keys.moveFocus(FocusDirection.Next) }
             scene.settle()
             assertEquals("last", at, "past the last control it stops")
             assertTrue(layers.residents.single().holdsFocus)
 
             focus(first, scene)
-            keys.moveFocus(FocusDirection.Previous)
+            scene.onScene { keys.moveFocus(FocusDirection.Previous) }
             scene.settle()
             assertEquals("first", at, "before the first it stops, and the invisible root never takes it")
             assertTrue(layers.residents.single().holdsFocus)
@@ -323,7 +323,7 @@ class LayerFocusTest {
             }
         }.use { scene ->
             scene.settle()
-            trigger.requestFocus()
+            scene.onScene { trigger.requestFocus() }
             scene.settle()
             open = true
             scene.settle()
@@ -351,7 +351,7 @@ class LayerFocusTest {
             }
         }.use { scene ->
             scene.settle()
-            trigger.requestFocus()
+            scene.onScene { trigger.requestFocus() }
             scene.settle()
             open = true
             scene.settle()
@@ -380,7 +380,7 @@ class LayerFocusTest {
             }
         }.use { scene ->
             scene.settle()
-            trigger.requestFocus()
+            scene.onScene { trigger.requestFocus() }
             scene.settle()
             open = true
             scene.settle()
@@ -527,9 +527,9 @@ class LayerFocusTest {
             scene.settle()
             // The first jump parks the rows that left, row1's among them, for reuse,
             // and the second takes them back for rows further down.
-            list.requestScrollToItem(20)
+            scene.onScene { list.requestScrollToItem(20) }
             scene.settle()
-            list.requestScrollToItem(30)
+            scene.onScene { list.requestScrollToItem(30) }
             scene.settle()
             at = ""
             open = false
@@ -652,7 +652,7 @@ private fun FocusedField() {
 }
 
 private fun focus(requester: FocusRequester, scene: LayerScene) {
-    requester.requestFocus()
+    scene.onScene { requester.requestFocus() }
     scene.settle()
 }
 

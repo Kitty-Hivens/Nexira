@@ -7,6 +7,7 @@ import dev.hivens.update.sets.SetStore
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.app.instance.SingleInstance
 import dev.hivens.update.sets.SetHandOff
+import dev.hivens.update.sets.WholeFileUpdateLeftovers
 import java.nio.file.Path
 import kotlin.system.exitProcess
 
@@ -27,7 +28,9 @@ internal fun handedToUpdate(args: Array<String>): Boolean {
     val set = (handOff.decide() as? SetHandOff.Decision.Run)?.set ?: return false
     if (!SingleInstance.acquire(dataDir)) exitProcess(0)
     SingleInstance.release()
-    return handOff.start(set, args, installedLauncher())
+    val handed = handOff.start(set, args, installedLauncher())
+    if (handed) WholeFileUpdateLeftovers.tidy(dataDir)
+    return handed
 }
 
 /** The launcher binary as it was installed: the AppImage's own path, the jpackage launcher's, or none on a dev run. */

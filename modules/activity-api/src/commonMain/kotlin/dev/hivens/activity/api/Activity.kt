@@ -1,47 +1,33 @@
 package dev.hivens.activity.api
 
 /**
- * What the launcher is doing. Every kind is work in progress with an end; a
- * running game is deliberately not one of them -- that is a state the user can
- * see out of the window, and it has its own controls on the pack surface.
+ * What kind of work an activity is, for a surface to say it in its own words. [Other] is for a module whose work is none
+ * of the rest. A running game is not an activity: it has no end to wait for, and controls of its own.
  */
-enum class ActivityKind { Install, Update, Sync, Repair, Launch }
+enum class ActivityKind { Install, Update, Repair, Launch, Other }
 
-/**
- * A control an activity offers. Deliberately not a label: a surface maps
- * these onto its own words. Stopping a running game is not here, because a running game is not
- * an activity -- see [ActivityKind].
- */
+/** An action an activity offers. A surface maps it to its own label. */
 enum class ActivityAction {
+    /** Stops the work. Offered by the source of the activity, with what does it, see [ActivityReport.actions]. */
     Cancel,
-    Pause,
 
     /**
-     * Take the entry off the surface. Unlike the others this is not something a
-     * source can do -- it acts on the record, not the work -- so the surface adds
-     * it rather than a driver advertising it. A failure never leaves by age, which
-     * makes this the only way one goes.
+     * Takes an activity that ended off the surface. Acts on the record and not on the work, so a surface offers it for
+     * every one that ended and no source does. A failed one stays until it is dismissed.
      */
     Dismiss,
 }
 
 sealed interface ActivityPhase {
     /**
-     * In flight. [total] at or below zero means the size is not known yet, which
-     * the frontend renders as an indeterminate measure rather than as zero
-     * percent. [detail] is machine-originated text (a filename, a path) and is
-     * redacted on the way into the registry.
+     * In progress. [total] of zero or less means the size is unknown, shown as indeterminate. [detail] is machine text,
+     * such as a file name, redacted before a surface reads it.
      */
     data class Running(val done: Long, val total: Long, val detail: String? = null) : ActivityPhase
 
     data object Succeeded : ActivityPhase
 
-    /**
-     * [reason] is an exception message and is redacted on the way in. Null when
-     * the source genuinely has none to give -- the sync service reports a count
-     * of failures, not a cause -- so the frontend can say "failed" in its own
-     * words instead of the driver inventing a sentence outside the string table.
-     */
+    /** [reason] is an exception message, redacted before a surface reads it, or null where the source has none. */
     data class Failed(val reason: String? = null) : ActivityPhase
 
     data object Cancelled : ActivityPhase
@@ -50,10 +36,9 @@ sealed interface ActivityPhase {
 val ActivityPhase.isTerminal: Boolean get() = this !is ActivityPhase.Running
 
 /**
- * One thing the launcher is doing, or has just finished doing. Plain data, without the handlers: what it offers is
- * done through [ActivityKeys.Perform].
- *
- * [key] is the identity across reports: an advancing download re-reports under the same key rather than appending.
+ * One activity as a surface reads it, running or just ended. Plain data: what is done to it goes through
+ * [ActivityKeys.Perform]. [key] identifies it for as long as it is listed, so progress replaces the entry instead of
+ * adding one.
  */
 data class Activity(
     val key: String,
@@ -64,4 +49,30 @@ data class Activity(
     val startedAtMillis: Long,
     val updatedAtMillis: Long,
     val actions: Set<ActivityAction> = emptySet(),
+)
+
+/** An app command that takes a string, as data: its id and what it is run with. */
+data class ActivityCall(val command: String, val argument: String)
+
+/**
+ * One activity as the module whose work it is tells it, in the list an [ActivitySource] names.
+ *
+ * A source lists what is, whole, each time anything changes. It may go on listing one that ended for as long as it
+ * likes: an end already seen, or taken off by the person, is not news again.
+ */
+data class ActivityReport(
+    /** Identifies the activity among those of its source. */
+    val key: String,
+    val kind: ActivityKind,
+    /** What the work is about, a pack's name, as the person wrote it. Not a sentence, and not redacted. */
+    val title: String,
+    val phase: ActivityPhase,
+    val iconUrl: String? = null,
+    /** What can be done to the work, each with the command that does it. */
+    val actions: Map<ActivityAction, ActivityCall> = emptyMap(),
+    /**
+     * Whether an end stays on the surface once the source no longer lists it. True for work whose failure nobody else
+     * keeps. False where not listing it means it no longer holds, a check that found nothing wrong this time.
+     */
+    val lasting: Boolean = true,
 )

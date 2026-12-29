@@ -1,19 +1,33 @@
 package dev.hivens.ui.layers
 
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.currentComposer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.tooling.CompositionData
+import androidx.compose.runtime.tooling.CompositionGroup
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
@@ -21,6 +35,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
 
 /**
@@ -160,6 +175,139 @@ class LayerHostTest {
 
             scene.click(250f, 250f)
             assertEquals(1, dismissed, "a press on nothing outside the modal closes it")
+        }
+    }
+
+    /** Every widget is composed inside a subcomposition of its own, apart from the host. */
+    @Test
+    fun `a value that changes as the layer comes reaches what the layer draws`() {
+        for (late in 0..3) {
+            val layers = WindowLayers()
+            var open by mutableStateOf(false)
+            var value by mutableStateOf("asked")
+            var drawn = ""
+            var throughSlot = ""
+            LayerScene {
+                LayerHost(layers, Modifier.fillMaxSize()) {
+                    BoxWithConstraints {
+                        val captured = value
+                        Layer(visible = open) { drawn = captured }
+                        if (open) SlotDialog(text = { throughSlot = captured })
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                open = true
+                scene.settle(late)
+                value = "answered"
+                scene.settle()
+                assertEquals("answered", drawn, "it changed $late frames after the layer was asked for")
+                assertEquals("answered", throughSlot, "and the slot of a dialog, $late frames after")
+            }
+        }
+    }
+
+    /** The system asks what is at a point of the bar before a press, and semantics is what the window answers it from. */
+    @Test
+    fun `under a menu the whole window says it can be dismissed, and under a dialog it does not`() {
+        val layers = WindowLayers()
+        var menu by mutableStateOf(false)
+        var dismissed = 0
+        val beside = object : PopupPositionProvider {
+            override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) = IntOffset(100, 100)
+        }
+        LayerScene {
+            LayerHost(layers, Modifier.fillMaxSize()) {
+                Layer(visible = !menu, modal = true, onDismissRequest = { dismissed++ }) { Target(x = 0, y = 200) {} }
+                AnchoredLayer(visible = menu, position = beside, modal = true, onDismissRequest = { dismissed++ }) { Box(Modifier.size(50.dp)) }
+            }
+        }.use { scene ->
+            scene.settle()
+            assertEquals(emptyList(), scene.dismissable())
+            menu = true
+            scene.settle()
+            assertEquals(listOf(Rect(0f, 0f, 300f, 300f)), scene.dismissable(dismiss = true))
+            assertEquals(1, dismissed)
+        }
+    }
+
+    private val beneath = object : PopupPositionProvider {
+        override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) = anchorBounds.bottomLeft
+    }
+
+    @Test
+    fun `a menu takes the same place in its layout before it is opened, while it is and after`() {
+        val layers = WindowLayers()
+        var menu by mutableStateOf(false)
+        var parts = -1
+        LayerScene {
+            LayerHost(layers, Modifier.fillMaxSize()) {
+                Layout(content = { AnchoredLayer(visible = menu, position = beneath) { Box(Modifier.size(50.dp)) } }) { measurables, constraints ->
+                    parts = measurables.size
+                    measurables.forEach { val _ = it.measure(constraints) }
+                    layout(0, 0) {}
+                }
+            }
+        }.use { scene ->
+            for (open in listOf(false, true, false)) {
+                menu = open
+                scene.settle()
+                assertEquals(1, parts, "open $open")
+                assertEquals(if (open) 1 else 0, layers.residents.size)
+            }
+        }
+    }
+
+    @Test
+    fun `a menu that was never opened has no layer and follows no position`() {
+        val layers = WindowLayers()
+        var menu by mutableStateOf(false)
+        var composition: CompositionData? = null
+        LayerScene {
+            composition = currentComposer.compositionData
+            LayerHost(layers, Modifier.fillMaxSize()) {
+                Box(Modifier.size(20.dp)) { AnchoredLayer(visible = menu, position = beneath) { Box(Modifier.size(50.dp)) } }
+            }
+        }.use { scene ->
+            fun kept(what: (Any?) -> Boolean) = scene.onScene { checkNotNull(composition).compositionGroups.sumOf { it.count(what) } }
+            fun layersMade() = kept { it is LayerResident }
+            fun positions() = kept { (it as? State<*>)?.value is IntRect }
+
+            scene.settle()
+            assertEquals(0, layersMade())
+            assertEquals(0, positions())
+            menu = true
+            scene.settle()
+            assertTrue(layersMade() > 0)
+            assertTrue(positions() > 0)
+        }
+    }
+
+    @Test
+    fun `a menu opened for the first time is placed in the frame it is composed in`() {
+        val layers = WindowLayers()
+        var menu by mutableStateOf(false)
+        var frame = 0
+        var composed = -1
+        var placed = -1
+        LayerScene {
+            LayerHost(layers, Modifier.fillMaxSize()) {
+                Box(Modifier.size(20.dp)) {
+                    AnchoredLayer(visible = menu, position = beneath) {
+                        SideEffect { if (composed < 0) composed = frame }
+                        Box(Modifier.size(50.dp).onPlaced { if (placed < 0) placed = frame })
+                    }
+                }
+            }
+        }.use { scene ->
+            scene.settle()
+            menu = true
+            repeat(4) {
+                frame++
+                scene.frame()
+            }
+            assertTrue(composed > 0, "the menu was never drawn")
+            assertEquals(composed, placed, "a frame had the menu and no place for it")
         }
     }
 
@@ -341,6 +489,9 @@ class LayerHostTest {
         }
     }
 }
+
+/** How much of what this group and those in it keep is [what]. */
+private fun CompositionGroup.count(what: (Any?) -> Boolean): Int = data.count(what) + compositionGroups.sumOf { it.count(what) }
 
 @Composable
 private fun Named(name: String, names: MutableMap<LayerResident, String>) {

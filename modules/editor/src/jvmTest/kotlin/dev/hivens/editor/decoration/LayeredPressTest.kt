@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -107,7 +107,7 @@ class LayeredPressTest {
 
         fun slot(path: NodePath) = slotChromeModifier(path, false, registry, selected, { selected.value = it }, { _, _ -> }, {})
 
-        val scene = ImageComposeScene(width = 300, height = 300, density = Density(1f)) {
+        val scene = TestScene(width = 300, height = 300, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 Box(Modifier.fillMaxSize()) {
                     Column(Modifier.fillMaxSize().then(slot(page))) {
@@ -159,7 +159,7 @@ class LayeredPressTest {
         val drag = DragController()
         val registry = DropTargetRegistry()
         val rail = WidgetInstance(Container.kind, "rail", JsonObject(emptyMap()))
-        val scene = ImageComposeScene(width = 300, height = 300, density = Density(1f)) {
+        val scene = TestScene(width = 300, height = 300, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 Column {
                     EditableWidgetChrome(

@@ -1,5 +1,13 @@
 package dev.hivens.launcher.mrpack
 
+import dev.hivens.pack.content.PlayersOwn
+import dev.hivens.files.isSameFile
+import dev.hivens.launcher.readingArchive
+import dev.hivens.packs.api.InstanceFolders
+import dev.hivens.pack.content.PackFileRecord
+import dev.hivens.pack.content.PackFileEntry
+import dev.hivens.pack.content.OffName
+import dev.hivens.pack.content.ResourcePackChoice
 import dev.hivens.launcher.util.instanceDirName
 import dev.hivens.transfer.Digest
 import dev.hivens.transfer.DigestAlgorithm
@@ -10,17 +18,17 @@ import dev.hivens.transfer.TransferEngine
 import dev.hivens.files.UnpackBudget
 import dev.hivens.files.UnpackLimits
 import dev.hivens.launch.IJavaManager
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.InstanceRuntime
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
 import dev.hivens.launch.runtime.RuntimeProvisioner
-import dev.hivens.launcher.record.PackFileEntry
-import dev.hivens.launcher.record.PackFileRecord
-import dev.hivens.launcher.record.withBuildOf
+import dev.hivens.pack.apply.withBuildOf
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -59,14 +67,16 @@ class MrpackInstaller(
     private val json: Json,
     private val javaManager: IJavaManager,
     private val runtimeProvisioner: RuntimeProvisioner,
-    private val repository: IPackRepository,
+    private val repository: PackRepository,
     private val dataDir: Path,
 ) {
     private val log = LoggerFactory.getLogger(MrpackInstaller::class.java)
 
+    /** [title] is what the source calls the pack. The archive's own name is often that of the build, and names a pack that came as a file. */
     suspend fun install(
         mrpack: Path,
         source: MrpackSource? = null,
+        title: String? = null,
         iconUrl: String? = null,
         bannerUrl: String? = null,
         onReserveDir: (Path) -> Unit = {},
@@ -77,11 +87,11 @@ class MrpackInstaller(
             val mcVersion = index.dependencies[DEP_MINECRAFT]
                 ?: throw IOException("mrpack has no '$DEP_MINECRAFT' dependency")
             val (loaderName, loaderVersion) = resolveLoader(index.dependencies)
-            val displayName = index.name.ifBlank { "Imported pack" }
+            val displayName = title?.ifBlank { null } ?: index.name.ifBlank { "Imported pack" }
 
             val instanceId = UUID.randomUUID().toString()
             val instanceDirName = instanceDirName(displayName, instanceId)
-            val clientDir = dataDir.resolve("instances").resolve(instanceDirName)
+            val clientDir = InstanceFolders.of(dataDir, instanceDirName)
             // Reserve before createDirectories, so a cancel mid-download can
             // delete exactly this partial dir.
             onReserveDir(clientDir)
@@ -100,7 +110,7 @@ class MrpackInstaller(
             //    Same applier the update uses: against an empty record nothing
             //    counts as unchanged, so every entry is written.
             val overrides = overrideEntries(zip, OVERRIDES) + overrideEntries(zip, CLIENT_OVERRIDES)
-            applyOverrides(zip, clientDir, overrides, emptyMap())
+            applyOverrides(zip, clientDir, overrides, emptyMap(), budgetFor(mrpack), progress = progress)
             val overrideCrcs = overrides.mapNotNull { (path, e) -> e.crc?.let { path to it } }.toMap()
 
             // 3. What the pack put here, before anything else can have been here.
@@ -117,19 +127,20 @@ class MrpackInstaller(
                     archiveCrc32 = overrideCrcs,
                 ),
             )
+            ResourcePackChoice.recordBuild(clientDir, selectionOf(zip, overrides).orEmpty())
 
             // 4. Canonical runtime into the shared roots (idempotent).
             runtimeProvisioner.ensureRuntime(mcVersion, loaderName, loaderVersion, progress)
 
             // Provenance: a Modrinth install stamps origin/id/version from [source]
             // so the update flow can find newer versions; a plain local import
-            // (source == null) stays Local with an id derived from the pack name.
+            // (source == null) stays Local, and has the instance's own id.
             val pinned = (source?.version ?: index.versionId).ifBlank { null }
             val instance = PackInstance(
                 id = instanceId,
                 packRef = PackReference(
                     origin = source?.origin ?: PackOrigin.Local,
-                    id = source?.id ?: sanitize(displayName).lowercase(),
+                    id = source?.id ?: instanceId,
                     version = pinned,
                 ),
                 displayName = displayName,
@@ -145,6 +156,7 @@ class MrpackInstaller(
                     loaderName = loaderName ?: "vanilla",
                     loaderVersion = loaderVersion,
                     javaMajor = javaManager.detectJavaVersion(mcVersion),
+                    javaDeclared = false,
                 ),
             )
             repository.put(instance)
@@ -167,9 +179,18 @@ class MrpackInstaller(
      * way makes the launcher answerable for someone else's pack, and a merge in
      * a directory nobody controls is worse than a plain rule loudly stated.
      *
+     * A world that stands and a list of servers the game has written since are the
+     * player's, whoever brought them: neither is written nor retired, see [PlayersOwn].
+     *
+     * The resource packs the player selected in the game's options stay selected,
+     * until a version selects other packs than the one before it did: then its
+     * selection stands.
+     *
      * An instance with no record (installed before records existed) updates as a
      * full write of the pack's content and deletes nothing at all: not knowing
-     * what was ours, the safe reading is that none of it was.
+     * what was ours, the safe reading is that none of it was. Onto another loader it
+     * is refused before anything is written, since every mod of the old one would
+     * stay beside those of the new.
      *
      * [strictMods] holds `mods/` to the version: a file the version ships there is
      * measured against the disk rather than the record and written unless it holds
@@ -191,7 +212,7 @@ class MrpackInstaller(
         progress: (current: Int, total: Int, filename: String) -> Unit = { _, _, _ -> },
         strictMods: Boolean = false,
     ): PackInstance = withContext(Dispatchers.IO) {
-        val clientDir = dataDir.resolve("instances").resolve(instance.instanceDirName)
+        val clientDir = instance.folderIn(dataDir)
         if (!Files.isDirectory(clientDir)) throw IOException("instance dir is gone: $clientDir")
 
         ZipFile(mrpack.toFile()).use { zip ->
@@ -200,24 +221,35 @@ class MrpackInstaller(
                 ?: throw IOException("mrpack has no '$DEP_MINECRAFT' dependency")
             val (loaderName, loaderVersion) = resolveLoader(index.dependencies)
 
-            // First, before anything is written into the instance. It fills only the
+            // Without a baseline an update cannot retire what the previous
+            // version shipped, and a pack that renames its jars per version, which
+            // is every pack, ends up with both copies installed and a
+            // game that will not start. Reading the old archive costs one small
+            // download and only happens until a record exists.
+            val baseline = PackFileRecord.read(clientDir).ifEmpty { null } ?: installedArchive?.let { baselineFrom(it) }
+            val loaderBefore = instance.cachedManifest?.loaderName
+            if (baseline == null && !strictMods && loaderBefore != null && !loaderBefore.equals(loaderName ?: NO_LOADER, ignoreCase = true)) {
+                throw IOException(
+                    "cannot move ${instance.instanceDirName} from $loaderBefore to ${loaderName ?: NO_LOADER}: nothing says which mods " +
+                        "its pack installed, and they would stay beside the new ones. Reinstall the pack to update it.",
+                )
+            }
+            val old = baseline.orEmpty()
+
+            // Before anything is written into the instance. It fills only the
             // shared roots, so a failure here leaves the instance on the version it
             // was on. Run last, as it was, a failure left the directory on the new
             // version under a record still naming the old Minecraft and loader.
             runtimeProvisioner.ensureRuntime(mcVersion, loaderName, loaderVersion, progress)
 
-            // Without a baseline an update cannot retire what the previous
-            // version shipped, and a pack that renames its jars per version --
-            // which is every pack -- ends up with both copies installed and a
-            // game that will not start. Reading the old archive costs one small
-            // download and only happens until a record exists.
-            val old = PackFileRecord.read(clientDir).ifEmpty {
-                installedArchive?.let { baselineFrom(it) }.orEmpty()
-            }
             val files = index.files.filter { it.env?.client != ENV_UNSUPPORTED }
             // client-overrides wins on a clash, so it is read second.
             val overrides = overrideEntries(zip, OVERRIDES) + overrideEntries(zip, CLIENT_OVERRIDES)
             val ours = files.map { it.path }.toSet() + overrides.keys
+            val theirs = playersOf(clientDir, ours + old.keys, old)
+
+            val selected = selectionOf(zip, overrides)
+            val selectedBefore = ResourcePackChoice.ofBuild(clientDir) ?: installedArchive?.let(::selectionOf)
 
             // A mod the player switched off by its name is the pack's bytes already:
             // put back under its own name rather than fetched again beside it.
@@ -233,7 +265,7 @@ class MrpackInstaller(
                     Files.move(off, safeResolve(clientDir, file.path))
                 }
             }
-            val wanted = files.filter { file -> fetches(clientDir, file, old, strictMods) }
+            val wanted = files.filter { file -> file.path !in theirs && fetches(clientDir, file, old, strictMods) }
             log.info(
                 "mrpack update: {} of {} indexed file(s) need fetching for {}",
                 wanted.size, files.size, instance.instanceDirName,
@@ -244,7 +276,7 @@ class MrpackInstaller(
                 }
             }
 
-            applyOverrides(zip, clientDir, overrides, old, strictMods)
+            applyOverrides(zip, clientDir, overrides.filterKeys { it !in theirs }, old, budgetFor(mrpack), strictMods, selectedBefore, progress)
 
             // Retiring last, not first. A file this version drops is one the old
             // version was still using, so removing it before the replacements are
@@ -252,7 +284,7 @@ class MrpackInstaller(
             // version. The launcher that defines the format deletes first and has
             // no filesystem rollback, and an interrupted update there empties the
             // instance.
-            retire(clientDir, old.keys - ours)
+            retire(clientDir, retiredBy(old.keys, ours) - theirs, ours)
 
             val pinned = (source?.version ?: index.versionId).ifBlank { null }
             val updated = instance.copy(
@@ -264,6 +296,7 @@ class MrpackInstaller(
                     loaderName = loaderName ?: "vanilla",
                     loaderVersion = loaderVersion,
                     javaMajor = javaManager.detectJavaVersion(mcVersion),
+                    javaDeclared = false,
                 ),
             )
 
@@ -271,13 +304,15 @@ class MrpackInstaller(
                 clientDir,
                 PackFileRecord.captureOf(
                     clientDir = clientDir,
-                    paths = ours,
+                    // What is the player's is not recorded as placed, or the next version would find it untouched.
+                    paths = ours - theirs,
                     publishedSha1 = files.mapNotNull { f -> f.hashes[HASH_SHA1]?.let { f.path to it } }.toMap(),
                     archiveCrc32 = overrides.mapNotNull { (path, e) -> e.crc?.let { path to it } }.toMap(),
                 ),
             )
+            ResourcePackChoice.recordBuild(clientDir, selected.orEmpty())
             // The build fields onto the record as it is now: the update took minutes,
-            // and what was written meanwhile (playtime at a game's exit) is not ours.
+            // and what was written meanwhile (playtime as a game runs) is not ours.
             val written = repository.update(instance.id) { it.withBuildOf(updated) } ?: updated
             log.info("mrpack update: {} now at {}", instance.instanceDirName, pinned ?: "an unnamed version")
             written
@@ -291,11 +326,11 @@ class MrpackInstaller(
      * what is on anyone's disk, so the hashes are the ones the index publishes
      * and the sizes and times are unknown. That is enough for the only question
      * asked of a baseline -- which paths were the pack's -- and enough for the
-     * hash comparison that decides whether a file needs fetching again.
+     * hash comparison that decides whether a file needs fetching again. Null where the archive could not be read.
      */
-    private fun baselineFrom(archive: Path): Map<String, PackFileEntry> = runCatching {
+    private fun baselineFrom(archive: Path): Map<String, PackFileEntry>? = runCatching {
         ZipFile(archive.toFile()).use { zip ->
-            if (zip.getEntry(INDEX_NAME) == null) return@use emptyMap()
+            if (zip.getEntry(INDEX_NAME) == null) return@use null
             val index = readIndex(zip)
             val out = HashMap<String, PackFileEntry>()
             index.files.filter { it.env?.client != ENV_UNSUPPORTED }.forEach { file ->
@@ -309,7 +344,7 @@ class MrpackInstaller(
         }
     }.getOrElse {
         log.warn("mrpack update: could not read the installed version's archive; nothing will be retired", it)
-        emptyMap()
+        null
     }
 
     /**
@@ -330,7 +365,7 @@ class MrpackInstaller(
             ?: throw IOException("not a .mrpack: no $INDEX_NAME at the archive root")
         return json.decodeFromString(
             MrpackIndex.serializer(),
-            zip.getInputStream(indexEntry).readBytes().decodeToString(),
+            readingArchive(zip.name) { zip.getInputStream(indexEntry).readBytes() }.decodeToString(),
         )
     }
 
@@ -358,17 +393,27 @@ class MrpackInstaller(
      * edit the player made to a config this version does not care about.
      *
      * [strictMods] holds an override under `mods/` to the disk instead, see [update].
+     * [selectedBefore] is what the version before selects in the game's options, see
+     * [ResourcePackChoice.merge].
+     *
+     * [progress] counts them as a step of its own. An exported pack carries tens of
+     * thousands, and a cancel stops between two of them.
      */
-    private fun applyOverrides(
+    private suspend fun applyOverrides(
         zip: ZipFile,
         clientDir: Path,
         overrides: Map<String, OverrideEntry>,
         old: Map<String, PackFileEntry>,
+        budget: UnpackBudget,
         strictMods: Boolean = false,
+        selectedBefore: List<String>? = null,
+        progress: (current: Int, total: Int, filename: String) -> Unit = { _, _, _ -> },
     ) {
-        val budget = UnpackBudget(UnpackLimits.PACK_CONTENT, "mrpack overrides")
         var written = 0
+        var looked = 0
         for ((relative, entry) in overrides) {
+            currentCoroutineContext().ensureActive()
+            progress(looked++, overrides.size, relative)
             val dest = safeResolve(clientDir, relative)
             val rec = old[relative]
             if (!writes(zip, clientDir, relative, entry, old, strictMods)) continue
@@ -387,7 +432,10 @@ class MrpackInstaller(
             // back the very bytes it was meant to undo.
             val staged = dest.resolveSibling("${dest.fileName}$STAGING_SUFFIX")
             try {
-                zip.getInputStream(zip.getEntry(entry.name)).use { input -> budget.copyTo(input, staged) }
+                readingArchive(entry.name) { zip.getInputStream(zip.getEntry(entry.name)).use { input -> budget.copyTo(input, staged) } }
+                if (relative == ResourcePackChoice.OPTIONS && Files.isRegularFile(dest)) {
+                    Files.write(staged, ResourcePackChoice.merge(Files.readAllBytes(dest), Files.readAllBytes(staged), selectedBefore, othersArePlayers = false))
+                }
                 moveAtomic(staged, dest)
             } catch (e: Throwable) {
                 val _ = runCatching { Files.deleteIfExists(staged) }
@@ -395,8 +443,11 @@ class MrpackInstaller(
             }
             written++
         }
-        log.info("mrpack update: wrote {} of {} override(s)", written, overrides.size)
+        log.info("mrpack: wrote {} of {} override(s)", written, overrides.size)
     }
+
+    private fun budgetFor(archive: Path): UnpackBudget =
+        UnpackBudget(UnpackLimits.packContent(Files.size(archive)), "mrpack overrides")
 
     /**
      * Whether [update] fetches [file]: under [strictMods] a mod is fetched unless
@@ -447,6 +498,8 @@ class MrpackInstaller(
         val missing = ArrayList<String>()
         val changed = ArrayList<String>()
         val turnedOn = ArrayList<String>()
+        val ours = files.map { it.path }.toSet() + overrides.keys
+        val theirs = playersOf(clientDir, ours + old.keys, old)
         fun sort(path: String, state: OnDisk) {
             when (state) {
                 OnDisk.Missing -> missing += path
@@ -456,7 +509,7 @@ class MrpackInstaller(
         }
         // client-overrides wins on a clash, so an override path is judged once,
         // against the entry that would be written, as [update] writes it.
-        files.filter { it.path !in overrides }.forEach { file ->
+        files.filter { it.path !in overrides && it.path !in theirs }.forEach { file ->
             when {
                 file.path.startsWith(MODS_DIR) && Files.isSymbolicLink(safeResolve(clientDir, file.path)) -> changed += file.path
                 switchedBackOn(clientDir, file) != null -> turnedOn += file.path
@@ -464,10 +517,9 @@ class MrpackInstaller(
             }
         }
         overrides.forEach { (path, entry) ->
-            if (writes(zip, clientDir, path, entry, old, strictMods = true)) sort(path, stateOf(zip, clientDir, path, entry))
+            if (path !in theirs && writes(zip, clientDir, path, entry, old, strictMods = true)) sort(path, stateOf(zip, clientDir, path, entry))
         }
-        val ours = files.map { it.path }.toSet() + overrides.keys
-        val retired = (old.keys - ours).filter { relative ->
+        val retired = (retiredBy(old.keys, ours) - theirs).filter { relative ->
             runCatching { Files.isRegularFile(safeResolve(clientDir, relative)) }.getOrDefault(false)
         }
         val mods = LinkedHashMap<String, String>()
@@ -484,7 +536,7 @@ class MrpackInstaller(
      */
     private fun switchedBackOn(clientDir: Path, file: MrpackFile): Path? {
         if (!file.path.startsWith(MODS_DIR) || stateOf(clientDir, file) != OnDisk.Missing) return null
-        val off = safeResolve(clientDir, "${file.path}$DISABLED_SUFFIX")
+        val off = safeResolve(clientDir, OffName.of(file.path))
         if (!Files.isRegularFile(off)) return null
         val sha1 = file.hashes[HASH_SHA1]
         val sha512 = file.hashes[HASH_SHA512]
@@ -495,6 +547,16 @@ class MrpackInstaller(
         }
         return off.takeIf { same }
     }
+
+    /** The resource packs the version in [zip] selects in the game's options, or null where it leaves them be. */
+    private fun selectionOf(zip: ZipFile, overrides: Map<String, OverrideEntry>): List<String>? {
+        val entry = overrides[ResourcePackChoice.OPTIONS] ?: return null
+        return ResourcePackChoice.selectedIn(readingArchive(entry.name) { zip.getInputStream(zip.getEntry(entry.name)).use { it.readBytes() } })
+    }
+
+    private fun selectionOf(archive: Path): List<String>? = runCatching {
+        ZipFile(archive.toFile()).use { zip -> selectionOf(zip, overrideEntries(zip, OVERRIDES) + overrideEntries(zip, CLIENT_OVERRIDES)).orEmpty() }
+    }.getOrNull()
 
     /** The file name of [path] when it sits directly in `mods/`, where the loader reads it. */
     private fun topLevelMod(path: String): String? =
@@ -542,12 +604,28 @@ class MrpackInstaller(
         Files.size(file) != rec.size || Files.getLastModifiedTime(file).toMillis() != rec.mtimeMs
     }.getOrDefault(false)
 
-    /** Drops files this version no longer ships, and any directory they emptied. */
-    private fun retire(clientDir: Path, gone: Set<String>) {
+    /**
+     * What a version that places [ours] retires of what the one before placed. Never the game's options: from the first
+     * start on they are the player's, whoever shipped the file.
+     */
+    private fun retiredBy(placed: Set<String>, ours: Set<String>): Set<String> = placed - ours - ResourcePackChoice.OPTIONS
+
+    /** Those of [paths] in [clientDir] that are the player's by now, see [PlayersOwn]. [old] is what the version before placed. */
+    private fun playersOf(clientDir: Path, paths: Set<String>, old: Map<String, PackFileEntry>): Set<String> {
+        val worlds = PlayersOwn.worldsIn(clientDir, paths)
+        val servers = safeResolve(clientDir, PlayersOwn.SERVERS)
+        val keepsServers = Files.isRegularFile(servers) && old[PlayersOwn.SERVERS]?.let { !touchedSince(servers, it) } != true
+        return paths.filterTo(HashSet()) { PlayersOwn.worldOf(it) in worlds || (keepsServers && it == PlayersOwn.SERVERS) }
+    }
+
+    /** Drops files this version no longer ships, and any directory they emptied. One that [ours] names in other letters may be the very file it placed. */
+    private fun retire(clientDir: Path, gone: Set<String>, ours: Set<String>) {
         if (gone.isEmpty()) return
+        val placed = ours.associateBy { it.lowercase() }
         var removed = 0
         for (relative in gone) {
             val target = runCatching { safeResolve(clientDir, relative) }.getOrElse { continue }
+            if (placed[relative.lowercase()]?.let { isSameFile(target, safeResolve(clientDir, it)) } == true) continue
             runCatching { if (Files.deleteIfExists(target)) removed++ }
                 .onFailure { log.warn("mrpack update: could not retire {}", relative, it) }
             // Only ever succeeds on a directory nothing else is using, so a
@@ -574,6 +652,7 @@ class MrpackInstaller(
         sha1: String,
         size: Long = -1L,
         source: MrpackSource,
+        title: String? = null,
         iconUrl: String? = null,
         bannerUrl: String? = null,
         onReserveDir: (Path) -> Unit = {},
@@ -588,7 +667,7 @@ class MrpackInstaller(
         transfers.fetch(
             Transfer(url = url, dest = archive, expect = Digest(DigestAlgorithm.SHA1, sha1), size = size, skip = SkipIfPresent.ByDigest),
         )
-        val instance = install(archive, source, iconUrl, bannerUrl, onReserveDir, progress)
+        val instance = install(archive, source, title, iconUrl, bannerUrl, onReserveDir, progress)
         // Dropped only once the install is through. A failure leaves the archive for
         // the next attempt to continue from instead of pulling it again.
         val _ = runCatching { Files.deleteIfExists(archive) }
@@ -596,16 +675,15 @@ class MrpackInstaller(
     }
 
     /**
-     * Maps the index `dependencies` to (registry loader id, version). Modrinth
-     * names the loader entry `forge` / `neoforge` / `fabric-loader` /
-     * `quilt-loader`; this project's registry uses `forge` / `neoforge` /
-     * `fabric` / `quilt`. Returns (null, "") for a vanilla pack (no loader dep).
+     * Maps the index `dependencies` to (loader id, version). Beside the game the format names the loader there, by a
+     * name of its own (`fabric-loader`), and which loader that is is asked of the ones brought in. One nobody brought keeps
+     * the name the index gives it, so the runtime refuses the pack by that name rather than start it as vanilla.
+     * Returns (null, "") for a vanilla pack (no loader dep).
      */
     internal fun resolveLoader(dependencies: Map<String, String>): Pair<String?, String> {
-        for ((depKey, loaderId) in LOADER_KEYS) {
-            dependencies[depKey]?.let { return loaderId to it }
-        }
-        return null to ""
+        val named = dependencies.filterKeys { it != DEP_MINECRAFT }
+        for ((key, version) in named) runtimeProvisioner.loaders.called(key)?.let { return it.loader to version }
+        return named.entries.firstOrNull()?.toPair() ?: (null to "")
     }
 
     /**
@@ -616,20 +694,23 @@ class MrpackInstaller(
      * fetched unverified: a hostile index can simply omit sha1, so treating a
      * missing hash as "skip the check" is a content-substitution hole.
      *
-     * Every url the entry lists is kept as a mirror, in the index's own order.
+     * Every url the entry lists is kept as a mirror, in the index's own order. The
+     * format asks for https, and an address of any other kind is none: a pack made to
+     * would have the launcher ask whatever answers on the person's own network.
      */
     private fun transferFor(file: MrpackFile, clientDir: Path): Transfer {
         val dest = safeResolve(clientDir, file.path)
-        if (file.downloads.isEmpty()) throw IOException("mrpack file ${file.path} has no download URL")
+        val downloads = file.downloads.filter { it.startsWith("https://", ignoreCase = true) }
+        if (downloads.isEmpty()) throw IOException("mrpack file ${file.path} has no https download URL")
         val expect = file.hashes[HASH_SHA512]?.let { Digest(DigestAlgorithm.SHA512, it) }
             ?: file.hashes[HASH_SHA1]?.let { Digest(DigestAlgorithm.SHA1, it) }
             ?: throw IOException("mrpack file ${file.path} pins no sha1/sha512; refusing unverifiable download")
         return Transfer(
-            url = file.downloads.first(),
+            url = downloads.first(),
             dest = dest,
             expect = expect,
             size = file.fileSize,
-            mirrors = file.downloads.drop(1),
+            mirrors = downloads.drop(1),
         )
     }
 
@@ -665,15 +746,7 @@ class MrpackInstaller(
         const val DOWNLOADS_DIR = "downloads"
         const val STAGING_SUFFIX = ".nexira-staged"
         const val MODS_DIR = "mods/"
-        const val DISABLED_SUFFIX = ".disabled"
-
-        /** Modrinth dependency key -> LoaderRegistry id, checked in this order. */
-        val LOADER_KEYS = linkedMapOf(
-            "neoforge" to "neoforge",
-            "forge" to "forge",
-            "fabric-loader" to "fabric",
-            "quilt-loader" to "quilt",
-        )
+        const val NO_LOADER = "vanilla"
     }
 }
 
@@ -700,7 +773,7 @@ data class MrpackDivergence(
  * Provenance for an installed `.mrpack`: the [PackOrigin] plus a source-local id
  * and version stamped onto the resulting instance. Passed for a Modrinth install
  * (origin Modrinth, id = project id); a plain local import omits it and stays
- * Local with an id derived from the pack name.
+ * Local under the instance's own id.
  */
 data class MrpackSource(
     val origin: PackOrigin,

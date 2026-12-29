@@ -28,18 +28,18 @@ data class JvmPreset(
 /**
  * Curated catalog of presets. Each carries its own user-facing
  * [JvmPreset.description] so users learn something about JVM tuning by
- * reading the picker. Order matters: the UI lists top-to-bottom and
- * the first entry is the default selection.
+ * reading the picker. None is chosen for anybody: a pack with no arguments
+ * of its own runs on the JVM's settings.
  */
 object JvmArgsPresets {
 
     val Aikar = JvmPreset(
         id = "aikar",
-        displayName = "Aikar's flags (modded MC)",
-        description = "Canonical G1GC recipe maintained by the PaperMC team. " +
-            "Tuned for sustained modded-MC workloads with heaps 4-12 GB. " +
-            "Reduces frame-time spikes from GC and is the de-facto default " +
-            "for serious modded play.",
+        displayName = "Aikar's, for servers (PaperMC)",
+        description = "G1GC recipe of the PaperMC team, tuned for a server with " +
+            "a heap of 4-12 GB. It starts a concurrent cycle at 15% of the heap, " +
+            "so a client with a large pack collects almost all the time and " +
+            "pays for it in background CPU.",
         config = JvmConfig(
             gc = GcChoice.G1,
             g1 = G1Tuning.AikarDefaults,
@@ -72,14 +72,13 @@ object JvmArgsPresets {
 
     val VanillaG1 = JvmPreset(
         id = "vanilla-g1",
-        displayName = "Vanilla / stock G1",
-        description = "JVM defaults with no overrides. Equivalent to passing no " +
-            "GC tuning at all. Suitable for vanilla Minecraft or a handful of " +
-            "mods. Good A/B baseline against Aikar's when diagnosing issues.",
+        displayName = "Stock G1",
+        description = "G1GC and no other flag. The JVM moves the threshold it " +
+            "collects at by what the game does, which suits a client, modded or not.",
         config = JvmConfig(
             gc = GcChoice.G1,
             g1 = G1Tuning.Stock,
-            perf = PerfFlags.Conservative,
+            perf = PerfFlags.None,
         ),
         minRecommendedHeapMb = 0,
         minJavaVersion = 8,
@@ -149,14 +148,11 @@ object JvmArgsPresets {
 
     /** All built-in presets, in display order. */
     val all: List<JvmPreset> = listOf(
+        VanillaG1,
         Aikar,
         HeavyModded,
-        VanillaG1,
         ZgcLowLatency,
         ShenandoahLowLatency,
         Throughput,
     )
-
-    /** Default for new users -- Aikar covers the 95% case. */
-    val default: JvmPreset = Aikar
 }

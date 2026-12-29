@@ -15,12 +15,17 @@ public final class dev/hivens/audio/api/AudioLatency : java/lang/Enum {
 
 public abstract interface class dev/hivens/audio/api/AudioOutput {
 	public static final field Companion Ldev/hivens/audio/api/AudioOutput$Companion;
-	public abstract fun open (Ldev/hivens/audio/api/AudioStream;)Ldev/hivens/skinema/audio/PcmSink;
+	public fun onLost (Lkotlin/jvm/functions/Function0;)Ljava/lang/AutoCloseable;
+	public abstract fun open (Ldev/hivens/audio/api/AudioStream;)Ldev/hivens/libsound/AudioSink;
 }
 
 public final class dev/hivens/audio/api/AudioOutput$Companion {
 	public final fun getFound ()Ldev/hivens/audio/api/AudioOutput;
 	public final fun getNone ()Ldev/hivens/audio/api/AudioOutput;
+}
+
+public final class dev/hivens/audio/api/AudioOutput$DefaultImpls {
+	public static fun onLost (Ldev/hivens/audio/api/AudioOutput;Lkotlin/jvm/functions/Function0;)Ljava/lang/AutoCloseable;
 }
 
 public final class dev/hivens/audio/api/AudioRole : java/lang/Enum {

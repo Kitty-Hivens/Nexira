@@ -50,7 +50,7 @@ kotlin {
             dependencies {
                 api(project(":modules:background-api"))
                 api(project(":ui:pixel-art"))
-                // Movements are roles of the motion axis, so the person's look and reduced motion reach them.
+                // Movements are roles of the motion axis, so the person's look reaches them.
                 api(project(":look:motion-api"))
                 // Presses ask the cursor axis for their pointer, so the person's look decides it.
                 api(project(":look:cursor-api"))
@@ -62,6 +62,7 @@ kotlin {
 
         getByName("jvmTest") {
             dependencies {
+                implementation(project.dependencies.testFixtures(project(":host:toolkit-compose")))
                 implementation(kotlin("test"))
                 // The faces drawn off screen, which needs Skia for this machine.
                 implementation(compose.desktop.currentOs)

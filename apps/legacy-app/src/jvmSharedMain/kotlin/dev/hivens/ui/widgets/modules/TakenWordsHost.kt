@@ -3,7 +3,7 @@ package dev.hivens.ui.widgets.modules
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleStrings
-import dev.hivens.widget.api.TakenWords
+import dev.hivens.module.api.TakenWords
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -15,7 +15,7 @@ import org.slf4j.LoggerFactory
 
 /**
  * The words the launcher ships under its own namespace, then those of every module compiled into
- * the build, brought in or not, in the build's order: what the language module looks up before any
+ * the build, in the build's order: what the language module looks up before any
  * jar is loaded, the window the launcher boots in among them. An owner whose words cannot be read is
  * left out and logged, and costs only its own words.
  */

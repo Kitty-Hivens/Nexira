@@ -12,6 +12,7 @@ import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.AccountView
 import dev.hivens.accounts.api.ProviderView
 import dev.hivens.accounts.api.RemovalView
+import dev.hivens.accounts.api.SessionState
 import dev.hivens.accounts.api.SignInFlow
 import dev.hivens.i18n.api.LocalTranslator
 import dev.hivens.profile.page.ProfilePageModule
@@ -47,15 +48,17 @@ import org.junit.jupiter.api.Tag
 class SignInFormResizeTest {
 
     private val data = SourceRegistry().apply {
+        register(AccountKeys.Session, flowSource(MutableStateFlow<SessionState>(SessionState.SignedOut)))
         register(AccountKeys.Accounts, flowSource(MutableStateFlow<List<AccountView>>(emptyList())))
         register(AccountKeys.SignIns, flowSource(MutableStateFlow<Map<String, SignInFlow>>(emptyMap())))
-        register(AccountKeys.Providers, flowSource(MutableStateFlow(listOf(ProviderView(AccountKeys.SMARTYCRAFT, "SmartyCraft", ProviderView.PASSWORD)))))
+        register(AccountKeys.Providers, flowSource(MutableStateFlow(listOf(ProviderView("smartycraft", "SmartyCraft", ProviderView.PASSWORD)))))
         register(AccountKeys.Remember, flowSource(MutableStateFlow(false)))
         register(AccountKeys.Removals, flowSource(MutableStateFlow(emptyMap<String, RemovalView>())))
     }
 
     private val commands = CommandRegistry().apply {
-        register(AccountKeys.SignInSmartyCraft, command { })
+        register(AccountKeys.SignInPassword, command { })
+        register(AccountKeys.SignInDeviceCode, command { })
         register(AccountKeys.SignInOffline, command { })
         register(AccountKeys.SignInCode, command { })
         register(AccountKeys.CancelSignIn, command { })
@@ -66,7 +69,6 @@ class SignInFormResizeTest {
     }
 
     private val app: LevelScope = testGraph { graph ->
-        levelServices()
         single { LevelScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
     }.get()
 
@@ -76,11 +78,11 @@ class SignInFormResizeTest {
 
     private val page = containerOf(
         "screen.profile",
-        "account" to SlotContent(listOf(WidgetInstance(WidgetKind("profile.account.section"), "account"))),
+        "signin" to SlotContent(listOf(WidgetInstance(WidgetKind("profile.signin"), "signin"))),
     )
 
     @Test
-    fun `a half filled form keeps its name and password through both layouts`() = onEventThread {
+    fun `a half filled form keeps its name and password through both layouts`() = run {
         val room = mutableStateOf(WIDE)
         TypingScene(WIDE, 800) {
             CompositionLocalProvider(LocalTranslator provides words.current.value) {

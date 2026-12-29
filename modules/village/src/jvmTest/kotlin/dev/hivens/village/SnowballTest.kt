@@ -1,6 +1,6 @@
 package dev.hivens.village
 
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -9,7 +9,6 @@ import dev.hivens.background.api.BackgroundFrame
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import java.time.LocalDateTime
-import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -112,9 +111,9 @@ class SnowballTest {
         val frames = ArrayList<ByteArray>()
         var knocked = false
         var at = Offset.Zero
-        SwingUtilities.invokeAndWait {
+        run {
             val stage = Stage()
-            val scene = ImageComposeScene(960, 540, density = Density(1f)) {
+            val scene = TestScene(960, 540, density = Density(1f)) {
                 VillageScene(BackgroundFrame(), Modifier, stage) { noon }
             }
             try {

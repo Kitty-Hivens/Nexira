@@ -1,5 +1,6 @@
 package dev.hivens.catalogue.pack.page
 
+import dev.hivens.system.api.SystemApi
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.catalogue.kit.CatalogueKitModule
@@ -29,7 +30,7 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
 /**
- * A catalogue pack's page as the application carries it: compiled in, and brought in by a document that names [ID].
+ * A catalogue pack's page as the application carries it: compiled in.
  * It answers the page's API: it declares the value the page is opened with and what the page hands its own widgets,
  * contributes the screen, and brings the screen's widget and the header, tabs and pane its widgets draw. A video the page
  * opens plays over the window through the media module, where one is brought in.
@@ -55,6 +56,7 @@ object CataloguePackPageModule : CompiledModule {
     // pack's page it goes on to, the way back, the window's video, the words by the language module and the look the
     // kits read.
     override val uses: Map<String, ApiVersion> = mapOf(
+        SystemApi.ID to SystemApi.VERSION,
         CatalogueApi.ID to CatalogueApi.VERSION,
         PacksApi.ID to PacksApi.VERSION,
         PackPageApi.ID to PackPageApi.VERSION,

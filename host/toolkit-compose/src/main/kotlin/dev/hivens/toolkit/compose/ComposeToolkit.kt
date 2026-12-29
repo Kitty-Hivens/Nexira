@@ -15,7 +15,9 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerButtons
+import androidx.compose.ui.input.pointer.PointerButton as ComposeButton
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.platform.FrameRecomposer
 import androidx.compose.ui.platform.PlatformContext
@@ -135,7 +137,7 @@ class ComposeToolkit @JvmOverloads constructor(
 class ComposeUi(val body: @Composable () -> Unit)
 
 /** One Compose tree in one window: the scene, the recomposer, the input bridge and the frame. */
-private class ComposeRoot(
+internal class ComposeRoot(
     private val platform: Platform,
     window: Window,
     private val target: DrawTarget,
@@ -235,6 +237,9 @@ private class ComposeRoot(
     /** Whether the pointer is hidden right now, because the interface asked for [NoPointer] over what it is on. */
     private var hidden = false
 
+    /** The time pointer events are stamped with, set by a test that times a gesture. Null is Compose's own clock. */
+    internal var eventTime: Long? = null
+
     /** Set from the first write nobody has been told of until they are, so a hundred writes are one word. */
     private val untold = AtomicBoolean(false)
 
@@ -285,31 +290,22 @@ private class ComposeRoot(
             is PlatformEvent.ScaleChanged -> if (event.scale > 0f) scene.density = Density(event.scale)
             is PlatformEvent.PointerMoved -> {
                 at = Offset(event.x, event.y)
-                scene.sendPointerEvent(PointerEventType.Move, at, buttons = buttons())
+                pointer(PointerEventType.Move)
             }
             is PlatformEvent.PointerButtonChanged -> {
                 at = Offset(event.x, event.y)
                 if (event.down) down += event.button else down -= event.button
-                scene.sendPointerEvent(
-                    eventType = if (event.down) PointerEventType.Press else PointerEventType.Release,
-                    position = at,
-                    buttons = buttons(),
+                pointer(
+                    if (event.down) PointerEventType.Press else PointerEventType.Release,
                     button = composeButton(event.button),
                 )
             }
             is PlatformEvent.Scrolled -> {
                 at = Offset(event.x, event.y)
-                scene.sendPointerEvent(
-                    eventType = PointerEventType.Scroll,
-                    position = at,
-                    scrollDelta = Offset(event.dx, event.dy),
-                    buttons = buttons(),
-                )
+                pointer(PointerEventType.Scroll, scrollDelta = Offset(event.dx, event.dy))
             }
             // Only leaving is reported. Coming in is the next move, which carries a position, and a crossing does not.
-            is PlatformEvent.PointerCrossed -> if (!event.inside) {
-                scene.sendPointerEvent(PointerEventType.Exit, at, buttons = buttons())
-            }
+            is PlatformEvent.PointerCrossed -> if (!event.inside) pointer(PointerEventType.Exit)
             is PlatformEvent.KeyChanged -> scene.sendKeyEvent(
                 KeyEvent(
                     key = composeKey(event.key),
@@ -334,6 +330,12 @@ private class ComposeRoot(
     }
 
     override fun takesPress(x: Float, y: Float): Boolean = !closed && pressables.at(x, y)
+
+    /** A key event straight into the scene, and whether anything took it, for a test that models a host's fallback. */
+    fun sendKeyEvent(event: KeyEvent): Boolean = scene.sendKeyEvent(event)
+
+    /** The semantics of every tree the scene shows, for a test that reads what is on screen. */
+    val semanticsOwners: Collection<SemanticsOwner> get() = pressables.trees
 
     override fun draw(nanos: Long) {
         if (closed) return
@@ -381,6 +383,22 @@ private class ComposeRoot(
             block.run()
         }
         return Runnable { waiting.cancel() }
+    }
+
+    /** A finger on the scene, which no event of the platform tells of. For a test of what a phone does. */
+    fun touch(type: PointerEventType, at: Offset) {
+        scene.sendPointerEvent(type, at, type = PointerType.Touch)
+    }
+
+    private fun pointer(type: PointerEventType, scrollDelta: Offset = Offset.Zero, button: ComposeButton? = null) {
+        val time = eventTime
+        if (time == null) {
+            scene.sendPointerEvent(type, at, scrollDelta = scrollDelta, buttons = buttons(), button = button)
+        } else {
+            scene.sendPointerEvent(
+                type, at, scrollDelta = scrollDelta, timeMillis = time, buttons = buttons(), button = button,
+            )
+        }
     }
 
     private fun buttons(): PointerButtons = PointerButtons(
@@ -596,8 +614,8 @@ private class ComposeClipboard(
 /**
  * [held] in the shape Compose's text menu asks synchronously.
  *
- * Read only on the platform's thread, as the contract asks. Asked from anywhere else it says there is nothing on it
- * rather than break that rule, and a write from elsewhere is sent there.
+ * Read only on the platform's thread, as the contract asks. Asked from anywhere else it logs that and answers that
+ * there is nothing on it, and a write from elsewhere is sent there.
  */
 internal class HeldClipboard(
     private val held: SystemClipboard,
@@ -610,7 +628,7 @@ internal class HeldClipboard(
         if (isDataFlavorAvailable(DataFlavor.stringFlavor)) arrayOf(DataFlavor.stringFlavor) else emptyArray()
 
     override fun isDataFlavorAvailable(flavor: DataFlavor): Boolean =
-        flavor == DataFlavor.stringFlavor && platform.onMain() && held.hasText()
+        flavor == DataFlavor.stringFlavor && readable() && held.hasText()
 
     override fun getData(flavor: DataFlavor): Any =
         text()?.takeIf { flavor == DataFlavor.stringFlavor } ?: throw UnsupportedFlavorException(flavor)
@@ -620,7 +638,11 @@ internal class HeldClipboard(
         if (platform.onMain()) held.put(text) else platform.main.dispatch(EmptyCoroutineContext) { held.put(text) }
     }
 
-    private fun text(): String? = if (platform.onMain()) held.text() else null
+    private fun text(): String? = if (readable()) held.text() else null
+
+    private fun readable(): Boolean = platform.onMain().also {
+        if (!it) LoggerFactory.getLogger(HeldClipboard::class.java).warn("The clipboard was asked off the platform's thread, and nothing was read")
+    }
 }
 
 /**

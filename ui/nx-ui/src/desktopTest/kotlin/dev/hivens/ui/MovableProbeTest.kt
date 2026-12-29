@@ -11,7 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
@@ -44,7 +44,7 @@ class MovableProbeTest {
         var inA by mutableStateOf(true)
         var bump: (() -> Unit)? = null
 
-        val scene = ImageComposeScene(width = 200, height = 200, density = Density(1f)) {
+        val scene = TestScene(width = 200, height = 200, density = Density(1f)) {
             val body: @Composable () -> Unit = {
                 var n by remember { mutableStateOf(0) }
                 bump = { n++ }

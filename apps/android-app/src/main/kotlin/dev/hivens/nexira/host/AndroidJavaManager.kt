@@ -25,7 +25,6 @@ class AndroidJavaManager(
         return installer.ensure(release, onProgress)
     }
 
-    override suspend fun getJavaPath(version: String): Path = getJavaPathForMajor(detectJavaVersion(version))
 
     override suspend fun getJavaPathForMajor(javaMajor: Int, onProgress: (String) -> Unit): Path {
         val home = homeFor(javaMajor, onProgress) ?: throw IOException("Java $javaMajor is not available on this device")

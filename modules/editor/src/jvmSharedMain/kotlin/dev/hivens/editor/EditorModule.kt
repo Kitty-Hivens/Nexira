@@ -1,5 +1,8 @@
 package dev.hivens.editor
 
+import dev.hivens.window.input.api.WindowInputApi
+import dev.hivens.rails.api.RailsApi
+import dev.hivens.system.api.SystemApi
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.ui.layers.UiLayersApi
 import androidx.compose.runtime.Composable
@@ -31,8 +34,13 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.services.ScopeLevel
 import dev.hivens.scope.SourceKey
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import org.slf4j.LoggerFactory
+
+private val log = LoggerFactory.getLogger("EditorSession")
 
 /**
  * The editor: the resident that arranges the composition it is drawn in. It changes the interface through the
@@ -55,6 +63,9 @@ object EditorModule : CompiledModule {
     // Where a widget shows is named by the screens the pages list, the words by the language module, and the kit it
     // is drawn with reads the look's axes, and the editor runs without any of them.
     override val uses: Map<String, ApiVersion> = mapOf(
+        WindowInputApi.ID to WindowInputApi.VERSION,
+        RailsApi.ID to RailsApi.VERSION,
+        SystemApi.ID to SystemApi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,
@@ -90,7 +101,16 @@ class EditorSession internal constructor(services: LevelServices, scope: Corouti
     val presets: PresetRepository = PresetRepository(files.claimed(PRESETS), PresetJson, files::publish)
 
     /** The editor's one way to change the document. */
-    val editor: DocumentEditor = DocumentEditor(document, scope, copyState = states::copy)
+    val editor: DocumentEditor = DocumentEditor(
+        document,
+        scope,
+        copyState = states::copy,
+        keepFound = { found ->
+            scope.launch(Dispatchers.IO) {
+                runCatching { presets.save(PresetRepository.FOUND, found) }.onFailure { log.warn("The interface as it was before arranging could not be kept", it) }
+            }
+        },
+    )
 
     // What an undo or a preset can bring back, whose state the host keeps although the document holds none of it.
     private val held = states.hold { editor.heldIds() + presets.referencedInstanceIds() }

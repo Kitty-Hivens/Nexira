@@ -43,6 +43,7 @@ public final class dev/hivens/look/sound/api/SoundCue {
 
 public final class dev/hivens/look/sound/api/SoundKt {
 	public static final fun rememberSound (Ldev/hivens/look/sound/api/SoundRole;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function1;
+	public static final fun rememberSounds (Landroidx/compose/runtime/Composer;I)Ldev/hivens/look/sound/api/Sounds;
 }
 
 public final class dev/hivens/look/sound/api/SoundRole : java/lang/Enum {
@@ -58,5 +59,11 @@ public final class dev/hivens/look/sound/api/SoundRole : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/look/sound/api/SoundRole;
 	public static fun values ()[Ldev/hivens/look/sound/api/SoundRole;
+}
+
+public final class dev/hivens/look/sound/api/Sounds {
+	public static final field $stable I
+	public final fun play (Ldev/hivens/look/sound/api/SoundRole;FF)V
+	public static synthetic fun play$default (Ldev/hivens/look/sound/api/Sounds;Ldev/hivens/look/sound/api/SoundRole;FFILjava/lang/Object;)V
 }
 

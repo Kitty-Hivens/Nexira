@@ -1,18 +1,16 @@
 package dev.hivens.launcher.di
 
-import dev.hivens.auth.AccountStore
-import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.ICredentialStore
 import dev.hivens.launch.IJavaManager
 import dev.hivens.launch.ILauncherService
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
+import dev.hivens.pack.store.xodus.XodusPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.update.PackUpdater
-import dev.hivens.launcher.CrashReporter
-import dev.hivens.launcher.PackInstallService
+import dev.hivens.launcher.PackImportService
+import dev.hivens.launcher.update.PackUpdateService
 import dev.hivens.launcher.bootstrap.LauncherBootstrap
 import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.platform.PlatformPaths
+import dev.hivens.libvault.SecretVault
 import dev.hivens.services.HostApi
 import java.nio.file.Files
 import java.nio.file.Path
@@ -21,7 +19,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertSame
 
 /**
  * The assembled graph, the way the entry points start it: through the bootstrap's own
@@ -44,12 +41,13 @@ class LauncherGraphTest {
         dir = Files.createTempDirectory("nexira-graph")
         val paths = PlatformPaths(dir)
         val boot = LauncherBootstrap.finishBoot(
-            LauncherBootstrap.Core(paths, CrashReporter(paths)),
+            LauncherBootstrap.Core(paths),
             { graph ->
                 // The real declarations resolve the per-user paths of the machine
                 // the test runs on; these stand in for them.
                 graph.services.standIn(PlatformPaths::class, paths)
                 graph.services.standIn(Path::class, paths.dataDir)
+                graph.services.standIn(PackRepository::class, XodusPackRepository(paths.dataDir))
             },
         )
         graph = boot.graph
@@ -57,7 +55,7 @@ class LauncherGraphTest {
 
     @AfterTest
     fun stop() {
-        val _ = runCatching { graph.get<IPackRepository>().let { (it as? AutoCloseable)?.close() } }
+        val _ = runCatching { graph.get<PackRepository>().let { (it as? AutoCloseable)?.close() } }
         graph.close()
         dir.toFile().deleteRecursively()
     }
@@ -68,17 +66,15 @@ class LauncherGraphTest {
         assertNotNull(graph.get<ILauncherService>())
         assertNotNull(graph.get<LauncherController>())
         assertNotNull(graph.get<IJavaManager>())
-        assertNotNull(graph.get<PackUpdater>())
-        assertNotNull(graph.get<PackInstallService>())
-        assertNotNull(graph.get<AuthProviderRegistry>())
+        assertNotNull(graph.get<PackUpdateService>())
+        assertNotNull(graph.get<PackImportService>())
     }
 
     @Test
-    fun `the account store is the host's alone until the host offers it`() {
-        // A module would read it only where the host offers it under the API it declared,
-        // and this graph holds the account store and the session tokens.
-        assertNotNull(graph.get<AccountStore>())
-        assertNull(graph.services.viewOf(graph.app, "a.module").find(AccountStore::class), "a module reached the account store unasked")
+    fun `the vault is the host's alone until the host offers it`() {
+        // A module would read it only where the host offers it under the gate it declared.
+        assertNotNull(graph.get<SecretVault>())
+        assertNull(graph.services.viewOf(graph.app, "a.module").find(SecretVault::class), "a module reached the vault unasked")
     }
 
     @Test
@@ -87,11 +83,5 @@ class LauncherGraphTest {
         graph.services.declaredLevels().filterValues { it == dev.hivens.services.ScopeLevel.App }.keys.forEach { type ->
             assertNotNull(graph.app.hostServices.find(type), "${type.qualifiedName} could not be made")
         }
-    }
-
-    @Test
-    fun `the account store and the credential store are one object`() {
-        // Two instances would mean a login saved through one is invisible to the other.
-        assertSame(graph.get<AccountStore>(), graph.get<ICredentialStore>())
     }
 }

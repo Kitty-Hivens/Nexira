@@ -1,6 +1,8 @@
 package dev.hivens.catalogue
 
+import dev.hivens.pack.content.PackFileRecord
 import dev.hivens.catalogue.api.BROWSE_KINDS
+import dev.hivens.catalogue.api.BrowseAim
 import dev.hivens.catalogue.api.BrowseSort
 import dev.hivens.catalogue.api.BrowseTarget
 import dev.hivens.catalogue.api.BrowseView
@@ -14,12 +16,11 @@ import dev.hivens.catalogue.api.SourceOption
 import dev.hivens.catalogue.api.SourceOptionSet
 import dev.hivens.catalogue.api.SourceView
 import dev.hivens.catalogue.api.TagSearch
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
+import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launcher.instance.ContentDestination
-import dev.hivens.launcher.instance.PackPlacedContent
 import dev.hivens.launcher.instance.takesFromPlayer
-import dev.hivens.launcher.modrinth.acceptedLoaders
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -61,9 +62,16 @@ class BrowseState(
     private val scope: CoroutineScope,
     /** Where the pack is read off disk. */
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    /** The loaders whose builds a loader runs on a Minecraft version. With no launch in the build each runs its own. */
+    private val buildsFor: (loader: String, mcVersion: String) -> List<String> = LoaderRegistry()::buildsFor,
 ) {
-    constructor(sources: StateFlow<List<SourceView>>, packs: IPackRepository, instancesDir: Path, scope: CoroutineScope) :
-        this(sources, { id -> packs.get(id) }, instancesDir, scope)
+    constructor(
+        sources: StateFlow<List<SourceView>>,
+        packs: PackRepository,
+        instancesDir: Path,
+        scope: CoroutineScope,
+        buildsFor: (loader: String, mcVersion: String) -> List<String>,
+    ) : this(sources, { id -> packs.get(id) }, instancesDir, scope, buildsFor = buildsFor)
 
     private data class State(
         val kind: ProjectKind? = null,
@@ -72,7 +80,7 @@ class BrowseState(
         val sort: BrowseSort = BrowseSort.Relevance,
         val targetId: String? = null,
         val resolved: Resolved? = null,
-        val aimingAt: String? = null,
+        val aim: BrowseAim? = null,
         val chosen: Map<String, Set<SearchFilter>> = emptyMap(),
         val unlocked: Set<FilterField> = emptySet(),
         val hideInstalled: Boolean = false,
@@ -137,16 +145,16 @@ class BrowseState(
     }
 
     /**
-     * Opens a browse into [packId]: the pack becomes the target, and once it is read the
-     * search moves to a kind it takes. Each ask aims again, however many times the same
-     * pack's browse was visited.
+     * Opens a browse as [aim] asks: its pack becomes the target, and once it is read the
+     * search moves to the kind asked for, or to one the pack takes. Each ask aims again,
+     * however many times the same pack's browse was visited.
      */
-    fun aimAt(packId: String) {
+    fun aimAt(aim: BrowseAim) {
         change { s ->
-            val next = if (packId != s.targetId) s.copy(targetId = packId, unlocked = emptySet()) else s
-            next.copy(aimingAt = packId)
+            val next = if (aim.packId != s.targetId) s.copy(targetId = aim.packId, unlocked = emptySet()) else s
+            next.copy(aim = aim)
         }
-        read(packId)
+        read(aim.packId)
     }
 
     /** Asks for [pick]'s filter, or drops it when it is already chosen either way. */
@@ -238,7 +246,7 @@ class BrowseState(
             return
         }
         val resolved = withContext(io) {
-            val destination = ContentDestination.Pack.of(pack, instancesDir)
+            val destination = ContentDestination.Pack.of(pack, instancesDir, buildsFor)
             Resolved(
                 view = BrowseTarget(pack.id, pack.displayName, destination.mcVersion, destination.loader, kindsFor(destination)),
                 destination = destination,
@@ -246,9 +254,9 @@ class BrowseState(
         }
         change { s ->
             if (s.targetId != id) return@change s
-            val aimed = s.aimingAt == id
-            val kind = if (aimed && !resolved.view.takes(s.kind)) resolved.view.kinds.firstOrNull() ?: s.kind else s.kind
-            s.copy(resolved = resolved, kind = kind, aimingAt = if (aimed) null else s.aimingAt)
+            val aim = s.aim?.takeIf { it.packId == id } ?: return@change s.copy(resolved = resolved)
+            val kind = listOf(aim.kind, s.kind).firstOrNull { resolved.view.takes(it) } ?: resolved.view.kinds.firstOrNull() ?: s.kind
+            s.copy(resolved = resolved, kind = kind, aim = null)
         }
     }
 
@@ -281,8 +289,8 @@ class BrowseState(
         val t = s.resolved?.takeIf { it.view.packId == s.targetId && it.view.takes(kind) }?.destination ?: return emptyList()
         return buildList {
             if (FilterField.GameVersion !in s.unlocked && t.mcVersion.isNotBlank()) add(SearchFilter(FilterField.GameVersion, t.mcVersion))
-            if (kind == ProjectKind.Mod && FilterField.Loader !in s.unlocked && t.loader.isNotBlank()) {
-                acceptedLoaders(t.loader, t.mcVersion).forEach { add(SearchFilter(FilterField.Loader, it)) }
+            if (kind == ProjectKind.Mod && FilterField.Loader !in s.unlocked) {
+                t.runs.forEach { add(SearchFilter(FilterField.Loader, it)) }
             }
         }
     }
@@ -305,10 +313,10 @@ class BrowseState(
          * cannot happen.
          */
         fun kindsFor(target: ContentDestination.Pack): List<ProjectKind> {
-            val keepsRecord = Files.isDirectory(target.dir) && PackPlacedContent.paths(target.dir) != null
+            val keepsRecord = Files.isDirectory(target.dir) && PackFileRecord.placedIn(target.dir) != null
             return BROWSE_KINDS.filterNotNull().filter { kind ->
                 takesFromPlayer(target.origin, kind.toContentKind(), keepsRecord) &&
-                    (kind != ProjectKind.Mod || acceptedLoaders(target.loader, target.mcVersion).isNotEmpty())
+                    (kind != ProjectKind.Mod || target.runs.isNotEmpty())
             }
         }
     }

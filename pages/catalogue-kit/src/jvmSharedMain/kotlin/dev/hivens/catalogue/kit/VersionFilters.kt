@@ -86,15 +86,3 @@ fun facetsOf(versions: List<ProjectBuild>, tags: List<GameVersionTag>): VersionF
         loaders = loaders,
     )
 }
-
-/**
- * Whether a build can run on the pack the page was opened from.
- *
- * Both axes have to be KNOWN to say no. A page opened without a pack behind it,
- * or one whose manifest has not been read, is not evidence of anything, and a
- * table that marked every row orange because it did not know the game version
- * would be worse than one that marked none.
- */
-fun runsOn(v: ProjectBuild, mcVersion: String, loaders: List<String>): Boolean =
-    (mcVersion.isBlank() || v.gameVersions.contains(mcVersion)) &&
-        (loaders.isEmpty() || v.loaders.any { it in loaders })

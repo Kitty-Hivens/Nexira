@@ -3,7 +3,7 @@ package dev.hivens.console.api
 import kotlinx.serialization.Serializable
 
 /**
- * How the console draws what the game prints. The host keeps it in a file of its own, so it is serializable, and its
+ * How the console draws what the game prints. The console module keeps it in a file of its own, so it is serializable, and its
  * fields stay flat so a newer build adds a field without changing the file's shape.
  */
 @Serializable
@@ -17,9 +17,8 @@ data class ConsoleSettings(
     /** Severity gutter strip visibility. Hide for the most minimal aesthetic. */
     val showGutterStrip: Boolean = true,
 
-    /** `[HH:MM:SS]` prefix on non-divider entries. Disabling helps when timestamps
-     *  are noise (e.g. a single short capture session). */
-    val showTimestamps: Boolean = true,
+    /** `[HH:MM:SS]` before every entry that is no divider. Off, since most games print the time themselves. */
+    val showTimestamps: Boolean = false,
 
     /**
      * In-memory sliding-window size (lines kept live for the

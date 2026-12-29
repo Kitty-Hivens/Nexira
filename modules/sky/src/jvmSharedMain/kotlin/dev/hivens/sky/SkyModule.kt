@@ -12,7 +12,7 @@ import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
- * The sky as the application carries it: compiled in, and brought in by a document that names [ID]. It brings the sky
+ * The sky as the application carries it: compiled in. It brings the sky
  * navigation over the places the modules contribute, and the wordmark. It does not run without places, and it marks
  * its panels on the background's ledges, moves by the look's motion, points and sounds by the look where they are there.
  */

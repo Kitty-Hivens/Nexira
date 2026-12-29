@@ -20,14 +20,12 @@ class NoticesApiTest {
     fun `every key carries the id its constant names, at the app level`() {
         val keys = listOf(
             NoticesKeys.HISTORY_ID to NoticesKeys.History.id,
-            NoticesKeys.DO_NOT_DISTURB_ID to NoticesKeys.DoNotDisturb.id,
-            NoticesKeys.SET_DO_NOT_DISTURB_ID to NoticesKeys.SetDoNotDisturb.id,
             NoticesKeys.CLEAR_HISTORY_ID to NoticesKeys.ClearHistory.id,
             NoticesKeys.DISMISS_HISTORY_ID to NoticesKeys.DismissHistory.id,
             NoticesKeys.BOARD_ID to NoticesKeys.Board.id,
         )
         keys.forEach { (constant, id) -> assertEquals(constant, id) }
-        listOf(NoticesKeys.History.level, NoticesKeys.DoNotDisturb.level, NoticesKeys.SetDoNotDisturb.level, NoticesKeys.ClearHistory.level, NoticesKeys.DismissHistory.level, NoticesKeys.Board.level)
+        listOf(NoticesKeys.History.level, NoticesKeys.ClearHistory.level, NoticesKeys.DismissHistory.level, NoticesKeys.Board.level)
             .forEach { assertEquals(ScopeLevel.App, it) }
     }
 

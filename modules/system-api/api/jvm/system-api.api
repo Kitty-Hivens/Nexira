@@ -1,6 +1,7 @@
 public abstract interface class dev/hivens/system/api/HostActions {
 	public fun getDataDirMoveSupported ()Z
 	public fun getHideAfterLaunchSupported ()Z
+	public fun getMenuEntryInstalled ()Z
 	public fun getMenuEntrySupported ()Z
 	public fun getRestartSupported ()Z
 	public fun installMenuEntry-d1pmJ48 ()Ljava/lang/Object;
@@ -12,6 +13,7 @@ public abstract interface class dev/hivens/system/api/HostActions {
 public final class dev/hivens/system/api/HostActions$DefaultImpls {
 	public static fun getDataDirMoveSupported (Ldev/hivens/system/api/HostActions;)Z
 	public static fun getHideAfterLaunchSupported (Ldev/hivens/system/api/HostActions;)Z
+	public static fun getMenuEntryInstalled (Ldev/hivens/system/api/HostActions;)Z
 	public static fun getMenuEntrySupported (Ldev/hivens/system/api/HostActions;)Z
 	public static fun getRestartSupported (Ldev/hivens/system/api/HostActions;)Z
 	public static fun installMenuEntry-d1pmJ48 (Ldev/hivens/system/api/HostActions;)Ljava/lang/Object;
@@ -24,10 +26,14 @@ public final class dev/hivens/system/api/HostSystemKeys {
 	public static final field ACTIONS_ID Ljava/lang/String;
 	public static final field FACTS_ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/system/api/HostSystemKeys;
+	public static final field SCREENS_ID Ljava/lang/String;
 	public static final field SCREEN_ID Ljava/lang/String;
+	public static final field WINDOW_ID Ljava/lang/String;
 	public final fun getActions ()Ldev/hivens/scope/SourceKey;
 	public final fun getFacts ()Ldev/hivens/scope/SourceKey;
 	public final fun getScreen ()Ldev/hivens/scope/SourceKey;
+	public final fun getScreens ()Ldev/hivens/scope/SourceKey;
+	public final fun getWindow ()Ldev/hivens/scope/SourceKey;
 }
 
 public final class dev/hivens/system/api/MachineFacts {
@@ -60,6 +66,7 @@ public final class dev/hivens/system/api/NoHostActions : dev/hivens/system/api/H
 	public static final field INSTANCE Ldev/hivens/system/api/NoHostActions;
 	public fun getDataDirMoveSupported ()Z
 	public fun getHideAfterLaunchSupported ()Z
+	public fun getMenuEntryInstalled ()Z
 	public fun getMenuEntrySupported ()Z
 	public fun getRestartSupported ()Z
 	public fun installMenuEntry-d1pmJ48 ()Ljava/lang/Object;
@@ -111,5 +118,18 @@ public final class dev/hivens/system/api/SystemApi {
 	public static final field ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/system/api/SystemApi;
 	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
+}
+
+public final class dev/hivens/system/api/SystemKeys {
+	public static final field INSTANCE Ldev/hivens/system/api/SystemKeys;
+	public final fun getCopyText ()Ldev/hivens/scope/CommandKey;
+	public final fun getOpenFile ()Ldev/hivens/scope/CommandKey;
+	public final fun getOpenFolder ()Ldev/hivens/scope/CommandKey;
+	public final fun getOpenUrl ()Ldev/hivens/scope/CommandKey;
+	public final fun getRenderBackend ()Ldev/hivens/scope/SourceKey;
+}
+
+public final class dev/hivens/system/api/SystemKeysKt {
+	public static final fun isWebAddress (Ljava/lang/String;)Z
 }
 

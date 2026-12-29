@@ -2,18 +2,21 @@ package dev.hivens.smartycraft.api
 
 import dev.hivens.module.ApiVersion
 
-/** SmartyCraft's own API: what another module compiles against to read the keys in [SmartyCraftKeys]. */
+/** SmartyCraft's API: the keys in [SmartyCraftKeys]. */
 object SmartyCraftApi {
-    /** What a manifest names this API by, and what a document names the module by to bring it in. */
+    /** The manifest id of this API, and the id a requirement names the module by. */
     const val ID: String = "nexira.smartycraft"
 
     /**
-     * The version of this API. A minor step only adds. A major step removes or changes a key or a value type. The
-     * module builds stamp their manifests from the `nexira.smartyCraftApi` Gradle property, which a test holds equal to
-     * this.
+     * A minor step only adds, a major step removes or changes. Equal to the `nexira.smartyCraftApi` Gradle property.
+     *
+     * 1.1: [PROVIDER].
      */
-    val VERSION: ApiVersion = ApiVersion(1, 0)
+    val VERSION: ApiVersion = ApiVersion(1, 1)
 
-    /** The page a person tops their balance up on, for their browser. */
+    /** The key of the accounts this API speaks of, as the accounts API names a provider. */
+    const val PROVIDER: String = "smartycraft"
+
+    /** The web page to top up the balance. */
     const val TOP_UP_URL: String = "https://smartycraft.ru/cabinet"
 }

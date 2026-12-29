@@ -1,6 +1,8 @@
 package dev.hivens.pack.page.settings
 
 import dev.hivens.pack.page.PackPageModule
+import dev.hivens.packs.api.CompatChange
+import dev.hivens.packs.api.ReattachBasis
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
@@ -16,7 +18,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +30,8 @@ import dev.hivens.packs.api.ReattachPreview
 import dev.hivens.packs.api.ReattachPreviewView
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.nx.NxAlertDialog
+import dev.hivens.ui.nx.NxButton
+import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.nx.CalloutBanner
 import dev.hivens.ui.nx.CalloutTone
 import dev.hivens.ui.press.TextButton
@@ -46,11 +49,7 @@ import dev.hivens.scope.valueOrNull
  * loader. An unknown grade is not that, and the dialog says what it does not know
  * through the basis line instead of claiming a move nobody measured.
  */
-private val ReattachPreview.movesRuntime: Boolean get() = compat == "mc-bump" || compat == "loader-swap"
-
-/** Whether reattaching changes no file, only the record. */
-private val ReattachPreview.isEmpty: Boolean
-    get() = removed.isEmpty() && restored.isEmpty() && replaced.isEmpty() && turnedOn.isEmpty() && turnedOff.isEmpty() && kept.isEmpty()
+private val ReattachPreview.movesRuntime: Boolean get() = compat == CompatChange.McBump || compat == CompatChange.LoaderSwap
 
 /** How many paths a list shows before it folds the rest behind a toggle. */
 private const val FOLDED_ROWS = 6
@@ -87,67 +86,56 @@ internal fun ReattachConfirmDialog(
     val state = previews?.get(packId) ?: ReattachPreviewView.Comparing
     val title = s.text("packSettingsReattach", sourceName)
     val container = NxColor.depth(NxColor.floating)
-    // Read inside the slots rather than captured by them, so the answer itself redraws
-    // the dialog's layer. Captured, the answer arrived here and the dialog was skipped
-    // as unchanged: the slot was the same lambda object, and its new body never reached
-    // where the layer draws it, so "comparing" stayed up over a finished comparison.
-    val shownState = rememberUpdatedState(state)
-    val shownAvailable = rememberUpdatedState(available)
     OnFill(container) {
         NxAlertDialog(
             onDismissRequest = onDismiss,
             paneTitle        = title,
             title = { NxText(title) },
             text = {
-                val current = shownState.value
-                val canAsk = shownAvailable.value
                 Column(
                     modifier = Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     when {
-                        !canAsk -> NxText(
+                        !available -> NxText(
                             s.text("packSettingsReattachUnavailable"),
                             style = NxType.bodyMedium,
                             color = NxColor.status(Status.Error),
                         )
-                        current == ReattachPreviewView.Comparing -> Row(
+                        state == ReattachPreviewView.Comparing -> Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             NxSpinner(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = NxColor.lead())
                             NxText(s.text("packSettingsReattachComparing"), style = NxType.bodyMedium)
                         }
-                        current is ReattachPreviewView.Failed -> NxText(
-                            s.text("packSettingsReattachCompareFailed", current.message),
+                        state is ReattachPreviewView.Failed -> NxText(
+                            s.text("packSettingsReattachCompareFailed", state.message),
                             style = NxType.bodyMedium,
                             color = NxColor.status(Status.Error),
                         )
-                        current is ReattachPreviewView.Ready -> PreviewBody(current.preview)
+                        state is ReattachPreviewView.Ready -> PreviewBody(state.preview)
                     }
                 }
             },
             confirmButton = {
                 // Not while files are left that could not be read: the launcher refuses
                 // that reattach, so the dialog does not offer it.
-                val ready = (shownState.value as? ReattachPreviewView.Ready)?.takeIf { shownAvailable.value && it.preview.unreadable.isEmpty() }
-                TextButton(
+                val ready = (state as? ReattachPreviewView.Ready)?.takeIf { available && it.preview.unreadable.isEmpty() }
+                NxButton(
+                    label   = s.text("packSettingsReattachAction"),
                     onClick = {
                         if (ready != null) {
                             onConfirm(ready.preview.confirmation)
                             onDismiss()
                         }
                     },
+                    style   = NxButtonStyle.Destructive,
                     enabled = ready != null,
-                ) {
-                    NxText(
-                        s.text("packSettingsReattachAction"),
-                        color = if (ready != null) NxColor.status(Status.Error) else NxInk.quiet,
-                    )
-                }
+                )
             },
             dismissButton = {
-                TextButton(onClick = onDismiss) { NxText(s.text("editorCancel")) }
+                NxButton(s.text("editorCancel"), onClick = onDismiss, style = NxButtonStyle.Tertiary)
             },
             containerColor    = container,
             titleContentColor = NxInk.main,
@@ -164,9 +152,9 @@ private fun PreviewBody(preview: ReattachPreview) {
         CalloutBanner(body = s.text("packSettingsReattachUnreadable", shortNameList(preview.unreadable.map { it.substringAfterLast('/') })), tone = CalloutTone.Warning)
     }
     when (preview.basis) {
-        "no-baseline" -> CalloutBanner(body = s.text("packSettingsReattachNoBaseline"), tone = CalloutTone.Warning)
-        "names-only" -> NxText(s.text("packSettingsReattachNamesOnly"), style = NxType.bodySmall)
-        else -> Unit
+        ReattachBasis.NoBaseline -> CalloutBanner(body = s.text("packSettingsReattachNoBaseline"), tone = CalloutTone.Warning)
+        ReattachBasis.NamesOnly -> NxText(s.text("packSettingsReattachNamesOnly"), style = NxType.bodySmall)
+        ReattachBasis.Full -> Unit
     }
     if (preview.isEmpty) {
         NxText(s.text("packSettingsReattachNothing"), style = NxType.bodyMedium)
@@ -174,7 +162,7 @@ private fun PreviewBody(preview: ReattachPreview) {
     }
     NxText(s.text("packSettingsReattachBody", preview.toVersion), style = NxType.bodyMedium)
     if (preview.removed.isNotEmpty()) PathList(s.text("packSettingsReattachRemoved", preview.removed.size), preview.removed)
-    val returned = (preview.restored + preview.replaced).sorted()
+    val returned = preview.returned
     if (returned.isNotEmpty()) PathList(s.text("packSettingsReattachReturned", returned.size), returned)
     if (preview.turnedOn.isNotEmpty()) PathList(s.text("packSettingsReattachTurnedOn", preview.turnedOn.size), preview.turnedOn)
     if (preview.turnedOff.isNotEmpty()) PathList(s.text("packSettingsReattachTurnedOff", preview.turnedOff.size), preview.turnedOff)

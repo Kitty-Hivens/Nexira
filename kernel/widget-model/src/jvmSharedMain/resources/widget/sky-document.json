@@ -1,15 +1,5 @@
 {
-    "schema": 2,
-    "modules": [
-        "nexira.i18n",
-        "nexira.themes",
-        "nexira.look.manager",
-        "nexira.boot.screen",
-        "nexira.backgrounds",
-        "nexira.places",
-        "nexira.sky",
-        "nexira.packs.place"
-    ],
+    "schema": 3,
     "start": "launcher",
     "compositions": {
         "launcher": {

@@ -19,9 +19,14 @@ assembly {
 dependencies {
     runtimeOnly(project(":modules:mottie"))
 
+    // Who a person can sign in with.
+    runtimeOnly(project(":modules:accounts-smartycraft"))
+    runtimeOnly(project(":modules:accounts-microsoft"))
+
     // Who it is, and where its files are, which is Nexira's folder for now: the skins and the accounts are the same ones.
     runtimeOnly(project(":modules:mottie-information"))
     runtimeOnly(project(":modules:app-files"))
+    runtimeOnly(project(":modules:diagnostics"))
     // The application asks the local network nothing, see the library.
     runtimeOnly(project(":artifacts:no-local-network"))
     // What it ships from others and the licenses' texts.
@@ -36,6 +41,11 @@ dependencies {
     runtimeOnly(project(":host:text-input-sdl"))
     runtimeOnly(project(":host:file-dialog-sdl"))
     runtimeOnly(project(":host:opener-sdl"))
+    runtimeOnly(project(":host:main-dispatcher"))
+    // Reading pictures: the skins the wardrobe tells apart, and the mod icons the content scan bounds.
+    runtimeOnly(project(":modules:raster-skia"))
+    // The records of installed packs, found by the packs API on the class path.
+    runtimeOnly(project(":modules:pack-store-xodus"))
 }
 
 // For a run from source: an installed launcher brings its entry with it, and without one a panel that draws by entries

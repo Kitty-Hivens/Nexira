@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
@@ -17,6 +18,8 @@ import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.widget.api.rememberProps
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
+import dev.hivens.update.api.LauncherOrigin
+import dev.hivens.update.api.UpdateKeys
 import dev.hivens.widget.model.PropLabel
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
@@ -78,6 +81,7 @@ internal fun rememberSystemRows(): List<SystemRow>? {
     val displayInfo = rememberDisplayInfo()
     val renderer = rememberRendererInfo()
     val s = strings(AboutPageModule.ID)
+    val origin = rememberScopedSource(UpdateKeys.Origin).valueOrNull()
 
     val c        = facts.cpu
     val physical = c.physicalCores
@@ -97,7 +101,8 @@ internal fun rememberSystemRows(): List<SystemRow>? {
         facts.swapMb?.takeIf { it > 0 }?.let { append(" · swap $it MB") }
     }
     val ramShort = if (facts.ramMb > 0) "${(facts.ramMb + MB_PER_GB / 2) / MB_PER_GB} GB" else "?"
-    return listOf(
+    return listOfNotNull(
+        origin?.let { originRow(it, s) },
         SystemRow(NxIcon.Computer, s.text("aboutOs"), facts.os, facts.os.substringBefore(" ("), SystemSide.Running),
         SystemRow(NxIcon.Memory, "CPU", cpuValue, "${c.logicalThreads} threads", SystemSide.Running),
         SystemRow(NxIcon.Storage, "RAM", ramValue, ramShort, SystemSide.Running),
@@ -105,6 +110,20 @@ internal fun rememberSystemRows(): List<SystemRow>? {
         SystemRow(NxIcon.Tv, "Display", displayInfo, displayInfo, SystemSide.Drawing),
         SystemRow(NxIcon.Layers, s.text("aboutRenderer"), renderer, renderer, SystemSide.Drawing),
     )
+}
+
+/** Which launcher runs, the installed one or a set an update made over it, or null for one started from neither. */
+internal fun originRow(origin: LauncherOrigin, s: Strings): SystemRow? {
+    val set = origin.set
+    val installed = origin.installed
+    val label = s.text("aboutOrigin")
+    return when {
+        set != null && installed != null ->
+            SystemRow(NxIcon.Download, label, s.text("aboutOriginSetOver", set, installed), s.text("aboutOriginSetShort"), SystemSide.Running)
+        set != null -> SystemRow(NxIcon.Download, label, s.text("aboutOriginSet", set), s.text("aboutOriginSetShort"), SystemSide.Running)
+        installed != null -> SystemRow(NxIcon.Download, label, s.text("aboutOriginInstalled", installed), s.text("aboutOriginInstalledShort"), SystemSide.Running)
+        else -> null
+    }
 }
 
 private const val MB_PER_GB = 1024L

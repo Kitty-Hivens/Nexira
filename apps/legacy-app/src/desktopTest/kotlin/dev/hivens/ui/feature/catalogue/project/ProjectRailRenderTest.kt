@@ -18,7 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -27,7 +27,6 @@ import dev.hivens.catalogue.api.Disclosure
 import dev.hivens.catalogue.api.GameVersionTag
 import dev.hivens.catalogue.api.OpenProject
 import dev.hivens.catalogue.api.ProjectCreator
-import dev.hivens.catalogue.api.ProjectSource
 import dev.hivens.catalogue.api.foldGameVersions
 import dev.hivens.catalogue.api.groupGameVersions
 import dev.hivens.core.api.dto.modrinth.ModrinthDisclosures
@@ -99,7 +98,7 @@ class ProjectRailRenderTest {
             targetKey = "catalogue:${p.id}",
             title = p.title,
             slug = p.slug,
-            source = ProjectSource.Catalogue,
+            source = "Modrinth",
             gameVersions = groupGameVersions(p.gameVersions, gameVersions),
             loaders = p.loaders,
             categories = p.categories + p.additionalCategories,
@@ -175,7 +174,7 @@ class ProjectRailRenderTest {
         val out = Path.of("build/render", name)
         Files.createDirectories(out.parent)
         val projects = slugs.map(::open)
-        val scene = ImageComposeScene(300 * slugs.size + 40 * (slugs.size + 1), 1200, density = Density(1f)) {
+        val scene = TestScene(300 * slugs.size + 40 * (slugs.size + 1), 1200, density = Density(1f)) {
             NxThemed(Themes.default, dark = dark) {
                 Box(Modifier.fillMaxSize().background(NxColor.page)) {
                     Row(

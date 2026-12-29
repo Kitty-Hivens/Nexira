@@ -8,10 +8,10 @@ import dev.hivens.module.ApiVersion
 
 /**
  * The API of a pack of a catalogue source, installed or not: what another module compiles against to open it
- * ([CataloguePackPage]). Answered by the module that brings the page, which a document brings in by [ID].
+ * ([CataloguePackPage]). Answered by the module that brings the page, [ID].
  */
 object CataloguePackPageApi {
-    /** What a manifest names this API by, and what a document names the module by to bring it in. */
+    /** What a manifest names this API by, and what a requirement names the module by. */
     const val ID: String = "nexira.catalogue.pack.page"
 
     /**

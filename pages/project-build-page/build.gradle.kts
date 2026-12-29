@@ -50,8 +50,6 @@ kotlin {
                 implementation(project(":pages:pack-ui-kit"))
                 implementation(project(":pages:content-kit"))
                 implementation(project(":pages:catalogue-kit"))
-                // A build's channel.
-                implementation(project(":engine:client-core"))
                 implementation(project(":modules:i18n-api"))
                 implementation(project(":ui:nx-ui"))
                 implementation(libs.compose.foundation)

@@ -1,39 +1,24 @@
 package dev.hivens.ui.widgets.modules
 
-import dev.hivens.accounts.AccountsHost
-import dev.hivens.accounts.TwoFactorLaunchGate
-import dev.hivens.auth.AccountStore
-import dev.hivens.auth.AuthProvider
-import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.NameAuthProvider
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.auth.AccountAppearances
-import dev.hivens.auth.SkinUploaders
-import dev.hivens.auth.smartycraft.SmartyCraftStandings
-import dev.hivens.core.security.SslBypassStore
 import dev.hivens.launch.IJavaManager
+import dev.hivens.libvault.SecretVault
+import dev.hivens.transfer.KeptDownloads
 import dev.hivens.transfer.TransferEngine
-import dev.hivens.core.api.interfaces.IMirrorPackClient
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.core.api.interfaces.ReadingLanguage
-import dev.hivens.core.smrt.ModIconResolver
-import dev.hivens.core.update.PackUpdateStatusHub
-import dev.hivens.core.update.PackUpdater
 import dev.hivens.launcher.PackImportService
-import dev.hivens.launcher.PackInstallService
 import dev.hivens.launcher.PackInstaller
 import dev.hivens.launch.ProfilerProfileStore
-import dev.hivens.launcher.PackOperationService
 import dev.hivens.launcher.cache.CacheFactory
+import dev.hivens.launcher.cache.FileHashes
 import dev.hivens.launcher.imports.LocalPackCreator
 import dev.hivens.launcher.instance.InstallTargets
-import dev.hivens.launcher.instance.InstanceContentScanner
+import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.InstanceContentUpdater
-import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.ModInstaller
-import dev.hivens.launcher.instance.PackInstanceService
 import dev.hivens.launch.LaunchStates
 import dev.hivens.launch.LauncherController
 import dev.hivens.launch.RunningPackSource
@@ -42,18 +27,15 @@ import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderSetups
-import dev.hivens.launcher.smrt.ModStraySweep
+import dev.hivens.pack.content.ModRoster
 import dev.hivens.launcher.smrt.SmrtPackClient
-import dev.hivens.launcher.sources.PackArtResolver
-import dev.hivens.launcher.sources.SourceWorks
-import dev.hivens.launcher.update.ApplyJournal
-import dev.hivens.launcher.update.PackSnapshotService
+import dev.hivens.pack.apply.ApplyJournal
+import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.launcher.update.PackUpdateService
-import dev.hivens.packs.PacksHost
 import dev.hivens.module.api.BringIn
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.HostApi
-import dev.hivens.widget.api.TakenWords
+import dev.hivens.module.api.TakenWords
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.HostFiles
 import dev.hivens.widget.api.InterfaceDocument
@@ -97,8 +79,7 @@ internal val HostOffers: List<KClass<*>> = listOf(
     ReadingLanguage::class,
     PlatformPaths::class,
 
-    // The packs: the library, an instance's files, installs, updates, snapshots, sources and the launch.
-    PacksHost::class,
+    // The packs: their records, an instance's files, snapshots, what the sources install and update with, and the launch.
     // Where the clients of the game are, which the standard skins are read out of.
     WardrobeHost::class,
     LauncherController::class,
@@ -106,45 +87,34 @@ internal val HostOffers: List<KClass<*>> = listOf(
     LaunchStates::class,
     // What a mod loader a module brings is opened with, which the launch hands each of them.
     LoaderSetups::class,
-    IPackRepository::class,
-    PackInstanceService::class,
-    PackInstallService::class,
+    PackRepository::class,
     PackImportService::class,
-    PackOperationService::class,
     PackInstaller::class,
-    PackUpdater::class,
-    PackUpdateStatusHub::class,
     PackUpdateService::class,
     PackSnapshotService::class,
     ApplyJournal::class,
     MrpackInstaller::class,
-    ModStraySweep::class,
+    ModRoster::class,
     ModInstaller::class,
     InstallTargets::class,
     InstanceContentScanner::class,
     InstanceContentUpdater::class,
     InstanceWorkRegistry::class,
     RunningPackSource::class,
-    PackArtResolver::class,
     RuntimeProvisioner::class,
     LocalPackCreator::class,
     ModrinthClient::class,
-    IMirrorPackClient::class,
-    ModIconResolver::class,
-    InstanceSizeService::class,
-    SourceWorks::class,
+    // The digests of files, which the catalogue looks for the project of an installed file by.
+    FileHashes::class,
     ProfilerProfileStore::class,
     IJavaManager::class,
     CacheFactory::class,
     SmrtPackClient::class,
-    // The public channel's downloads, which the media module fetches what it plays with.
+    // The client everything goes out on, and the downloads over it, which the media module fetches what it plays with.
+    HttpClientProvider::class,
     TransferEngine::class,
-
-    // Who a launch runs as when nobody is signed in. No secret of anybody's, so it is not behind the gate the rest
-    // of the sign-in machinery is.
-    NameAuthProvider::class,
-    // The balances and the clans SmartyCraft answered sign-ins with, which its own module publishes.
-    SmartyCraftStandings::class,
+    // What a download that did not finish left behind, which an install takes up again.
+    KeptDownloads::class,
 )
 
 /**
@@ -156,19 +126,7 @@ internal val HostOffers: List<KClass<*>> = listOf(
 internal val HostApiOffers: Map<String, List<KClass<*>>> = mapOf(
     // Everything that acts with a person's credentials, behind the gate a prying jar is held to in
     // JarModuleKeysTest. See HostGates for why this one stays while the engine's id went.
-    HostGates.SECRETS to listOf(
-        AccountStore::class,
-        AuthProvider::class,
-        AuthProviderRegistry::class,
-        SslBypassStore::class,
-        // The SmartyCraft channel, which follows the certificate the person let through, for what a module reads
-        // from the SmartyCraft site: the skins and the player pages.
-        HttpClientProvider::class,
-        SkinUploaders::class,
-        AccountAppearances::class,
-        AccountsHost::class,
-        TwoFactorLaunchGate::class,
-    ),
+    HostGates.SECRETS to listOf(SecretVault::class),
     InterfaceDocument.API to listOf(InterfaceDocument::class, WidgetStates::class),
     ModuleList.API to listOf(ModuleList::class),
 )

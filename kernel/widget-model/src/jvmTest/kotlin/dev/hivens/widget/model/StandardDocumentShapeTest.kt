@@ -63,12 +63,6 @@ class StandardDocumentShapeTest {
     }
 
     @Test
-    fun `the pages and history modules are among the modules, so the pages are shown and back leads somewhere`() {
-        assertTrue("nexira.pages" in document.modules)
-        assertTrue("nexira.history" in document.modules)
-    }
-
-    @Test
     fun `every widget of a composition goes by a name of its own`() {
         assertSame(document, document.withOwnNames { error("$it is said twice") })
     }
@@ -85,7 +79,7 @@ class StandardDocumentShapeTest {
         const val HOST = "pages.host"
         val FRAME = setOf("appshell.region.top", "appshell.region.body", "appshell.region.left", "appshell.region.center", "appshell.region.right")
         val SCREENS = setOf(
-            "home", "library", "browse", "profile", "wardrobe", "settings", "theme.picker", "about", "background",
+            "home", "browse", "profile", "wardrobe", "settings", "theme.picker", "about", "background",
             "pack", "pack.versions", "catalogue.pack", "project", "project.build",
         )
     }

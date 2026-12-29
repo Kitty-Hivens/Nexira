@@ -2,6 +2,12 @@ package dev.hivens.pack.page.settings
 
 import dev.hivens.pack.page.packPageEngine
 import dev.hivens.pack.page.PackPageModule
+import dev.hivens.pack.ui.kit.PackOperationLine
+import dev.hivens.packs.api.PackKeys
+import dev.hivens.packs.api.PackOperationView
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.nx.Picture
 import dev.hivens.ui.theme.NxShapes
@@ -29,10 +35,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -42,34 +46,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.hivens.core.api.interfaces.IPackRepository
+import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
-import dev.hivens.core.update.VersionChannel
 import dev.hivens.i18n.api.Strings
-import dev.hivens.launcher.PackOperation
-import dev.hivens.launcher.PackOperationKind
-import dev.hivens.launcher.PackOperationPhase
-import dev.hivens.launcher.PackOperationService
-import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.pack.ui.kit.ChannelChip
-import dev.hivens.pack.ui.kit.label
-import dev.hivens.pack.ui.kit.text
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.NxIconButton
 import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
-import dev.hivens.ui.nx.NxProgressBar
 import dev.hivens.ui.nx.NxSideSheet
 import dev.hivens.ui.nx.NxTabRow
 import dev.hivens.pack.ui.kit.loaderLabel
+import dev.hivens.pack.ui.kit.rememberPackArt
 import dev.hivens.ui.theme.Motion
-import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
-import dev.hivens.ui.theme.Status
-import dev.hivens.pack.ui.kit.shortNameList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.nio.file.Path
@@ -108,7 +101,7 @@ private const val EDIT_SETTLE_MS = 250L
  * the whole window ([NxSideSheet]), keeps one width whatever the display, and widens
  * on request.
  *
- * The long operations it narrates belong to [PackOperationService], not to this
+ * The long operations it narrates belong to the packs module, not to this
  * composition: reopening the sheet over a repair that is still running finds it
  * and picks the narration back up, where sheet-local state would have shown an
  * idle footer and offered to start a second one.
@@ -117,9 +110,9 @@ private const val EDIT_SETTLE_MS = 250L
  * rewritten record arrives back through [pack] because the screen that hosts this
  * sheet follows the registry. There is no separate form-state blob, and the write
  * lives here rather than in each section: one write per settled edit, applied
- * through [IPackRepository.update] to the record as it is at that moment. Writing
+ * through [PackRepository.update] to the record as it is at that moment. Writing
  * the copy this sheet was showing put back whatever had changed underneath it
- * during the edit: playtime recorded at exit, a build an update had committed.
+ * during the edit: playtime recorded as the game runs, a build an update had committed.
  */
 @Composable
 fun PackSettingsSheet(
@@ -177,16 +170,17 @@ fun PackSettingsSheet(
     /** Show an edit that something else persists -- optional content goes through the launcher. */
     val adopt: (PackEdit) -> Unit = { change -> edit = edit?.then(change, persistNext = false) ?: Edit(change, persist = false) }
 
-    val isMirror = pack.packRef.origin == EngineSources.Mirror
+    val engine = packPageEngine()
+    val saysContents = remember(pack.packRef.origin) { engine.workOf(pack)?.contents != null }
     // Whether anything can offer this instance other builds, asked of the updater
     // rather than inferred from where the pack came from.
     val updater = packPageEngine().updater
     val hasVersionFeed = remember(pack.packRef.origin) { updater.handles(pack) }
     // A local pack has no feed and still has a version to set: its loader's.
     val isLocal = pack.packRef.origin == PackOrigin.Local
-    val categories = remember(hasVersionFeed, isMirror, isLocal) {
+    val categories = remember(hasVersionFeed, saysContents, isLocal) {
         PackSettingsCategory.entries.filter {
-            (hasVersionFeed || isLocal || !it.needsVersionFeed) && (isMirror || !it.needsOptionalContent)
+            (hasVersionFeed || isLocal || !it.needsVersionFeed) && (saysContents || !it.needsOptionalContent)
         }
     }
     var selected by remember(pack.id) { mutableStateOf(initialCategory ?: PackSettingsCategory.General) }
@@ -195,31 +189,28 @@ fun PackSettingsSheet(
     if (selected !in categories) selected = PackSettingsCategory.General
     var expanded by remember(pack.id) { mutableStateOf(false) }
 
-    val operations = packPageEngine().operations
-    val inFlight by operations.operations.collectAsState()
-    val operation = inFlight[pack.id]
-    // A check is short and belongs to the sheet, so its failure is a sheet-local
-    // line rather than an entry in the app-scoped registry.
-    var notice by remember(pack.id) { mutableStateOf<String?>(null) }
+    // Read once for the header and the version section, since a source may have no cache of its listing.
+    val builds by rememberBuildFacts(shown)
+    val operation = rememberScopedSource(PackKeys.Operations).valueOrNull()?.get(pack.id)
+    val forget = rememberUpdatedState(rememberScopedCommand(PackKeys.DismissOperation))
 
     // The result of a finished operation is read here and nowhere else, so it is
     // dropped when the sheet goes: a repair from twenty minutes ago has nothing to
     // say to the next visit. A running one is left alone -- closing the sheet is
     // not what ends it.
     DisposableEffect(pack.id) {
-        onDispose { operations.dismiss(pack.id) }
+        onDispose { forget.value?.invoke(pack.id) }
     }
 
     NxSideSheet(onDismissRequest = onDismiss, expanded = expanded) { close ->
         SheetHeader(
             pack       = shown,
-            isMirror   = isMirror,
+            hasFeed    = hasVersionFeed,
+            builds     = builds,
             expanded   = expanded,
             onExpand   = { expanded = !expanded },
             onClose    = close,
         )
-        categories.forEach { category ->
-        }
         NxTabRow(
             tabs     = categories.map { it.label(s) },
             selected = categories.indexOf(selected),
@@ -263,19 +254,21 @@ fun PackSettingsSheet(
                 when (section) {
                     PackSettingsCategory.General ->
                         PackGeneralSection(shown, save)
-                    PackSettingsCategory.Runtime ->
+                    PackSettingsCategory.Runtime -> {
+                        PackServerSection(shown, save)
                         PackRuntimeSection(shown, instanceDir, save)
+                    }
                     PackSettingsCategory.Version ->
-                        PackVersionSection(shown, operation, save, onOpenVersions, onNotice = { notice = it })
+                        PackVersionSection(shown, operation, builds, save, onOpenVersions)
                     PackSettingsCategory.Content ->
                         PackContentSection(shown, adopt)
                     PackSettingsCategory.Data ->
-                        PackDataSection(shown, instanceDir, operation, onDismiss, onNotice = { notice = it })
+                        PackDataSection(shown, instanceDir, operation)
                 }
             }
         }
 
-        FooterStatus(operation, notice)
+        FooterStatus(operation)
     }
 }
 
@@ -291,20 +284,14 @@ private const val SECTION_TRAVEL = 24
 @Composable
 private fun SheetHeader(
     pack: PackInstance,
-    isMirror: Boolean,
+    hasFeed: Boolean,
+    builds: BuildFacts?,
     expanded: Boolean,
     onExpand: () -> Unit,
     onClose: () -> Unit,
 ) {
     val s = strings(PackPageModule.ID)
-    val mirror = packPageEngine().mirror
-    val installed = pack.pinnedPackVersion ?: pack.packRef.version
-
-    // Best-effort: offline (or a faked client) just means no channel chip.
-    val installedChannel by produceState<VersionChannel?>(null, pack.id, installed) {
-        if (!isMirror || installed.isNullOrBlank()) return@produceState
-        value = runCatching { mirror.fetchManifestVersion(pack.packRef.id, installed).versionChannel }.getOrNull()
-    }
+    val installed = pack.installedVersion
 
     Row(
         modifier = Modifier
@@ -330,9 +317,9 @@ private fun SheetHeader(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (isMirror && installed != null) {
-            NxMetaChip("v$installed", tone = NxMetaChipTone.Surface)
-            installedChannel?.let { ChannelChip(it) }
+        if (hasFeed && !installed.isNullOrBlank()) {
+            NxMetaChip("v${installed.removePrefix("v")}", tone = NxMetaChipTone.Surface)
+            builds?.installedChannel?.let { ChannelChip(it) }
         }
         NxIconButton(
             icon = if (expanded) NxIcon.CloseFullscreen else NxIcon.OpenInFull,
@@ -352,10 +339,11 @@ private fun SheetHeader(
  * version. The loader version is the part nothing else on screen showed, and the
  * one a player needs to say which build of the loader a crash came from.
  */
+@Composable
 internal fun runtimeLine(m: CachedManifestSnapshot, s: Strings): String {
     val loader = m.loaderName
         .takeIf { it.isNotBlank() && !it.equals("vanilla", ignoreCase = true) }
-        ?.let(::loaderLabel)
+        ?.let { loaderLabel(it) }
     return when {
         loader == null -> s.text("packSettingsRuntimeVanilla", m.minecraftVersion)
         m.loaderVersion.isBlank() -> s.text("packSettingsRuntimeLine", loader, m.minecraftVersion)
@@ -365,81 +353,16 @@ internal fun runtimeLine(m: CachedManifestSnapshot, s: Strings): String {
 
 @Composable
 private fun HeaderAvatar(pack: PackInstance) {
-    Picture(pack.iconUrl, pack.displayName, Modifier.size(40.dp).clip(NxShapes.mark))
+    Picture(rememberPackArt(pack).iconUrl, pack.displayName, Modifier.size(40.dp).clip(NxShapes.mark))
 }
 
-/**
- * Layout-stable footer strip: the instance's long operation, or -- when it has
- * none -- whatever the sheet itself has to report.
- */
+/** Layout-stable footer strip: what is being done to the pack, or how the last of it ended. */
 @Composable
-private fun FooterStatus(operation: PackOperation?, notice: String?) {
-    val s = strings(PackPageModule.ID)
+private fun FooterStatus(operation: PackOperationView?) {
     Box(
         modifier = Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 24.dp, vertical = 6.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        val phase = operation?.phase
-        when {
-            phase is PackOperationPhase.Running -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val measured = phase.total > 0
-                NxProgressBar(if (measured) phase.current.toFloat() / phase.total else null, Modifier.width(140.dp))
-                if (measured) {
-                    NxText(
-                        text     = when (operation.kind) {
-                            PackOperationKind.Update -> s.text("packVersionsApplying", phase.current, phase.total, phase.path)
-                            PackOperationKind.Repair -> s.text("packSettingsRepairProgress", phase.current, phase.total, phase.path)
-                            PackOperationKind.Reattach -> s.text("packSettingsReattachProgress", phase.current, phase.total, phase.path)
-                        },
-                        style    = NxType.labelSmall,
-                        color    = NxInk.quiet,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            phase is PackOperationPhase.Updated -> NxText(
-                text  = if (operation.kind == PackOperationKind.Reattach) s.text("packSettingsReattached", phase.version) else s.text("packVersionsApplied", phase.version),
-                style = NxType.labelSmall,
-                color = NxColor.status(Status.Success),
-            )
-            // A repair that left something unresolved is not a success line. The
-            // instance is short of a file the pack names either way, and saying so
-            // in the same green as "all intact" is what let a half-finished repair
-            // read as a finished one.
-            phase is PackOperationPhase.Repaired && phase.failed.isNotEmpty() -> NxText(
-                text  = s.text("packSettingsRepairIncomplete", 
-                    phase.checked,
-                    phase.repaired,
-                    phase.failed.size,
-                    shortNameList(phase.failed),
-                ),
-                style    = NxType.labelSmall,
-                color    = NxColor.status(Status.Warning),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            phase is PackOperationPhase.Repaired -> NxText(
-                text  = s.text("packSettingsRepairDone", phase.checked, phase.repaired),
-                style = NxType.labelSmall,
-                color = NxColor.status(Status.Success),
-            )
-            phase is PackOperationPhase.Failed -> FooterError(s.text("packVersionsFailed", phase.message))
-            phase is PackOperationPhase.Refused -> FooterError(s.text("packOperationRefused", phase.work.label(s)))
-            phase is PackOperationPhase.PreviewStale -> FooterError(s.text("packSettingsReattachStale"))
-            phase is PackOperationPhase.SourceRefused -> FooterError(phase.text(s))
-            notice != null -> FooterError(notice)
-        }
+        if (operation != null) PackOperationLine(operation)
     }
-}
-
-@Composable
-private fun FooterError(text: String) {
-    NxText(
-        text     = text,
-        style    = NxType.labelSmall,
-        color    = NxColor.status(Status.Error),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
 }

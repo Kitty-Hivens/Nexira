@@ -2,6 +2,7 @@ package dev.hivens.markup.compose
 
 import org.jsoup.Jsoup
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -33,6 +34,27 @@ class HtmlRenderTest {
         assertTrue(doc.selectFirst("a[href]") != null, "link preserved")
         assertTrue(doc.selectFirst("img[src]") != null, "embedded <img> preserved")
         assertTrue(doc.select("li").size >= 2, "list items present")
+    }
+
+    @Test
+    fun `references are found between line ends of Windows and behind a definition a page long`() {
+        fun links(markdown: String) = Jsoup.parse(markdownToHtml(markdown)).select("a[href]").map { it.attr("href") }
+
+        assertEquals(listOf("https://a.org", "https://b.org"), links("[a][x] and [b]\r\n\r\n[x]: https://a.org\r\n[b]: https://b.org\r\n"))
+
+        val badge = "https://i.org/badge?logo=data:image/png;base64," + "iVBORw0KGgo".repeat(200)
+        val html = links("[a][x] and [b]\n\n[x]: https://a.org\n[Badge]: $badge\n[b]: https://b.org\n")
+        assertEquals(listOf("https://a.org", "https://b.org"), html.take(2))
+    }
+
+    @Test
+    fun `a picture is a video only as the service's still linked to that video's page`() {
+        val page = "https://youtu.be/bb8G9X5Q_4I"
+        assertEquals("bb8G9X5Q_4I", videoOfStill("https://img.youtube.com/vi/bb8G9X5Q_4I/hqdefault.jpg", page))
+        assertEquals("bb8G9X5Q_4I", videoOfStill("https://i3.ytimg.com/vi/bb8G9X5Q_4I/maxresdefault.jpg", page))
+        assertEquals(null, videoOfStill("https://example.com/badge.png", page), "a badge of the author's stays a badge")
+        assertEquals(null, videoOfStill("https://notytimg.com/vi/x.jpg", page))
+        assertEquals(null, videoOfStill("https://img.youtube.com/vi/bb8G9X5Q_4I/hqdefault.jpg", "https://www.youtube.com/@channel"))
     }
 
     @Test

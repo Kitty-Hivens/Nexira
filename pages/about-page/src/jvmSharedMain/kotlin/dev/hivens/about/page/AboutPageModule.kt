@@ -24,8 +24,7 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
 /**
- * The page about the launcher as the application carries it: compiled in, and brought in by a document that names
- * [ID]. It contributes the screen to the pages, brings the widget `screen.about` that draws it with the sheet and the
+ * The page about the launcher as the application carries it: compiled in. It contributes the screen to the pages, brings the widget `screen.about` that draws it with the sheet and the
  * cards that read only public keys, and answers the about page's API.
  */
 object AboutPageModule : CompiledModule {

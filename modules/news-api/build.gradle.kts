@@ -4,12 +4,10 @@ import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
-    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.kmp.library)
 }
 
-// What another module compiles against to read the news the launcher can show: each channel a feed read
-// a page at a time, with what a surface may do with its entries. Answered by the host. Plain values.
+// What another module compiles against to show the news channels there are, and to bring one of its own.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
@@ -31,6 +29,19 @@ kotlin {
     }
 
     sourceSets {
+        // The contribution sits here rather than in commonMain: the module contract is the JVM's, Android included.
+        val jvmSharedMain = create("jvmSharedMain") {
+            dependsOn(getByName("commonMain"))
+        }
+        getByName("jvmMain").dependsOn(jvmSharedMain)
+        getByName("androidMain").dependsOn(jvmSharedMain)
+
+        getByName("jvmSharedMain") {
+            dependencies {
+                api(project(":kernel:module-api"))
+            }
+        }
+
         getByName("commonMain") {
             dependencies {
                 api(project(":kernel:scope"))

@@ -7,12 +7,11 @@ import dev.hivens.accounts.AccountsModule
 import dev.hivens.accounts.SessionStore
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.AccountsApi
-import dev.hivens.auth.AccountStore
+import dev.hivens.accounts.AccountStore
 import dev.hivens.catalogue.BrowseState
 import dev.hivens.catalogue.CatalogueModule
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.catalogue.api.CatalogueKeys
-import dev.hivens.auth.ICredentialStore
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PacksApi
@@ -104,7 +103,6 @@ class JarModuleIsolationTest {
     private val hidden = listOf(
         SessionStore::class.java.name,
         AccountStore::class.java.name,
-        ICredentialStore::class.java.name,
         "dev.hivens.ui.host.LauncherHostAccessKt",
         "dev.hivens.ui.host.HostGraphKt",
         "dev.hivens.launcher.di.LauncherGraph",
@@ -231,13 +229,5 @@ class JarModuleIsolationTest {
             else -> element
         }
         return name.replace('/', '.')
-    }
-
-    private companion object {
-        /** A file facade of nx-ui in `dev.hivens.ui.nx`. */
-        const val NX_BUTTON = "dev.hivens.ui.nx.NxButtonKt"
-
-        /** A class of app in `dev.hivens.ui.customization`, a package nx-ui shares. */
-        const val CLIENT_UI_SHARED_PACKAGE_CLASS = "dev.hivens.ui.customization.CustomizationManager"
     }
 }

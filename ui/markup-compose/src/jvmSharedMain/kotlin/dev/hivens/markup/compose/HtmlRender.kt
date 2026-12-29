@@ -1,7 +1,8 @@
 package dev.hivens.markup.compose
 
-import dev.hivens.pack.ui.kit.isBrowsableUrl
-import dev.hivens.pack.ui.kit.rememberBrowserOpener
+import dev.hivens.system.api.SystemKeys
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.system.api.isWebAddress
 import dev.hivens.ui.nx.NxDivider
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
@@ -91,8 +92,11 @@ import coil3.request.ImageRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import coil3.size.Size as CoilSize
-import coil3.compose.SubcomposeAsyncImage
+import dev.hivens.media.api.MediaWidgets
+import dev.hivens.media.api.VideoEmbed
 import dev.hivens.media.api.isPlayableVideoUrl
+import dev.hivens.media.api.videoWidget
+import dev.hivens.widget.api.LocalWidgetRegistry
 import androidx.compose.ui.text.style.TextOverflow
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
@@ -145,22 +149,33 @@ private fun parseMarkdown(markdown: String): String {
     // non-deprecated MarkdownParser API; the bare-flavour constructor and the
     // String buildMarkdownTreeFromString overload are deprecated. NonCancellable
     // is the constructor default -- passed only to reach the primary constructor.
-    val source: CharSequence = markdown
+    val text = readable(markdown)
+    val source: CharSequence = text
     val tree = MarkdownParser(flavour, cancellationToken = CancellationToken.NonCancellable)
         .buildMarkdownTreeFromString(source)
-    return HtmlGenerator(markdown, tree, flavour).generateHtml()
+    return HtmlGenerator(text, tree, flavour).generateHtml()
 }
+
+/**
+ * [markdown] without two things the parser loses link references by. It finds no definition between line ends of
+ * Windows. One whose address is a page long, as a badge with its picture inside is, it does not take for a definition,
+ * and with it none of those that follow in the same block, so such a one stands in a block of its own.
+ */
+private fun readable(markdown: String): String =
+    markdown.replace("\r\n", "\n").replace(LONG_DEFINITION) { "\n${it.value}\n" }
+
+private val LONG_DEFINITION = Regex("(?m)^ {0,3}\\[[^\\]\\n]+]:[ \\t]*\\S{900,}.*$")
 
 /**
  * True when [url] is safe for the page to fetch by itself.
  *
- * The same http/https restriction [isBrowsableUrl] applies to a link, plus the
+ * The same http/https restriction [isWebAddress] applies to a link, plus the
  * `data:` form, which carries its own bytes and reaches nothing. An image source
  * differs from a link in that nobody clicks it -- the fetch happens because the
  * description said so -- which is the argument for the gate, not against it.
  */
 fun isFetchableUrl(url: String): Boolean =
-    isBrowsableUrl(url) || url.startsWith("data:", ignoreCase = true)
+    isWebAddress(url) || url.startsWith("data:", ignoreCase = true)
 
 /**
  * Markdown -> HTML -> [HtmlBody], one path (Modrinth bodies are md with embedded
@@ -175,7 +190,7 @@ fun isFetchableUrl(url: String): Boolean =
 fun MarkdownHtml(
     markdown: String,
     modifier: Modifier = Modifier,
-    onLink: (String) -> Unit = rememberBrowserOpener() ?: { _: String -> },
+    onLink: (String) -> Unit = rememberScopedCommand(SystemKeys.OpenUrl) ?: { _: String -> },
 ) {
     // Carried with the source it was parsed from. produceState keeps its last
     // value across a key change, so switching packs left the previous pack's
@@ -215,7 +230,7 @@ fun MarkdownPage(
     contentPadding: PaddingValues = PaddingValues(),
     baseColor: Color = NxInk.main,
     state: LazyListState = rememberLazyListState(),
-    onLink: (String) -> Unit = rememberBrowserOpener() ?: { _: String -> },
+    onLink: (String) -> Unit = rememberScopedCommand(SystemKeys.OpenUrl) ?: { _: String -> },
 ) {
     // Both parses and the split into blocks off the composition, for the reason the other
     // two paths do it: all three walk the whole document.
@@ -258,7 +273,7 @@ fun HtmlBody(
     html: String,
     modifier: Modifier = Modifier,
     baseColor: Color = NxInk.main,
-    onLink: (String) -> Unit = rememberBrowserOpener() ?: { _: String -> },
+    onLink: (String) -> Unit = rememberScopedCommand(SystemKeys.OpenUrl) ?: { _: String -> },
 ) {
     val parsed by produceState<Pair<String, Element>?>(null, html) {
         value = html to withContext(Dispatchers.Default) { Jsoup.parse(html).body() }
@@ -569,7 +584,7 @@ private fun ColumnScope.block(
             color = NxInk.line,
             modifier = Modifier.padding(vertical = 6.dp),
         )
-        "img" -> ImageBlock(el)
+        "img" -> ImageBlock(el, align)
         "iframe" -> EmbedBlock(el, onLink)
         "table" -> TableBlock(el, ctx, onLink, depth)
         "details" -> DetailsBlock(el, ctx, onLink, depth)
@@ -1011,20 +1026,38 @@ private fun SizedImage(
  * pitch was the trailer above it.
  *
  * Drawn as the still and a play mark, which is what a player looks like before
- * anybody presses it, and the press goes out to a browser. That still is fetched
- * from Google, so opening a mod page reaches Google whenever the description
- * embeds a video -- a deliberate choice, taken because the alternative was a page
- * visibly poorer than the one it is a native answer to. Everything else on the
- * page already fetches from wherever the author pointed it.
+ * anybody presses it. That still is fetched from Google, so opening a mod page
+ * reaches Google whenever the description embeds a video -- a deliberate choice,
+ * taken because the alternative was a page visibly poorer than the one it is a
+ * native answer to. Everything else on the page already fetches from wherever the
+ * author pointed it.
  */
 @Composable
 private fun EmbedBlock(el: Element, onLink: (String) -> Unit) {
-    val src = el.attr("src").trim().ifBlank { el.attr("data-src").trim() }
-    val id = youtubeId(src) ?: return
+    val id = youtubeId(el.attr("src").trim().ifBlank { el.attr("data-src").trim() }) ?: return
+    VideoFigure(id, el.attr("title").trim().ifBlank { null }, onLink)
+}
+
+/**
+ * The video [id] over the width of the column: its still, and after a press the player in the same place, whose own sign
+ * leads to the full screen. Where the build has no player the press goes to [onLink] with the page of the video.
+ */
+@Composable
+private fun VideoFigure(id: String, title: String?, onLink: (String) -> Unit) {
     val watch = "https://www.youtube.com/watch?v=$id"
+    val player = LocalWidgetRegistry.current[MediaWidgets.Video]
+    // Kept over a scroll away and back, where the player goes on from where it was left.
+    var playing by rememberSaveable(id) { mutableStateOf(false) }
+    // The sharp frame where the upload has one, the one every video has where
+    // it does not. maxres is absent on older and lower-resolution uploads, and
+    // a missing still would leave a black rectangle with a button on it.
+    var sharp by rememberSaveable(id) { mutableStateOf(true) }
+    val still = "$THUMB_BASE/$id/${if (sharp) "maxresdefault" else "hqdefault"}.jpg"
     Box(
         modifier = Modifier
             .padding(vertical = 8.dp)
+            // Over the whole column of a wide window it would be taller than the page.
+            .widthIn(max = VIDEO_MAX_WIDTH)
             .fillMaxWidth()
             // The shape of the thing rather than the size of the frame: an author
             // writing width="560" height="315" is describing 16:9, and the column
@@ -1033,25 +1066,20 @@ private fun EmbedBlock(el: Element, onLink: (String) -> Unit) {
             .clip(NxShapes.control)
             .background(Color.Black)
             .layerTrigger()
-            .clickable { onLink(watch) },
+            // The player takes its own presses.
+            .then(if (playing) Modifier else Modifier.clickable { if (player != null) playing = true else onLink(watch) }),
         contentAlignment = Alignment.Center,
     ) {
-        // The sharp frame where the upload has one, the one every video has where
-        // it does not. maxres is absent on older and lower-resolution uploads, and
-        // a missing still would leave a black rectangle with a button on it.
-        SubcomposeAsyncImage(
-            model = "$THUMB_BASE/$id/maxresdefault.jpg",
-            contentDescription = el.attr("title").trim().ifBlank { null },
+        if (playing && player != null) {
+            player.Render(remember(id) { videoWidget("description.video", VideoEmbed(watch, posterUrl = still)) })
+            return@Box
+        }
+        AsyncImage(
+            model = still,
+            contentDescription = title,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
-            error = {
-                AsyncImage(
-                    model = "$THUMB_BASE/$id/hqdefault.jpg",
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            },
+            onError = { sharp = false },
         )
         // Ours, not theirs: a neutral plate and a plain triangle is the universal
         // mark for this, and wearing another product's badge would be claiming to
@@ -1067,6 +1095,19 @@ private fun EmbedBlock(el: Element, onLink: (String) -> Unit) {
     }
 }
 
+/**
+ * The video a picture stands for: a still of the service's own, linked to the page of that video. It is what an author writes
+ * where a frame is not taken, `[![Review](still)](page)`, so it is drawn as one. Null for a picture of the author's own.
+ */
+internal fun videoOfStill(src: String, href: String): String? {
+    if (!isWebAddress(src)) return null
+    val host = runCatching { URI(src).host }.getOrNull()?.lowercase() ?: return null
+    val stills = host == "img.youtube.com" || host == "ytimg.com" || host.endsWith(".ytimg.com")
+    return youtubeId(href).takeIf { stills }
+}
+
+private val VIDEO_MAX_WIDTH = 960.dp
+
 /** Where a video's still frames live. */
 private const val THUMB_BASE = "https://i.ytimg.com/vi"
 
@@ -1078,7 +1119,7 @@ private const val THUMB_BASE = "https://i.ytimg.com/vi"
  * would be.
  */
 private fun youtubeId(src: String): String? {
-    if (!isBrowsableUrl(src)) return null
+    if (!isWebAddress(src)) return null
     val host = runCatching { URI(src).host }.getOrNull()?.removePrefix("www.")?.lowercase() ?: return null
     val id = when (host) {
         "youtube.com", "youtube-nocookie.com" ->
@@ -1095,7 +1136,7 @@ private fun youtubeId(src: String): String? {
 private val BADGE_MAX_HEIGHT = 220.dp
 
 @Composable
-private fun ImageBlock(el: Element) {
+private fun ImageBlock(el: Element, align: TextAlign) {
     val src = el.attr("src").ifBlank { el.attr("data-src") }
     if (src.isBlank()) return
     // A declared size is a CEILING here, never a demand. Ignoring it altogether
@@ -1103,13 +1144,24 @@ private fun ImageBlock(el: Element) {
     // 1100, which is the same defect the other way round: an author who says 250
     // is saying "no larger than", and clamping to the column means honouring that
     // can no longer overflow the way a fixed width did.
-    SizedImage(
-        src = src,
-        alt = el.attr("alt").ifBlank { null },
-        maxHeight = declaredPx(el, "height"),
-        maxWidth = declaredPx(el, "width"),
-        fraction = widthFraction(el),
-    )
+    // A picture is a block here and not a letter on a line, so where the line stands has to be asked for apart. One the
+    // author floats to the right stands there with the text under it, since nothing here flows round a picture.
+    Box(
+        modifier = if (align == TextAlign.Center || align == TextAlign.End) Modifier.fillMaxWidth() else Modifier,
+        contentAlignment = when (align) {
+            TextAlign.Center -> Alignment.TopCenter
+            TextAlign.End -> Alignment.TopEnd
+            else -> Alignment.TopStart
+        },
+    ) {
+        SizedImage(
+            src = src,
+            alt = el.attr("alt").ifBlank { null },
+            maxHeight = declaredPx(el, "height"),
+            maxWidth = declaredPx(el, "width"),
+            fraction = widthFraction(el),
+        )
+    }
 }
 
 /**
@@ -1143,12 +1195,16 @@ private data class ImgItem(
 
 private fun imgItem(img: Element, href: String?) = ImgItem(
     src = imgSrc(img),
-    alt = img.attr("alt"),
+    // A link whose picture is not drawn has to leave something to press.
+    alt = img.attr("alt").ifBlank { href?.let(::siteOf).orEmpty() },
     href = href,
     maxWidth = declaredPx(img, "width"),
     maxHeight = declaredPx(img, "height"),
     fraction = widthFraction(img),
 )
+
+/** The site [href] leads to, or null for a place in the page itself. */
+private fun siteOf(href: String): String? = runCatching { URI(href.trim()).host }.getOrNull()?.removePrefix("www.")
 
 /**
  * The images of a paragraph whose only significant content is images (bare or
@@ -1204,6 +1260,7 @@ private fun ImageRunBlock(items: List<ImgItem>, onLink: (String) -> Unit, center
     val lone = items.singleOrNull()
     if (lone != null) {
         val href = lone.href
+        href?.let { videoOfStill(lone.src, it) }?.let { return VideoFigure(it, lone.alt.ifBlank { null }, onLink) }
         val shape = NxShapes.control
         // Hover belongs to the picture, not to the line it sits on. Centred, the
         // clickable was stretched across the full width, so the cursor lit the

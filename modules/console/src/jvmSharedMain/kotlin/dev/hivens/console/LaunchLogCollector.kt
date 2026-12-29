@@ -23,13 +23,14 @@ private val PROGRESS_LINE = Regex("""^(Runtime) \d+/\d+(:.*)?$""")
  * Drains the launch events into [GameConsoleService] with localized text, from the moment the console is made for as
  * long as the app runs, whatever the interface draws: a document without the launcher's pages, or one being drawn again
  * after a crash, misses no line. [words] are the console module's words in the language in use, read at each event, so
- * a language switched at runtime takes hold on the next line.
+ * a language switched at runtime takes hold on the next line, and [loaderName] how a loader writes its name, by its id.
  *
  * Severity mapping: `LauncherLogType` is the wire enum from `client-core`, `LogType` is the console API's.
  */
 internal class LaunchLogCollector(
     private val events: SharedFlow<LaunchLogEvent>,
     private val gameConsole: GameConsoleService,
+    private val loaderName: (String) -> String,
     private val words: () -> Strings,
 ) {
     /** Starts draining on [scope], until it is cancelled. */
@@ -47,9 +48,7 @@ internal class LaunchLogCollector(
                 LogType.INFO,
             )
             is LaunchLogEvent.OfflineSkipAuth -> gameConsole.print(s.text("console.offline.skip.auth"), LogType.WARN)
-            is LaunchLogEvent.UnboundOffline -> gameConsole.print(s.text("console.unbound.offline"), LogType.INFO)
             is LaunchLogEvent.AuthSucceeded -> gameConsole.print(s.text("console.auth.success", event.uuid), LogType.INFO)
-            is LaunchLogEvent.NoPassword -> gameConsole.print(s.text("console.no.password"), LogType.WARN)
             is LaunchLogEvent.AuthFailed -> gameConsole.print(
                 "${s.text("console.auth.fail")}: ${event.message ?: ""}",
                 LogType.WARN,
@@ -62,8 +61,7 @@ internal class LaunchLogCollector(
                 s.text("console.instance.unverified"),
                 LogType.WARN,
             )
-            is LaunchLogEvent.TwoFactorDetected -> Unit  // marked by TwoFactorMarks, nothing to print
-            is LaunchLogEvent.OfflineSkipSync -> gameConsole.print(s.text("console.offline.skip.sync"), LogType.INFO)
+            is LaunchLogEvent.JoinWillFail -> gameConsole.print(s.text("console.join.not.prepared"), LogType.WARN)
             is LaunchLogEvent.Launching -> gameConsole.print(s.text("console.launching"), LogType.INFO)
             is LaunchLogEvent.ProcessOutput -> {
                 val uiType = when (event.severity) {
@@ -82,7 +80,7 @@ internal class LaunchLogCollector(
                     gameConsole.print(event.text, uiType)
                 }
             }
-            is LaunchLogEvent.Error -> gameConsole.print(localizeError(event.reason, s), LogType.ERROR)
+            is LaunchLogEvent.Error -> gameConsole.print(localizeError(event.reason, s, loaderName), LogType.ERROR)
         }
     }
 }
@@ -92,13 +90,15 @@ internal class LaunchLogCollector(
  * console copy can diverge from the notification driver's phrasing. Strings are
  * passed in (not read from a global) so the caller controls the locale snapshot.
  */
-private fun localizeError(error: LaunchError, s: Strings): String = when (error) {
+private fun localizeError(error: LaunchError, s: Strings, loaderName: (String) -> String): String = when (error) {
     is LaunchError.ExitCode             -> s.text("console.exit.code", error.code)
     is LaunchError.Internal             -> s.text("console.error", error.message)
     is LaunchError.ContentChangedDuringLaunch -> s.text("console.content.changed")
     is LaunchError.OfflineNoClient      -> s.text("console.offline.no.client")
-    is LaunchError.NoNatives            -> s.text("console.no.natives")
-    is LaunchError.TwoFactorExpired     -> s.text("console.two.factor.expired")
-    is LaunchError.MissingAuthProvider  -> s.text("console.missing.auth.provider", error.providerKey)
+    is LaunchError.NoNatives            ->
+        if (error.loaders.isEmpty()) s.text("console.no.natives.no.loader") else s.text("console.no.natives", error.loaders.joinToString(", ", transform = loaderName))
+    is LaunchError.NoWindow             -> s.text("console.no.window")
+    is LaunchError.MissingAuthProvider  -> s.text("console.missing.auth.provider", error.providerName, error.licence)
+    is LaunchError.NoSuchProvider       -> error.provider?.let { s.text("console.no.such.provider", it) } ?: s.text("console.no.licence.provider")
     is LaunchError.InstanceBusy         -> s.text("console.instance.busy")
 }

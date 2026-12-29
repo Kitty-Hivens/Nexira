@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * The wallpaper's settings. The host keeps them in a file of its own, `background.json`, so they are serializable.
+ * The wallpaper's settings, serializable, since they are kept in a file of their own, `background.json`.
  */
 @Serializable
 data class BackgroundSettings(

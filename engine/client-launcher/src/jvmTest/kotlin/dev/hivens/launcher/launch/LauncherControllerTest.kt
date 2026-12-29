@@ -1,7 +1,18 @@
 package dev.hivens.launcher.launch
 
+import dev.hivens.packs.api.BuildContents
+import dev.hivens.packs.api.BuildEntry
+import dev.hivens.packs.api.ContentToggle
+import dev.hivens.packs.api.BuildReader
+import dev.hivens.packs.api.CachedManifestSnapshot
+import dev.hivens.packs.api.PackRepair
+import dev.hivens.packs.api.PackRepairer
+import dev.hivens.packs.api.PackWorks
+import dev.hivens.packs.api.SourcePackWork
 import dev.hivens.launch.api.LaunchDefaults
 import dev.hivens.packs.api.InstanceRuntime
+import dev.hivens.packs.api.LaunchTarget
+import dev.hivens.launch.GameProcess
 import dev.hivens.launch.ILauncherService
 import dev.hivens.launch.IJavaManager
 import dev.hivens.launch.LaunchError
@@ -9,37 +20,29 @@ import dev.hivens.launch.LaunchHandle
 import dev.hivens.launch.LaunchLogEvent
 import dev.hivens.launch.LaunchState
 import dev.hivens.launch.LauncherController
-import dev.hivens.launch.LauncherLogType
-import dev.hivens.launch.PrepareStage
 import dev.hivens.launch.SpawnResult
-import dev.hivens.launch.InstanceWork
 import dev.hivens.launch.InstanceWorkRegistry
+import dev.hivens.packs.api.InstanceWork
 
-import dev.hivens.auth.AuthProvider
-import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.AuthException
-import dev.hivens.auth.TwoFactorRequiredException
-import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.api.interfaces.IPackSyncService
-import dev.hivens.core.api.interfaces.RosterVerdict
+import dev.hivens.accounts.sessions.api.GameSessions
+import dev.hivens.accounts.provider.api.GameTerms
+import dev.hivens.accounts.sessions.api.SessionAnswer
+import dev.hivens.accounts.sessions.api.SignInFailure
+import dev.hivens.packs.api.PackRepository
+import dev.hivens.pack.content.ModRoster
+import dev.hivens.pack.content.RosterVerdict
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.auth.AuthStatus
-import dev.hivens.packs.api.PackAuthRequirement
+import dev.hivens.packs.api.SignInNeed
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
-import dev.hivens.auth.SessionData
+import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.core.data.SettingsData
-import dev.hivens.launch.AuthRefreshFailure
-import dev.hivens.libvault.Vault
-import dev.hivens.libvault.VaultConfig
-import dev.hivens.libvault.VaultTier
-import dev.hivens.auth.CredentialsManager
-import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.launcher.sources.EngineSources
+import dev.hivens.manifest.FileData
+import dev.hivens.manifest.FileManifest
 import io.mockk.coEvery
 import io.mockk.coJustRun
 import io.mockk.coVerify
-import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -56,7 +59,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.serialization.json.Json
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.deleteRecursively
@@ -68,6 +71,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -75,17 +79,10 @@ import kotlin.test.assertTrue
 /**
  * Smoke + edge tests for the post-B1 [LauncherController]. Mocking strategy:
  *
- * - **Interfaces** (`AuthProvider`, `ILauncherService`, …) are mocked
+ * - **Interfaces** (`ISettingsService`, `ILauncherService`, …) are mocked
  *   with `mockk()` since they go through `java.lang.reflect.Proxy` and do
  *   not require Byte Buddy class retransformation.
- * - **Final classes** (`CredentialsManager`) are instantiated for real against
- *   the test sandbox directory. Reason:
- *   this project's tests run on JDK 25, and the mockk-bundled Byte Buddy
- *   (1.14.x) cannot transform Java 25 bytecode -- recording an `every {}`
- *   block on a final-class mock invokes the real method on an uninitialized
- *   instance, which NPEs. Real instances pointed at a tempdir give us
- *   deterministic default behavior (empty profile, missing manifest file,
- *   no cached credentials) without that limitation.
+ * - **The accounts** are [accounts], a function that answers what a launch asks of them.
  *
  * `appScope` is the `TestScope` from [runTest] so the launch coroutine
  * runs on the virtual-time dispatcher and `advanceUntilIdle()` deterministically
@@ -98,34 +95,52 @@ import kotlin.test.assertTrue
 class LauncherControllerTest {
 
     private lateinit var sandbox: Path
-    private lateinit var authService: AuthProvider
-    private lateinit var packSyncService: IPackSyncService
+
+    /** What the accounts answer a launch, by the provider or null for a licence: a session made anew. */
+    private var accounts: suspend (provider: String?) -> SessionAnswer = {
+        SessionAnswer.Ready(SessionData(playerName = "tester", uuid = "u", accessToken = "fresh-token"))
+    }
+
+    /** The accounts somebody signed in to before, by the same. */
+    private var kept: (provider: String?) -> SessionAnswer = { SessionAnswer.Ready(SessionData(playerName = "tester", uuid = "u", accessToken = "kept-token")) }
+
+    /** The providers a session was asked of, null for a licence. */
+    private val asked = mutableListOf<String?>()
+
+    private val sessions = object : GameSessions {
+        override suspend fun open(provider: String?, label: String): SessionAnswer {
+            asked += provider
+            return accounts(provider)
+        }
+
+        override suspend fun known(provider: String?): SessionAnswer = kept(provider)
+    }
+    private val repairer = mockk<PackRepairer>()
+    private val contents = mockk<BuildReader>()
+
+    /** The source of every pack here. */
+    private val source = object : SourcePackWork {
+        override val repairer: PackRepairer = this@LauncherControllerTest.repairer
+        override val contents: BuildReader = this@LauncherControllerTest.contents
+    }
+    private lateinit var roster: ModRoster
+
+    /** What the launch did to the instance before the spawn, in order. */
+    private val steps = mutableListOf<String>()
     private lateinit var settingsService: ISettingsService
     private lateinit var javaManagerService: IJavaManager
     private lateinit var launcherService: ILauncherService
-    private lateinit var credentialsManager: CredentialsManager
-    private lateinit var packRepository: IPackRepository
-    private lateinit var smrtPackClient: SmrtPackClient
+    private lateinit var packRepository: PackRepository
     private val work = InstanceWorkRegistry()
 
     @BeforeTest
     fun setUp() {
         sandbox = Files.createTempDirectory("aura-launcher-controller-test-")
-        val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
-        authService        = mockk()
         settingsService    = mockk()
         javaManagerService = mockk()
         launcherService    = mockk()
 
-        // A real in-memory vault so save() -> load() round-trips (the relaxed
-        // mock returned null from retrieve, breaking the re-auth flow). Memory
-        // tier skips the keyring probe entirely.
-        credentialsManager = CredentialsManager(
-            sandbox,
-            json,
-            Vault.open(VaultConfig(namespace = "nexira-launcher-test", preferredTiers = listOf(VaultTier.Memory))),
-        )
         packRepository     = mockk(relaxed = true)
         // The interface's own read-then-write, so a test that stubs get and captures
         // put sees an update the way the production default performs it.
@@ -133,16 +148,11 @@ class LauncherControllerTest {
             val transform = secondArg<(PackInstance) -> PackInstance>()
             packRepository.get(firstArg())?.let { current -> transform(current).also { packRepository.put(it) } }
         }
-        smrtPackClient     = mockk(relaxed = true)
 
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/usr/bin/java")
-        // The registry only reads provider ids; the controller's SC gate checks
-        // contains("smartycraft").
-        every { authService.id } returns "smartycraft"
         // An installed pack carries a roster, so the default fixture is a verified
         // instance; the unverified case is its own test.
-        packSyncService = mockk(relaxed = true)
-        coEvery { packSyncService.enforceRoster(any(), any()) } returns RosterVerdict(verified = true)
+        roster = mockk()
+        coEvery { roster.enforce(any(), any(), any()) } answers { steps += "roster"; RosterVerdict(verified = true) }
     }
 
     @OptIn(kotlin.io.path.ExperimentalPathApi::class)
@@ -151,80 +161,41 @@ class LauncherControllerTest {
         val _ = runCatching { sandbox.deleteRecursively() }
     }
 
+    /** A game that answers what a test asks of it, and that a launcher started later does not find. */
+    private fun gameHandle(): LaunchHandle = mockk<LaunchHandle>(relaxed = true).also { every { it.process } returns null }
+
     private fun newController(
         scope: TestScope,
-        registry: AuthProviderRegistry = AuthProviderRegistry(listOf(authService)),
         defaults: () -> LaunchDefaults = ::LaunchDefaults,
         // No ticks unless a test asks for them: one every half minute of virtual time keeps a running game's launch
         // from ever being idle.
         playTick: Duration = Duration.INFINITE,
         nanoTime: () -> Long = System::nanoTime,
+        works: PackWorks = PackWorks { source },
+        findGame: (GameProcess) -> LaunchHandle? = { null },
     ) = LauncherController(
-        authService          = authService,
-        authProviderRegistry = registry,
-        credentialsManager   = credentialsManager,
+        sessions           = { sessions },
         settingsService    = settingsService,
         launcherService    = launcherService,
         packRepository     = packRepository,
-        smrtPackClient     = smrtPackClient,
-        smrtSyncService    = packSyncService,
+        works              = works,
+        roster             = roster,
+        carriedBy          = { _, _ -> null },
+        settlePending      = { steps += "settle"; emptyList() },
         dataDirectory      = sandbox,
         appScope           = scope,
         work               = work,
         launchDefaults     = defaults,
         playTick           = playTick,
         nanoTime           = nanoTime,
+        findGame           = findGame,
     )
-
-    @Test
-    fun `a refresh that never reached the server is classified Unreachable`() = runTest {
-        val failure = authFailureFor(
-            AuthException(AuthStatus.INTERNAL_ERROR, "Network Error: connection reset", isNetworkError = true),
-        )
-        assertEquals(AuthRefreshFailure.Unreachable, failure?.cause, "network-shaped failure judged no credentials")
-    }
-
-    @Test
-    fun `a server-side rejection is classified Rejected`() = runTest {
-        val failure = authFailureFor(AuthException(AuthStatus.PASSWORD, "Invalid password"))
-        assertEquals(AuthRefreshFailure.Rejected, failure?.cause, "the server answered and refused")
-    }
-
-    @Test
-    fun `an unattributed auth failure stays Unknown`() = runTest {
-        // INTERNAL_ERROR is the auth layer's catch-all. Reading it as a rejection
-        // would tell the user to re-enter a password that was never judged.
-        val failure = authFailureFor(AuthException(AuthStatus.INTERNAL_ERROR, "boom"))
-        assertEquals(AuthRefreshFailure.Unknown, failure?.cause, "unattributed failure must not read as a rejection")
-    }
-
-    /**
-     * Runs an SC-bound pack launch whose pre-spawn refresh throws [thrown] and
-     * returns the resulting [LaunchLogEvent.AuthFailed]. The launch continues
-     * past the failed refresh -- that is the behaviour under test -- so the
-     * spawn path is stubbed through to a clean exit.
-     */
-    private suspend fun TestScope.authFailureFor(thrown: Exception): LaunchLogEvent.AuthFailed? {
-        credentialsManager.saveAccount(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "stale", cachedPassword = "pw"),
-            "smartycraft",
-        )
-        coEvery { authService.login(any(), any(), any()) } throws thrown
-        val events = mutableListOf<LaunchLogEvent>()
-        capturePackSession(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "stale", cachedPassword = "pw"),
-            packInstance = scBoundPackInstance(),
-            events = events,
-        )
-        return events.filterIsInstance<LaunchLogEvent.AuthFailed>().firstOrNull()
-    }
 
     @Test
     fun `pack-centric launch with cached manifest spawns and bumps lastPlayed`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath("1.12.2") } returns Path.of("/opt/jdk8/bin/java")
 
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
             launcherService.launchPackClient(
@@ -233,7 +204,7 @@ class LauncherControllerTest {
                 runtime            = any(),
                 clientRootPath     = any(),
                 adaptiveEnabled    = any(),
-                redirectAuthHost   = any(),
+                terms              = any(),
                 boundLaunch        = any(), seal        = any(), displayName        = any(),
                 onLog              = any(),
             )
@@ -243,7 +214,7 @@ class LauncherControllerTest {
         // requirement -- the pass-through case. SC-bound packs are
         // covered separately further down; this test asserts the
         // launch flow for vanilla / future offline-only packs lands
-        // in Idle without ever calling authService.
+        // in Idle with nobody asked to sign in.
         val instance = dev.hivens.packs.api.PackInstance(
             id                    = "i-1",
             packRef               = dev.hivens.packs.api.PackReference(
@@ -279,8 +250,7 @@ class LauncherControllerTest {
 
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "tok"),
-            packInstance   = instance,
+            packInstance = instance,
         )
         advanceUntilIdle()
 
@@ -298,11 +268,10 @@ class LauncherControllerTest {
     @Test
     fun `the running pack is named while it plays and forgotten once it exits`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath("1.12.2") } returns Path.of("/opt/jdk8/bin/java")
 
         lateinit var controller: LauncherController
         var namedDuringSession: String? = null
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         // The one moment the process is live: the flow is parked in the wait.
         coEvery { handle.awaitExit() } answers {
             namedDuringSession = controller.runningPackInstanceId.value
@@ -315,7 +284,7 @@ class LauncherControllerTest {
                 runtime            = any(),
                 clientRootPath     = any(),
                 adaptiveEnabled    = any(),
-                redirectAuthHost   = any(),
+                terms              = any(),
                 boundLaunch        = any(), seal        = any(), displayName        = any(),
                 onLog              = any(),
             )
@@ -346,8 +315,7 @@ class LauncherControllerTest {
         assertNull(controller.runningPackInstanceId.value, "nothing is playing before the launch")
 
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "tok"),
-            packInstance   = instance,
+            packInstance = instance,
         )
         advanceUntilIdle()
 
@@ -381,12 +349,12 @@ class LauncherControllerTest {
         val puts = mutableListOf<PackInstance>()
         coJustRun { packRepository.put(capture(puts)) }
         coEvery { packRepository.get(pack.id) } answers { puts.lastOrNull() ?: pack }
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle, resolvedLoaderVersion = resolved)
-        newController(this).launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), pack)
+        newController(this).launchPackInstance(pack)
         advanceUntilIdle()
         return puts
     }
@@ -402,6 +370,38 @@ class LauncherControllerTest {
         val puts = launchResolving(blank, resolved = "0.16.14")
 
         assertEquals("0.16.14", puts.last().cachedManifest?.loaderVersion)
+    }
+
+    /** A record from before the runtime was kept with it. */
+    @Test
+    fun `a pack with no runtime kept asks its source what the build it is on runs on, and keeps that`() = runTest {
+        val kept = packInstance("i-old")
+        val runs = checkNotNull(kept.cachedManifest)
+        coEvery { contents.read(kept.packRef.id, kept.installedVersion) } returns BuildContents(emptyList(), runs)
+
+        val puts = launchResolving(kept.copy(cachedManifest = null), resolved = runs.loaderVersion)
+
+        assertEquals(runs, puts.first().cachedManifest)
+        coVerify(exactly = 1) { contents.read(any(), any()) }
+    }
+
+    /** The record does not hold whose word its Java is, and Mojang's was taken over the author's. */
+    @Test
+    fun `a record from before the author's Java was marked is launched with it where the source always names one`() = runTest {
+        every { settingsService.getSettings() } returns SettingsData()
+        val pack = packInstance("i-java").let { it.copy(cachedManifest = it.cachedManifest!!.copy(javaMajor = 17)) }
+        Files.createDirectories(sandbox.resolve("instances").resolve(pack.instanceDirName))
+        coEvery { packRepository.get(pack.id) } returns pack
+        val launched = slot<CachedManifestSnapshot>()
+        coEvery {
+            launcherService.launchPackClient(any(), capture(launched), any(), any(), any(), any(), any(), any(), any(), any())
+        } returns SpawnResult.Failed(LaunchError.NoNatives())
+
+        val naming = PackWorks { object : SourcePackWork { override val namesJava = true } }
+        newController(this, works = naming).launchPackInstance(pack)
+        advanceUntilIdle()
+
+        assertEquals(17, launched.captured.declaredJava)
     }
 
     /** Legacy Forge substitutes a published build for one that never was; the pack keeps what it names. */
@@ -432,20 +432,13 @@ class LauncherControllerTest {
         )
         val puts = mutableListOf<dev.hivens.packs.api.PackInstance>()
         coEvery { packRepository.get("i-toggle") } returns applied
+        coEvery { contents.read(any(), "2026.06.01.1") } returns BuildContents(emptyList())
         coJustRun { packRepository.put(capture(puts)) }
 
         val controller = newController(this)
         val returned = controller.setOptionalMods(
             instance = stale,
-            manifest = dev.hivens.core.api.dto.smrt.SmrtPackManifest(
-                schemaVersion = 2,
-                packId        = "modern-explorer",
-                packVersion   = "2026.06.01.1",
-                generatedAt   = "2026-06-01T00:00:00Z",
-                minecraft     = dev.hivens.core.api.dto.smrt.SmrtMinecraft("1.12.2"),
-                loader        = dev.hivens.core.api.dto.smrt.SmrtLoader("forge", "14.23.5.2922"),
-                java          = dev.hivens.core.api.dto.smrt.SmrtJava(8),
-            ),
+            contents = BuildContents(emptyList()),
             toggles = listOf(dev.hivens.packs.api.ContentToggle("modrinth:abc", enabled = false)),
         )
         advanceUntilIdle()
@@ -461,6 +454,40 @@ class LauncherControllerTest {
         assertEquals("2026.06.01.1", returned.pinnedPackVersion, "the caller adopts the record as written")
     }
 
+    /** The names the choice was made on are gone with the build, so nothing was renamed and the mod loaded though it was off. */
+    @Test
+    fun `a mod switched while its pack was updated is switched under the name the new build gives it`() = runTest {
+        fun build(file: String) = BuildContents(listOf(BuildEntry("mods/$file", key = "modrinth:a", sha1 = file, size = 1, optional = true)))
+        val seen = packInstance("i-moved")
+        val updated = seen.copy(packRef = seen.packRef.copy(version = "2"), pinnedPackVersion = "2")
+        val puts = mutableListOf<PackInstance>()
+        coEvery { packRepository.get(seen.id) } answers { puts.lastOrNull() ?: updated }
+        coJustRun { packRepository.put(capture(puts)) }
+        coEvery { contents.read(any(), "2") } returns build("a-2.jar")
+        val mods = Files.createDirectories(sandbox.resolve("instances").resolve(seen.instanceDirName).resolve("mods"))
+        Files.writeString(mods.resolve("a-2.jar"), "a-2.jar")
+
+        newController(this).setOptionalMods(seen, build("a-1.jar"), listOf(ContentToggle("modrinth:a", enabled = false)))
+
+        assertTrue(Files.exists(mods.resolve("a-2.jar.disabled")))
+        assertFalse(Files.exists(mods.resolve("a-2.jar")))
+    }
+
+    /** The switch stayed where the player put it and the record kept a choice no file had taken. */
+    @Test
+    fun `a choice the files do not take goes back on the record and is told to have failed`() = runTest {
+        val pack = packInstance("i-refused").copy(optionalContent = listOf(ContentToggle("out", enabled = true)))
+        val puts = mutableListOf<PackInstance>()
+        coEvery { packRepository.get(pack.id) } answers { puts.lastOrNull() ?: pack }
+        coJustRun { packRepository.put(capture(puts)) }
+        val build = BuildContents(listOf(BuildEntry("mods/../../out.jar", key = "out", sha1 = "x", size = 1, optional = true)))
+
+        val written = newController(this).setOptionalModsAsync(pack, build, listOf(ContentToggle("out", enabled = false)))
+
+        assertEquals(false, written.await())
+        assertEquals(pack.optionalContent, puts.last().optionalContent)
+    }
+
     /**
      * The spawn wrote back the record captured before the click. Preparing a launch
      * takes a sign-in and possibly a catch-up repair, and an update committed in that
@@ -470,20 +497,19 @@ class LauncherControllerTest {
     @Test
     fun `the spawn does not write back the build an update just left`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
         val clicked = packInstance("i-moved")
         Files.createDirectories(sandbox.resolve("instances").resolve(clicked.instanceDirName))
         val committed = clicked.copy(pinnedPackVersion = "2026.06.01.1")
         coEvery { packRepository.get("i-moved") } returns committed
         val puts = mutableListOf<PackInstance>()
         coJustRun { packRepository.put(capture(puts)) }
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle)
 
-        newController(this).launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), clicked)
+        newController(this).launchPackInstance(clicked)
         advanceUntilIdle()
 
         val stamped = puts.first()
@@ -500,7 +526,6 @@ class LauncherControllerTest {
     @Test
     fun `a stopped game holds the launcher until it exits, and its session is recorded`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
 
         val first = packInstance("first")
         val second = packInstance("second")
@@ -513,9 +538,9 @@ class LauncherControllerTest {
 
         // Uninterruptible, the way `Process.waitFor` is.
         val firstExit = CompletableDeferred<Int>()
-        val firstHandle = mockk<LaunchHandle>(relaxed = true)
+        val firstHandle = gameHandle()
         coEvery { firstHandle.awaitExit() } coAnswers { withContext(NonCancellable) { firstExit.await() } }
-        val secondHandle = mockk<LaunchHandle>(relaxed = true)
+        val secondHandle = gameHandle()
         coEvery { secondHandle.awaitExit() } returns 0
 
         val handles = ArrayDeque(listOf(firstHandle, secondHandle))
@@ -523,15 +548,14 @@ class LauncherControllerTest {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
                 adaptiveEnabled = any(),
-                redirectAuthHost = any(), boundLaunch = any(), seal = any(), displayName = any(),
+                terms = any(), boundLaunch = any(), seal = any(), displayName = any(),
                 onLog = any(),
             )
         } answers { SpawnResult.Started(handles.removeFirst()) }
 
         val controller = newController(this)
-        val session = SessionData(playerName = "tester", uuid = "u", accessToken = "tok")
 
-        controller.launchPackInstance(session, first)
+        controller.launchPackInstance(first)
         advanceUntilIdle()
         assertEquals("first", controller.runningPackInstanceId.value)
 
@@ -539,7 +563,7 @@ class LauncherControllerTest {
         advanceUntilIdle()
         assertIs<LaunchState.Stopping>(controller.state.value, "stopping, not idle, while the process is alive")
         coVerify(exactly = 1) { firstHandle.terminate() }
-        assertEquals(false, controller.launchPackInstance(session, second), "nothing starts beside a game still going")
+        assertEquals(false, controller.launchPackInstance(second), "nothing starts beside a game still going")
         assertEquals("first", controller.runningPackInstanceId.value, "its files are still in use")
 
         firstExit.complete(143)
@@ -548,7 +572,7 @@ class LauncherControllerTest {
         assertNull(controller.runningPackInstanceId.value)
         assertTrue(puts.any { it.id == "first" && it.lastPlayedEpochOrZero == 0L }, "the exit wrote the session's playtime")
 
-        assertTrue(controller.launchPackInstance(session, second), "and the launcher is free again")
+        assertTrue(controller.launchPackInstance(second), "and the launcher is free again")
         advanceUntilIdle()
     }
 
@@ -556,20 +580,19 @@ class LauncherControllerTest {
     @Test
     fun `stopping one pack does nothing to another pack's game`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
         val playing = packInstance("playing")
         Files.createDirectories(sandbox.resolve("instances").resolve(playing.instanceDirName))
         coEvery { packRepository.get(any()) } returns playing
         coJustRun { packRepository.put(any()) }
         val exit = CompletableDeferred<Int>()
-        val handle = mockk<LaunchHandle>(relaxed = true)
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } coAnswers { withContext(NonCancellable) { exit.await() } }
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle)
 
         val controller = newController(this)
-        controller.launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), playing)
+        controller.launchPackInstance(playing)
         advanceUntilIdle()
 
         controller.abort("some-other-pack")
@@ -592,24 +615,23 @@ class LauncherControllerTest {
     @Test
     fun `a running game's time is written as it goes, and a night of sleep is not`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
         val playing = packInstance("ticking")
         Files.createDirectories(sandbox.resolve("instances").resolve(playing.instanceDirName))
         val puts = mutableListOf<PackInstance>()
         coJustRun { packRepository.put(capture(puts)) }
         coEvery { packRepository.get(any()) } answers { puts.lastOrNull() ?: playing }
         val exit = CompletableDeferred<Int>()
-        val handle = mockk<LaunchHandle>(relaxed = true)
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } coAnswers { withContext(NonCancellable) { exit.await() } }
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle)
         // The monotonic clock, moved by hand: virtual time for the ticks, this for what they read.
         var clock = 0L
         val second = 1_000_000_000L
 
         val controller = newController(this, playTick = 30.seconds, nanoTime = { clock })
-        controller.launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), playing)
+        controller.launchPackInstance(playing)
         runCurrent()
 
         clock += 30 * second
@@ -634,21 +656,20 @@ class LauncherControllerTest {
     @Test
     fun `a session left running on quit is recorded before the launcher goes`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
         val playing = packInstance("left")
         Files.createDirectories(sandbox.resolve("instances").resolve(playing.instanceDirName))
         coEvery { packRepository.get(any()) } returns playing
         val puts = mutableListOf<PackInstance>()
         coJustRun { packRepository.put(capture(puts)) }
         val exit = CompletableDeferred<Int>()
-        val handle = mockk<LaunchHandle>(relaxed = true)
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } coAnswers { withContext(NonCancellable) { exit.await() } }
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle)
 
         val controller = newController(this)
-        controller.launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), playing)
+        controller.launchPackInstance(playing)
         advanceUntilIdle()
         val beforeQuit = puts.size
 
@@ -660,9 +681,59 @@ class LauncherControllerTest {
         advanceUntilIdle()
     }
 
+    /** The launcher started next knew nothing of it: its hours stopped, and an update could rewrite the pack under it. */
+    @Test
+    fun `a game left running is found by the next launcher and its hours go on`() = runTest {
+        every { settingsService.getSettings() } returns SettingsData()
+        val playing = packInstance("left-and-found")
+        Files.createDirectories(sandbox.resolve("instances").resolve(playing.instanceDirName))
+        val puts = mutableListOf<PackInstance>()
+        coJustRun { packRepository.put(capture(puts)) }
+        coEvery { packRepository.get(any()) } answers { puts.lastOrNull() ?: playing }
+        val process = GameProcess(pid = 7, startedAtMillis = 1_000)
+        fun game(exit: CompletableDeferred<Int>) = mockk<LaunchHandle>(relaxed = true).also {
+            every { it.process } returns process
+            coEvery { it.awaitExit() } coAnswers { withContext(NonCancellable) { exit.await() } }
+        }
+        val seenByFirst = CompletableDeferred<Int>()
+        coEvery {
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+        } returns SpawnResult.Started(game(seenByFirst))
+        newController(this).launchPackInstance(playing)
+        runCurrent()
+
+        var clock = 0L
+        val exit = CompletableDeferred<Int>()
+        val found = game(exit)
+        val next = newController(this, playTick = 30.seconds, nanoTime = { clock }, findGame = { found.takeIf { _ -> it == process } })
+        assertEquals(playing.id, next.runningPackInstanceId.value, "known before anybody can ask")
+        assertEquals(LaunchState.GameRunning(found), next.state.value)
+
+        clock += 30 * 1_000_000_000L
+        advanceTimeBy(30.seconds)
+        runCurrent()
+        assertEquals(30, puts.last().playtimeSeconds)
+
+        exit.complete(0)
+        advanceUntilIdle()
+        assertEquals(LaunchState.Idle, next.state.value)
+        assertNull(next.runningPackInstanceId.value)
+        assertFalse(Files.exists(sandbox.resolve("running-game.json")), "a game that is over is not looked for")
+        seenByFirst.complete(0)
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun `a game that ended with no launcher up is let go of`() = runTest {
+        Files.writeString(sandbox.resolve("running-game.json"), """{"packId":"gone","process":{"pid":7,"startedAtMillis":1000}}""")
+        val controller = newController(this)
+        assertEquals(LaunchState.Idle, controller.state.value)
+        assertFalse(Files.exists(sandbox.resolve("running-game.json")))
+    }
+
     /**
      * Build an SC-bound mirror pack with a cached manifest declaring
-     * an explicit [PackAuthRequirement.SmartyCraft] target. The
+     * an explicit [SignInNeed]. The
      * matching instance dir is materialised in the sandbox so the
      * controller's "client dir missing" guard passes.
      */
@@ -670,8 +741,7 @@ class LauncherControllerTest {
         id: String = "i-sc",
         displayName: String = "TestSC",
         packId: String = "test-sc",
-        serverId: String = "Industrial",
-        authRequirement: PackAuthRequirement? = PackAuthRequirement.SmartyCraft(serverId),
+        authRequirement: SignInNeed? = SignInNeed("smartycraft"),
         origin: PackOrigin = EngineSources.Mirror,
     ): dev.hivens.packs.api.PackInstance {
         val instance = dev.hivens.packs.api.PackInstance(
@@ -708,33 +778,15 @@ class LauncherControllerTest {
     @Test
     fun `an instance behind its pack is brought in line instead of launching without a token`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
-        credentialsManager.saveAccount(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "stale-token", cachedPassword = "pw"),
-            "smartycraft",
-        )
-        coEvery { authService.login("tester", "pw", "Industrial") } returns
-            SessionData(playerName = "tester", uuid = "u", accessToken = "fresh-token")
 
         // Behind the pack at the gate, in line once the missing files are fetched.
-        coEvery { packSyncService.enforceRoster(any(), any()) } returnsMany listOf(
-            dev.hivens.core.api.interfaces.RosterVerdict(verified = false, mismatched = listOf("Botania.jar")),
-            dev.hivens.core.api.interfaces.RosterVerdict(verified = true),
+        coEvery { roster.enforce(any(), any(), any()) } returnsMany listOf(
+            RosterVerdict(verified = false, mismatched = listOf("Botania.jar")),
+            RosterVerdict(verified = true),
         )
-        coEvery { smrtPackClient.fetchManifestVersion("test-sc", "v1") } returns dev.hivens.core.api.dto.smrt.SmrtPackManifest(
-            schemaVersion = 2,
-            packId        = "test-sc",
-            packVersion   = "v1",
-            generatedAt   = "2026-09-15T00:00:00Z",
-            minecraft     = dev.hivens.core.api.dto.smrt.SmrtMinecraft("1.12.2"),
-            loader        = dev.hivens.core.api.dto.smrt.SmrtLoader("forge", "14.23.5.2922"),
-            java          = dev.hivens.core.api.dto.smrt.SmrtJava(8),
-        )
-        coEvery { packSyncService.verifyAndRepair(any(), any(), any(), any(), any()) } returns dev.hivens.transfer.RepairReport(
-            checked = 1, intact = 0, repaired = listOf("Botania.jar"), bytesFetched = 100L, failed = emptyMap(),
-        )
+        coEvery { repairer.repairForLaunch(any(), any()) } returns PackRepair(checked = 1, repaired = 1)
 
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         val sessionPassed = slot<SessionData>()
         val boundPassed = slot<Boolean>()
@@ -745,7 +797,7 @@ class LauncherControllerTest {
                 runtime            = any(),
                 clientRootPath     = any(),
                 adaptiveEnabled    = any(),
-                redirectAuthHost   = any(),
+                terms              = any(),
                 boundLaunch        = capture(boundPassed), seal = any(), displayName = any(),
                 onLog              = any(),
             )
@@ -754,13 +806,12 @@ class LauncherControllerTest {
 
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "stale-token"),
-            packInstance   = scBoundPackInstance(),
+            packInstance = scBoundPackInstance(),
         )
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { packSyncService.verifyAndRepair(any(), any(), any(), any(), any()) }
-        coVerify(exactly = 2) { packSyncService.enforceRoster(any(), any()) }
+        coVerify(exactly = 1) { repairer.repairForLaunch(match { it.packRef.id == "test-sc" }, any()) }
+        coVerify(exactly = 2) { roster.enforce(any(), any(), any()) }
         assertEquals(
             "fresh-token",
             sessionPassed.captured.accessToken,
@@ -769,16 +820,15 @@ class LauncherControllerTest {
         assertTrue(boundPassed.captured, "and it is still the bound launch it always was")
     }
 
-    /** A mirror that cannot be reached is not a reason to refuse a launch that was already going to be refused. */
+    /** A source that cannot be reached is not a reason to refuse a launch that was already going to be refused. */
     @Test
-    fun `a repair that cannot reach the mirror leaves the launch unverified rather than failing it`() = runTest {
+    fun `a repair that cannot reach the source leaves the launch unverified rather than failing it`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
-        coEvery { packSyncService.enforceRoster(any(), any()) } returns
-            dev.hivens.core.api.interfaces.RosterVerdict(verified = false, mismatched = listOf("Botania.jar"))
-        coEvery { smrtPackClient.fetchManifestVersion(any(), any()) } throws java.io.IOException("offline")
+        coEvery { roster.enforce(any(), any(), any()) } returns
+            RosterVerdict(verified = false, mismatched = listOf("Botania.jar"))
+        coEvery { repairer.repairForLaunch(any(), any()) } throws IOException("offline")
 
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         val sessionPassed = slot<SessionData>()
         coEvery {
@@ -788,7 +838,7 @@ class LauncherControllerTest {
                 runtime            = any(),
                 clientRootPath     = any(),
                 adaptiveEnabled    = any(),
-                redirectAuthHost   = any(),
+                terms              = any(),
                 boundLaunch        = any(), seal = any(), displayName = any(),
                 onLog              = any(),
             )
@@ -797,8 +847,7 @@ class LauncherControllerTest {
 
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "stale-token"),
-            packInstance   = scBoundPackInstance(),
+            packInstance = scBoundPackInstance(),
         )
         advanceUntilIdle()
 
@@ -809,28 +858,10 @@ class LauncherControllerTest {
     @Test
     fun `pack with SC requirement re-auths before spawn and uses the refreshed session`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
 
-        // Pre-populate the credentials so launchPackInstance resolves a cached
-        // password out of the memory-tier vault above.
-        credentialsManager.saveAccount(
-            SessionData(
-                playerName     = "tester",
-                uuid           = "u",
-                accessToken    = "stale-token",
-                cachedPassword = "pw",
-            ),
-            "smartycraft",
-        )
 
-        val refreshed = SessionData(
-            playerName  = "tester",
-            uuid        = "u",
-            accessToken = "fresh-token",
-        )
-        coEvery { authService.login("tester", "pw", "Industrial") } returns refreshed
 
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         val sessionPassed = slot<SessionData>()
         coEvery {
@@ -840,7 +871,7 @@ class LauncherControllerTest {
                 runtime            = any(),
                 clientRootPath     = any(),
                 adaptiveEnabled    = any(),
-                redirectAuthHost   = any(),
+                terms              = any(),
                 boundLaunch        = any(), seal        = any(), displayName        = any(),
                 onLog              = any(),
             )
@@ -850,134 +881,87 @@ class LauncherControllerTest {
         val instance = scBoundPackInstance()
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "stale-token"),
-            packInstance   = instance,
+            packInstance = instance,
         )
         advanceUntilIdle()
 
         assertEquals(LaunchState.Idle, controller.state.value)
         assertEquals("fresh-token", sessionPassed.captured.accessToken, "spawn must use the refreshed session")
-        coVerify(exactly = 1) { authService.login("tester", "pw", "Industrial") }
-    }
-
-    /**
-     * A SmartyCraft login mints a new uid and retires the stored one, and a skin
-     * upload signs with what the store holds.
-     */
-    @Test
-    fun `the sign-in before a bound launch is recorded on the stored account`() = runTest {
-        credentialsManager.saveAccount(
-            SessionData(playerName = "tester", uuid = "u", uid = "old-uid", accessToken = "stale", cachedPassword = "pw"),
-            "smartycraft",
-        )
-        coEvery { authService.login("tester", "pw", "Industrial") } returns
-            SessionData(playerName = "tester", uuid = "u", uid = "new-uid", accessToken = "fresh", cachedPassword = "pw")
-
-        capturePackSession(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "stale"),
-            packInstance = scBoundPackInstance(),
-        )
-
-        val stored = credentialsManager.accountFor(PackAuthRequirement.SmartyCraft.PROVIDER_KEY)
-        assertEquals("new-uid", stored?.uid)
-        assertEquals("fresh", stored?.accessToken)
+        assertEquals(listOf<String?>("smartycraft"), asked)
     }
 
     /** "Auto" shows the Microsoft account. A bound pack still signs in as the SmartyCraft one, name and password both. */
     @Test
     fun `a bound launch signs in as the SmartyCraft account when another one is shown`() = runTest {
-        credentialsManager.saveAccount(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "stale", cachedPassword = "pw"),
-            "smartycraft",
-        )
-        coEvery { authService.login("tester", "pw", "Industrial") } returns
-            SessionData(playerName = "tester", uuid = "u", accessToken = "fresh", cachedPassword = "pw")
-
         val session = capturePackSession(
-            SessionData(playerName = "licensed", uuid = "ms-u", accessToken = "ms-token", refreshToken = "r"),
             packInstance = scBoundPackInstance(),
         )
 
-        coVerify(exactly = 1) { authService.login("tester", "pw", "Industrial") }
-        coVerify(exactly = 0) { authService.login("licensed", any(), any()) }
-        assertEquals("fresh", session?.accessToken)
+        assertEquals("fresh-token", session?.accessToken)
         assertEquals("tester", session?.playerName)
     }
 
     @Test
     fun `pack spawn failure surfaces the carried LaunchError, not Internal`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
-        credentialsManager.saveAccount(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "stale", cachedPassword = "pw"),
-            "smartycraft",
-        )
-        coEvery { authService.login("tester", "pw", "Industrial") } returns
-            SessionData(playerName = "tester", uuid = "u", accessToken = "fresh")
 
         // The service refused the spawn and returned SpawnResult.Failed carrying the semantic reason. Which
         // reason does not matter here: what is under test is that the controller surfaces what it was handed.
         coEvery {
             launcherService.launchPackClient(
-                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
+                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
             )
-        } returns SpawnResult.Failed(LaunchError.TwoFactorExpired)
+        } returns SpawnResult.Failed(LaunchError.NoNatives())
 
         val instance = scBoundPackInstance()
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "stale"),
-            packInstance   = instance,
+            packInstance = instance,
         )
         advanceUntilIdle()
 
         val state = controller.state.value
         assertIs<LaunchState.Error>(state)
         assertEquals(
-            LaunchError.TwoFactorExpired, state.reason,
+            LaunchError.NoNatives(), state.reason,
             "controller must surface the Failed result's error, not wrap it in Internal",
         )
     }
 
     @Test
-    fun `pack with SC requirement and no cached password fails with MissingAuthProvider`() = runTest {
+    fun `a bound pack is refused by name where nobody is signed in with its provider`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
 
-        // No credentialsManager.saveAccount() -- on-disk file does not
-        // exist, so load() returns null. The in-session also has no
-        // cachedPassword. The precondition must fail.
-
+        accounts = { SessionAnswer.NoAccount("smartycraft") }
         val instance = scBoundPackInstance()
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "tok"),
-            packInstance   = instance,
+            packInstance = instance,
         )
         advanceUntilIdle()
 
         val state = controller.state.value
         assertIs<LaunchState.Error>(state)
         assertEquals(
-            LaunchError.MissingAuthProvider(PackAuthRequirement.SmartyCraft.PROVIDER_KEY),
+            LaunchError.MissingAuthProvider("smartycraft"),
             state.reason,
         )
         coVerify(exactly = 0) {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         }
-        coVerify(exactly = 0) { authService.login(any(), any(), any()) }
     }
 
     @Test
     fun `a pack with no values of its own is launched with the defaults as they stand then`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
         var defaults = LaunchDefaults()
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         val launched = slot<InstanceRuntime>()
         coEvery {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = capture(launched), clientRootPath = any(),
-                adaptiveEnabled = any(), redirectAuthHost = any(), useNetworkAgent = any(), boundLaunch = any(),
+                adaptiveEnabled = any(), terms = any(), boundLaunch = any(),
                 seal = any(), displayName = any(), onLog = any(),
             )
         } returns SpawnResult.Started(handle)
@@ -988,7 +972,7 @@ class LauncherControllerTest {
 
         val controller = newController(this, defaults = { defaults })
         defaults = LaunchDefaults(memoryMb = 6144, jvmArgs = "-XX:+UseZGC")
-        controller.launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), instance)
+        controller.launchPackInstance(instance)
         advanceUntilIdle()
 
         assertEquals(6144, launched.captured.memoryMb)
@@ -1002,25 +986,19 @@ class LauncherControllerTest {
      * under read the manifest and stayed off: a live session for an unchecked game.
      */
     @Test
-    fun `an smartycraft-origin record with no auth block launches unbound and offline`() = runTest {
+    fun `a smartycraft-origin record with no auth block launches unbound`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
-        credentialsManager.saveAccount(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "stale", cachedPassword = "pw"),
-            "smartycraft",
-        )
 
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
-        val sessionPassed = slot<SessionData>()
         val manifestPassed = slot<dev.hivens.packs.api.CachedManifestSnapshot>()
-        val redirect = slot<Boolean>()
+        val terms = slot<GameTerms>()
         val bound = slot<Boolean>()
         coEvery {
             launcherService.launchPackClient(
-                sessionData = capture(sessionPassed), manifest = capture(manifestPassed), runtime = any(),
+                sessionData = any(), manifest = capture(manifestPassed), runtime = any(),
                 clientRootPath = any(),
-                adaptiveEnabled = any(), redirectAuthHost = capture(redirect), boundLaunch = capture(bound),
+                adaptiveEnabled = any(), terms = capture(terms), boundLaunch = capture(bound),
                 seal = any(), displayName = any(), onLog = any(),
             )
         } returns SpawnResult.Started(handle)
@@ -1028,8 +1006,7 @@ class LauncherControllerTest {
 
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "live"),
-            packInstance   = scBoundPackInstance(
+            packInstance = scBoundPackInstance(
                 packId          = "Industrial",
                 displayName     = "Industrial",
                 authRequirement = null,
@@ -1038,12 +1015,10 @@ class LauncherControllerTest {
         )
         advanceUntilIdle()
 
-        coVerify(exactly = 0) { authService.login(any(), any(), any()) }
+        assertEquals(listOf<String?>(null), asked, "a licence is asked for")
         assertNull(manifestPassed.captured.authRequirement, "no binding reaches the service")
-        assertEquals(false, redirect.captured, "and nothing is redirected to the SC host")
+        assertEquals(GameTerms(), terms.captured, "and the game is started with nothing of a provider")
         assertEquals(false, bound.captured)
-        assertEquals("", sessionPassed.captured.accessToken, "so the game gets no token")
-        assertEquals(true, sessionPassed.captured.offline)
     }
 
     /**
@@ -1053,15 +1028,14 @@ class LauncherControllerTest {
     @Test
     fun `a pack whose source is not loaded launches from what it has on disk`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         val spawned = slot<String>()
         coEvery {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = any(),
                 clientRootPath = any(),
-                adaptiveEnabled = any(), redirectAuthHost = any(), boundLaunch = any(),
+                adaptiveEnabled = any(), terms = any(), boundLaunch = any(),
                 seal = any(), displayName = capture(spawned), onLog = any(),
             )
         } returns SpawnResult.Started(handle)
@@ -1069,8 +1043,7 @@ class LauncherControllerTest {
 
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "tok"),
-            packInstance   = scBoundPackInstance(displayName = "Cozy", authRequirement = null, origin = PackOrigin("Curseforge")),
+            packInstance = scBoundPackInstance(displayName = "Cozy", authRequirement = null, origin = PackOrigin("Curseforge")),
         )
         advanceUntilIdle()
 
@@ -1079,59 +1052,18 @@ class LauncherControllerTest {
     }
 
     @Test
-    fun `the auth-mechanism setting is forwarded to launchPackClient`() = runTest {
-        // The network agent knob must reach the service verbatim: the service decides what to attach, the
-        // controller only threads the user's choice.
-        every { settingsService.getSettings() } returns SettingsData(useNetworkAgent = false)
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
-        credentialsManager.saveAccount(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "stale", cachedPassword = "pw"),
-            "smartycraft",
-        )
-        coEvery { authService.login("tester", "pw", "Industrial") } returns
-            SessionData(playerName = "tester", uuid = "u", accessToken = "fresh")
-
-        val handle = mockk<LaunchHandle>()
-        coEvery { handle.awaitExit() } returns 0
-        val agentFlag = slot<Boolean>()
-        coEvery {
-            launcherService.launchPackClient(
-                sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
-                adaptiveEnabled = any(),
-                redirectAuthHost = any(), useNetworkAgent = capture(agentFlag),
-                boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
-            )
-        } returns SpawnResult.Started(handle)
-        coJustRun { packRepository.put(any()) }
-
-        val controller = newController(this)
-        controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "stale"),
-            packInstance   = scBoundPackInstance(),
-        )
-        advanceUntilIdle()
-
-        assertEquals(false, agentFlag.captured, "useNetworkAgent must be forwarded as set")
-    }
-
-    @Test
-    fun `a mirror pack with no SC binding does not get the auth host redirected`() = runTest {
-        // PackAuthRouter resolves a mirror pack with no auth block to Microsoft.
-        // The redirect used to key on the pack ORIGIN, so that pack launched with
-        // -Dminecraft.api.session.host pointed at the SC host while carrying a
-        // Microsoft token -- the token would have gone to SC as soon as the
-        // provider is registered.
+    fun `a pack that names nobody is not started with another provider's terms`() = runTest {
+        accounts = { provider -> SessionAnswer.Ready(SessionData(playerName = "tester", uuid = "u", accessToken = "t"), GameTerms(launcherName = provider)) }
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
 
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
-        val redirect = slot<Boolean>()
+        val terms = slot<GameTerms>()
         coEvery {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
                 adaptiveEnabled = any(),
-                redirectAuthHost = capture(redirect), useNetworkAgent = any(),
+                terms = capture(terms),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
         } returns SpawnResult.Started(handle)
@@ -1139,33 +1071,27 @@ class LauncherControllerTest {
 
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "ms-token"),
-            packInstance   = scBoundPackInstance(authRequirement = null, origin = EngineSources.Mirror),
+            packInstance = scBoundPackInstance(authRequirement = null, origin = EngineSources.Mirror),
         )
         advanceUntilIdle()
 
-        assertEquals(false, redirect.captured, "a Microsoft-resolved pack must keep the Mojang auth hosts")
+        assertEquals(GameTerms(), terms.captured, "the terms are of whoever gave the session")
     }
 
     @Test
-    fun `an SC-bound pack still gets the auth host redirected`() = runTest {
+    fun `a bound pack is started with the terms of the provider it names`() = runTest {
+        val theirs = GameTerms(jvmArgs = listOf("-Dsessions.at=example.invalid"), launcherName = "theirs")
+        accounts = { SessionAnswer.Ready(SessionData(playerName = "tester", uuid = "u", accessToken = "t"), theirs) }
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
-        credentialsManager.saveAccount(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "stale", cachedPassword = "pw"),
-            "smartycraft",
-        )
-        coEvery { authService.login("tester", "pw", "Industrial") } returns
-            SessionData(playerName = "tester", uuid = "u", accessToken = "fresh")
 
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
-        val redirect = slot<Boolean>()
+        val terms = slot<GameTerms>()
         coEvery {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
                 adaptiveEnabled = any(),
-                redirectAuthHost = capture(redirect), useNetworkAgent = any(),
+                terms = capture(terms),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
         } returns SpawnResult.Started(handle)
@@ -1173,63 +1099,124 @@ class LauncherControllerTest {
 
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "stale"),
-            packInstance   = scBoundPackInstance(),
+            packInstance = scBoundPackInstance(),
         )
         advanceUntilIdle()
 
-        assertEquals(true, redirect.captured, "an SC join still needs the redirect")
+        assertEquals(theirs, terms.captured)
     }
 
     @Test
-    fun `a pack with no server binding is not swept, and gets no token`() = runTest {
+    fun `a pack with no server binding is not swept`() = runTest {
         // The strictness exists because a bound pack is handed a session that logs
         // into someone's server. A pack with no binding has no server, so what its
-        // owner keeps in mods/ is their own game. For the same reason it is not
-        // handed the session in hand, which would let that game use it.
-        coEvery { packSyncService.enforceRoster(any(), any()) } returns RosterVerdict(verified = false)
-        val events = mutableListOf<LaunchLogEvent>()
+        // owner keeps in mods/ is their own game.
+        coEvery { roster.enforce(any(), any(), any()) } returns RosterVerdict(verified = false)
 
-        val session = capturePackSession(
-            SessionData(playerName = "tester", uuid = "online-uuid", accessToken = "live-sc-token"),
-            packInstance = scBoundPackInstance(authRequirement = null),
-            events = events,
-        )
+        val session = capturePackSession(packInstance = scBoundPackInstance(authRequirement = null))
 
-        coVerify(exactly = 0) { packSyncService.enforceRoster(any(), any()) }
-        assertEquals("", session?.accessToken, "the SmartyCraft token in hand must not reach an unbound game")
+        coVerify(exactly = 0) { roster.enforce(any(), any(), any()) }
+        assertEquals(false, session?.offline)
+        assertEquals(listOf<String?>(null), asked, "a licence is asked for, and no other account")
+    }
+
+    /** The game started offline as whoever the launcher showed. */
+    @Test
+    fun `a pack whose sign-in this build does not have is refused, online and offline`() = runTest {
+        accounts = { SessionAnswer.NoProvider }
+        kept = { SessionAnswer.NoProvider }
+        for (need in listOf(SignInNeed("elyby"), null)) for (offlineMode in listOf(false, true)) {
+            assertEquals(LaunchError.NoSuchProvider(need?.provider), refusalOf(need, offlineMode), "$need, offline mode $offlineMode")
+        }
+    }
+
+    /** With any other account signed in, offline mode started a server's game for whoever asked. */
+    @Test
+    fun `nobody plays offline who never signed in with the provider of the pack`() = runTest {
+        kept = { SessionAnswer.NoAccount("smartycraft", "SmartyCraft") }
+        val missing = LaunchError.MissingAuthProvider("smartycraft", "SmartyCraft")
+        assertEquals(missing, refusalOf(SignInNeed("smartycraft"), offlineMode = true))
+        assertEquals(missing, refusalOf(SignInNeed("smartycraft"), offlineMode = false, askedOffline = true))
+
+        coEvery { roster.enforce(any(), any(), any()) } returns RosterVerdict(verified = false)
+        assertEquals(missing, refusalOf(SignInNeed("smartycraft"), offlineMode = false), "nor by a pack nothing vouches for")
+        assertTrue(asked.isEmpty(), "and nobody is signed in for a game that gets no token")
+    }
+
+    @Test
+    fun `an account that wants its sign-in again may be played offline, by its own name and with no token`() = runTest {
+        accounts = { SessionAnswer.NoAccount("smartycraft", "SmartyCraft", signedInBefore = true) }
+        assertEquals(LaunchError.MissingAuthProvider("smartycraft", "SmartyCraft", signedInBefore = true), refusalOf(SignInNeed("smartycraft"), offlineMode = false))
+
+        asked.clear()
+        val session = capturePackSession(packInstance = scBoundPackInstance(), offline = true)
+
+        assertEquals("tester", session?.playerName)
+        assertEquals("", session?.accessToken)
         assertEquals(true, session?.offline)
-        assertTrue(events.any { it is LaunchLogEvent.UnboundOffline }, "and the console says why, got $events")
+        assertTrue(asked.isEmpty())
+    }
+
+    /** A pack's own server is for a session that server can check. A place somebody pressed is tried whatever the session is. */
+    @Test
+    fun `a pack goes to its own server with a token to join by, and to a place named for the launch in any case`() = runTest {
+        val own = scBoundPackInstance().let { it.copy(runtime = it.runtime.copy(server = "play.example.org")) }
+        val pressed = LaunchTarget.World("New World")
+
+        assertEquals(LaunchTarget.Server("play.example.org"), targetOf(own))
+        assertEquals(pressed, targetOf(own, target = pressed))
+        assertNull(targetOf(scBoundPackInstance()))
+
+        assertNull(targetOf(own, offline = true), "a game with no token would only be turned away")
+        assertEquals(pressed, targetOf(own, offline = true, target = pressed))
+        accounts = { SessionAnswer.Failed("tester", SignInFailure.Unreachable, "connection reset") }
+        assertNull(targetOf(own), "nor is one that asked for a session and got none")
+    }
+
+    /** Where the launch of [pack] sends its game. */
+    private suspend fun TestScope.targetOf(pack: PackInstance, offline: Boolean = false, target: LaunchTarget? = null): LaunchTarget? {
+        every { settingsService.getSettings() } returns SettingsData()
+        coJustRun { packRepository.put(any()) }
+        val targets = mutableListOf<LaunchTarget?>()
+        coEvery {
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), captureNullable(targets))
+        } returns SpawnResult.Failed(LaunchError.NoNatives())
+        newController(this).launchPackInstance(pack, offline, target)
+        advanceUntilIdle()
+        return targets.single()
+    }
+
+    private suspend fun TestScope.refusalOf(need: SignInNeed?, offlineMode: Boolean, askedOffline: Boolean = false): LaunchError? {
+        every { settingsService.getSettings() } returns SettingsData(isOfflineMode = offlineMode)
+        coJustRun { packRepository.put(any()) }
+        coEvery { repairer.repairForLaunch(any(), any()) } throws IOException("nothing to repair with")
+        val controller = newController(this)
+        controller.launchPackInstance(scBoundPackInstance(authRequirement = need), askedOffline)
+        advanceUntilIdle()
+        return (controller.state.value as? LaunchState.Error)?.reason
     }
 
     /** The one token an unbound launch may carry is the player's own licence. */
     @Test
     fun `an unbound pack carries the Microsoft session when that provider is signed in`() = runTest {
-        val msa = mockk<AuthProvider>()
-        every { msa.id } returns PackAuthRequirement.Microsoft.PROVIDER_KEY
-        credentialsManager.saveAccount(
-            SessionData(playerName = "licensed", uuid = "ms-u", accessToken = "ms-token", refreshToken = "r"),
-            PackAuthRequirement.Microsoft.PROVIDER_KEY,
-        )
+        accounts = { SessionAnswer.Ready(SessionData(playerName = "licensed", uuid = "ms-u", accessToken = "ms-token", refreshToken = "r")) }
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk17/bin/java")
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         val captured = slot<SessionData>()
         coEvery {
             launcherService.launchPackClient(
                 sessionData = capture(captured), manifest = any(), runtime = any(), clientRootPath = any(),
                 adaptiveEnabled = any(),
-                redirectAuthHost = any(), useNetworkAgent = any(),
+                terms = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
         } returns SpawnResult.Started(handle)
         coJustRun { packRepository.put(any()) }
 
-        val controller = newController(this, AuthProviderRegistry(listOf(authService, msa)))
+        val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "live-sc-token"),
-            packInstance   = scBoundPackInstance(authRequirement = null),
+            packInstance = scBoundPackInstance(authRequirement = null),
         )
         advanceUntilIdle()
 
@@ -1244,21 +1231,19 @@ class LauncherControllerTest {
     }
 
     private suspend fun TestScope.refusesUnlicensed(offlineMode: Boolean) {
-        val msa = mockk<AuthProvider>()
-        every { msa.id } returns PackAuthRequirement.Microsoft.PROVIDER_KEY
+        accounts = { SessionAnswer.NoAccount("microsoft") }
+        kept = { SessionAnswer.NoAccount("microsoft") }
         every { settingsService.getSettings() } returns SettingsData(isOfflineMode = offlineMode)
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk17/bin/java")
         coJustRun { packRepository.put(any()) }
 
-        val controller = newController(this, AuthProviderRegistry(listOf(authService, msa)))
+        val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "live-sc-token"),
-            packInstance   = scBoundPackInstance(authRequirement = null),
+            packInstance = scBoundPackInstance(authRequirement = null),
         )
         advanceUntilIdle()
 
         assertEquals(
-            LaunchState.Error(LaunchError.MissingAuthProvider(PackAuthRequirement.Microsoft.PROVIDER_KEY)), controller.state.value,
+            LaunchState.Error(LaunchError.MissingAuthProvider("microsoft")), controller.state.value,
             "offline mode $offlineMode",
         )
     }
@@ -1271,35 +1256,46 @@ class LauncherControllerTest {
     @Test
     fun `a launch settles what a held file left owing before it checks the roster`() = runTest {
         capturePackSession(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "live-token"),
             packInstance = scBoundPackInstance(),
         )
 
-        coVerifyOrder {
-            packSyncService.settlePending(any())
-            packSyncService.enforceRoster(any(), any())
-        }
+        assertEquals(listOf("settle", "roster"), steps.take(2))
     }
 
     /** An unbound pack is not swept, and its owner's switches still take effect. */
     @Test
     fun `an unbound launch settles what a held file left owing too`() = runTest {
         capturePackSession(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "live-token"),
             packInstance = scBoundPackInstance(authRequirement = null),
         )
 
-        coVerify(exactly = 1) { packSyncService.settlePending(any()) }
+        assertEquals(listOf("settle"), steps)
+    }
+
+    @Test
+    fun `a pack is held to the mods of its build, none of them included`() = runTest {
+        val asked = mutableListOf<Map<String, String>?>()
+        coEvery { roster.enforce(any(), captureNullable(asked), any()) } returns RosterVerdict(verified = true)
+        val settingsAlone = FileManifest(files = mapOf("options.txt" to FileData(sha1 = "0a")))
+
+        capturePackSession(
+            packInstance = scBoundPackInstance().copy(installedManifest = settingsAlone),
+        )
+        capturePackSession(
+            packInstance = scBoundPackInstance(),
+        )
+
+        assertEquals(emptyMap<String, String>(), asked.first(), "a build with no mods")
+        assertNull(asked.last(), "a record from before the baseline")
     }
 
     @Test
     fun `an unverified instance launches with no token`() = runTest {
         // No roster on disk -- nothing vouched for what is in mods/, so the game
         // process gets a session that cannot join anything.
-        coEvery { packSyncService.enforceRoster(any(), any()) } returns RosterVerdict(verified = false)
+        coEvery { roster.enforce(any(), any(), any()) } returns RosterVerdict(verified = false)
 
         val session = capturePackSession(
-            SessionData(playerName = "tester", uuid = "online-uuid", accessToken = "live-token"),
             // The strict rule applies to a pack that declares a binding -- that is the
             // launch which would otherwise be handed a session for someone's server.
             packInstance = scBoundPackInstance(),
@@ -1310,217 +1306,11 @@ class LauncherControllerTest {
     }
 
     @Test
-    fun `with reuse-session on, an SC launch carries the token in hand and does not re-login`() = runTest {
-        every { settingsService.getSettings() } returns SettingsData(experimentalReuseSession = true)
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
-        val handle = mockk<LaunchHandle>()
-        coEvery { handle.awaitExit() } returns 0
-        val captured = slot<SessionData>()
-        coEvery {
-            launcherService.launchPackClient(
-                sessionData = capture(captured), manifest = any(), runtime = any(), clientRootPath = any(),
-                adaptiveEnabled = any(),
-                redirectAuthHost = any(), useNetworkAgent = any(),
-                boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
-            )
-        } returns SpawnResult.Started(handle)
-        coJustRun { packRepository.put(any()) }
-
-        val controller = newController(this)
-        controller.launchPackInstance(
-            currentSession = SessionData(
-                playerName = "tester", uuid = "u", accessToken = "live", status = AuthStatus.OK,
-            ),
-            packInstance = scBoundPackInstance(),
-        )
-        advanceUntilIdle()
-
-        assertEquals("live", captured.captured.accessToken, "the token in hand is carried, not a re-minted one")
-        coVerify(exactly = 0) { authService.login(any(), any(), any()) }
-    }
-
-    @Test
-    fun `with reuse-session on, a session restored from the store (status null) is reused`() = runTest {
-        // The regression that shipped: a session loaded after a restart carries
-        // status = null, and requiring status == OK made the pack launch demand a
-        // code even though auto-login had just signed in without one. A token is
-        // the signal, not the status.
-        every { settingsService.getSettings() } returns SettingsData(experimentalReuseSession = true)
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
-        val handle = mockk<LaunchHandle>()
-        coEvery { handle.awaitExit() } returns 0
-        val captured = slot<SessionData>()
-        coEvery {
-            launcherService.launchPackClient(
-                sessionData = capture(captured), manifest = any(), runtime = any(), clientRootPath = any(),
-                adaptiveEnabled = any(),
-                redirectAuthHost = any(), useNetworkAgent = any(),
-                boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
-            )
-        } returns SpawnResult.Started(handle)
-        coJustRun { packRepository.put(any()) }
-
-        val controller = newController(this)
-        controller.launchPackInstance(
-            // status = null and twoFactor = true, mintedNow = false: exactly what
-            // CredentialsManager.loadSession produces for a restored 2FA account.
-            currentSession = SessionData(
-                playerName = "tester", uuid = "u", accessToken = "restored", status = null,
-                twoFactor = true, mintedNow = false,
-            ),
-            packInstance = scBoundPackInstance(),
-        )
-        advanceUntilIdle()
-
-        assertEquals("restored", captured.captured.accessToken, "the restored token is carried, no code demanded")
-        coVerify(exactly = 0) { authService.login(any(), any(), any()) }
-    }
-
-    @Test
-    fun `with reuse-session on, a two-factor account is not sent back for a code`() = runTest {
-        // The whole point: a 2FA session that is not minted-now would normally hit
-        // TwoFactorExpired and demand a code at pack launch. With reuse on, the saved
-        // token is trusted and the launch proceeds -- one code at sign-in, not per launch.
-        every { settingsService.getSettings() } returns SettingsData(experimentalReuseSession = true)
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
-        val handle = mockk<LaunchHandle>()
-        coEvery { handle.awaitExit() } returns 0
-        val captured = slot<SessionData>()
-        coEvery {
-            launcherService.launchPackClient(
-                sessionData = capture(captured), manifest = any(), runtime = any(), clientRootPath = any(),
-                adaptiveEnabled = any(),
-                redirectAuthHost = any(), useNetworkAgent = any(),
-                boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
-            )
-        } returns SpawnResult.Started(handle)
-        coJustRun { packRepository.put(any()) }
-
-        val controller = newController(this)
-        controller.launchPackInstance(
-            currentSession = SessionData(
-                playerName = "tester", uuid = "u", accessToken = "live", status = AuthStatus.OK,
-                twoFactor = true, mintedNow = false,
-            ),
-            packInstance = scBoundPackInstance(),
-        )
-        advanceUntilIdle()
-
-        assertEquals("live", captured.captured.accessToken, "the confirmed 2FA token is carried, no fresh code")
-        coVerify(exactly = 0) { authService.login(any(), any(), any()) }
-    }
-
-    /**
-     * The other half of the same guard: a 2FA session that was minted just now is
-     * not sent back for another code. Without `!mintedNow` the demand fires again on
-     * the session the code just produced, and the player is asked for code after code.
-     */
-    @Test
-    fun `a session minted for this launch is not sent back for another code`() = runTest {
-        credentialsManager.saveAccount(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "stored", cachedPassword = "pw", twoFactor = true),
-            "smartycraft",
-        )
-        coEvery { authService.login("tester", "pw", "Industrial") } returns
-            SessionData(playerName = "tester", uuid = "u", accessToken = "fresh")
-
-        val session = capturePackSession(
-            SessionData(
-                playerName = "tester", uuid = "u", accessToken = "unlocked",
-                twoFactor = true, mintedNow = true,
-            ),
-            packInstance = scBoundPackInstance(),
-        )
-
-        assertEquals("fresh", session?.accessToken, "no TwoFactorExpired: the launch went on to spawn")
-        coVerify(exactly = 1) { authService.login("tester", "pw", "Industrial") }
-    }
-
-    /**
-     * The first half of the guard: a 2FA session restored from the store is not
-     * carried into a pack launch. The launch stops for a fresh code before it signs in
-     * or spawns, since any login made since may have spent the stored token. The
-     * account is saved with its password, so without the guard the launch would get
-     * as far as signing in, and the test would see it.
-     */
-    @Test
-    fun `a stored two-factor session requires a fresh code for a pack launch`() = runTest {
-        every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
-        val stored = SessionData(
-            playerName = "tester", uuid = "u", accessToken = "stored-token", cachedPassword = "pw",
-            twoFactor = true, mintedNow = false,
-        )
-        credentialsManager.saveAccount(stored, "smartycraft")
-
-        val controller = newController(this)
-        controller.launchPackInstance(currentSession = stored, packInstance = scBoundPackInstance())
-        advanceUntilIdle()
-
-        val state = controller.state.value
-        assertIs<LaunchState.Error>(state)
-        assertEquals(LaunchError.TwoFactorExpired, state.reason)
-
-        coVerify(exactly = 0) { authService.login(any(), any(), any()) }
-        coVerify(exactly = 0) {
-            launcherService.launchPackClient(
-                sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
-                adaptiveEnabled = any(),
-                redirectAuthHost = any(), useNetworkAgent = any(),
-                boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
-            )
-        }
-    }
-
-    /**
-     * The relaunch after a code used to sign in again and lean on the provider's
-     * thirty-second cache to get the same session back. Preparation that outlasted
-     * the cache sent a real login, which kills the session the code unlocked.
-     */
-    @Test
-    fun `the relaunch that answers a code carries that session and does not sign in again`() = runTest {
-        credentialsManager.saveAccount(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "stored", cachedPassword = "pw", twoFactor = true),
-            "smartycraft",
-        )
-
-        val session = capturePackSession(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "unlocked", twoFactor = true, mintedNow = true),
-            packInstance = scBoundPackInstance(),
-            sessionMintedForLaunch = true,
-        )
-
-        assertEquals("unlocked", session?.accessToken)
-        assertEquals("Industrial", session?.serverId, "carried for the server this launch is for")
-        coVerify(exactly = 0) { authService.login(any(), any(), any()) }
-    }
-
-    /** Only the gate's relaunch says so. A session minted at sign-in and kept in the shell is not this. */
-    @Test
-    fun `a minted session that was not made for this launch still signs in`() = runTest {
-        credentialsManager.saveAccount(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "stored", cachedPassword = "pw"),
-            "smartycraft",
-        )
-        coEvery { authService.login("tester", "pw", "Industrial") } returns
-            SessionData(playerName = "tester", uuid = "u", accessToken = "fresh")
-
-        val session = capturePackSession(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "from-sign-in", mintedNow = true),
-            packInstance = scBoundPackInstance(),
-        )
-
-        assertEquals("fresh", session?.accessToken)
-        coVerify(exactly = 1) { authService.login("tester", "pw", "Industrial") }
-    }
-
-    @Test
     fun `an unverified instance says so rather than passing for an offline launch`() = runTest {
-        coEvery { packSyncService.enforceRoster(any(), any()) } returns RosterVerdict(verified = false)
+        coEvery { roster.enforce(any(), any(), any()) } returns RosterVerdict(verified = false)
         val events = mutableListOf<LaunchLogEvent>()
 
         capturePackSession(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "live"),
             packInstance = scBoundPackInstance(),
             events = events,
         )
@@ -1533,39 +1323,56 @@ class LauncherControllerTest {
 
     @Test
     fun `a refresh that could not reach the auth server drops to offline`() = runTest {
-        credentialsManager.saveAccount(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "stale", cachedPassword = "pw"),
-            "smartycraft",
-        )
-        coEvery { authService.login(any(), any(), any()) } throws
-            AuthException(AuthStatus.INTERNAL_ERROR, "Network Error: connection reset", isNetworkError = true)
+        accounts = { SessionAnswer.Failed("tester", SignInFailure.Unreachable, "connection reset") }
+        val events = mutableListOf<LaunchLogEvent>()
 
         val session = capturePackSession(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "stale", cachedPassword = "pw"),
             packInstance = scBoundPackInstance(),
+            events = events,
         )
 
+        assertEquals(LaunchLogEvent.AuthFailed("connection reset", SignInFailure.Unreachable), events.single { it is LaunchLogEvent.AuthFailed })
+        assertEquals("tester", session?.playerName, "as the account of the pack, and not the one that is shown")
         assertEquals("", session?.accessToken, "a launch that never reached auth is an offline launch")
         assertEquals(true, session?.offline)
     }
 
+    /** The question is put while the launch waits, so giving it up ends that launch, and there is nothing to report. */
+    @Test
+    fun `a launch given up at the code ends with no error and no game`() = runTest {
+        accounts = { SessionAnswer.GivenUp }
+        every { settingsService.getSettings() } returns SettingsData()
+        val controller = newController(this)
+        val states = mutableListOf<LaunchState>()
+        val watcher = launch(UnconfinedTestDispatcher(testScheduler)) { controller.state.toList(states) }
+
+        controller.launchPackInstance(scBoundPackInstance())
+        advanceUntilIdle()
+        watcher.cancel()
+
+        assertTrue(states.none { it is LaunchState.Error }, "got $states")
+        assertEquals(LaunchState.Idle, controller.state.value)
+        assertNull(controller.runningPackInstanceId.value)
+        coVerify(exactly = 0) {
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+        }
+    }
+
     /** Launches a pack and returns the [SessionData] the spawn actually received. */
     private suspend fun TestScope.capturePackSession(
-        currentSession: SessionData,
         packInstance: PackInstance = scBoundPackInstance(authRequirement = null),
         events: MutableList<LaunchLogEvent>? = null,
-        sessionMintedForLaunch: Boolean = false,
+        offline: Boolean = false,
     ): SessionData? {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         val captured = slot<SessionData>()
         coEvery {
             launcherService.launchPackClient(
                 sessionData = capture(captured), manifest = any(), runtime = any(), clientRootPath = any(),
                 adaptiveEnabled = any(),
-                redirectAuthHost = any(), useNetworkAgent = any(),
+                terms = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
         } returns SpawnResult.Started(handle)
@@ -1573,11 +1380,7 @@ class LauncherControllerTest {
 
         val controller = newController(this)
         val collectorJob = events?.let { sink -> launch { controller.events.toList(sink) } }
-        controller.launchPackInstance(
-            currentSession = currentSession,
-            packInstance = packInstance,
-            sessionMintedForLaunch = sessionMintedForLaunch,
-        )
+        controller.launchPackInstance(packInstance, offline)
         advanceUntilIdle()
         collectorJob?.cancel()
         return if (captured.isCaptured) captured.captured else null
@@ -1590,18 +1393,13 @@ class LauncherControllerTest {
      */
     @Test
     fun `stopping a launch while it signs in is not a refresh failure`() = runTest {
-        credentialsManager.saveAccount(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "stale", cachedPassword = "pw"),
-            "smartycraft",
-        )
-        coEvery { authService.login(any(), any(), any()) } coAnswers { awaitCancellation() }
+        accounts = { awaitCancellation() }
         every { settingsService.getSettings() } returns SettingsData()
         val events = mutableListOf<LaunchLogEvent>()
         val controller = newController(this)
         val collector = launch { controller.events.toList(events) }
 
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "stale", cachedPassword = "pw"),
             packInstance = scBoundPackInstance(),
         )
         advanceUntilIdle()
@@ -1614,7 +1412,7 @@ class LauncherControllerTest {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
                 adaptiveEnabled = any(),
-                redirectAuthHost = any(), useNetworkAgent = any(),
+                terms = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
         }
@@ -1628,21 +1426,16 @@ class LauncherControllerTest {
      */
     @Test
     fun `a launch stopped before its sign-in answers does not report the answer`() = runTest {
-        credentialsManager.saveAccount(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "stale", cachedPassword = "pw"),
-            "smartycraft",
-        )
         every { settingsService.getSettings() } returns SettingsData()
         lateinit var controller: LauncherController
-        coEvery { authService.login(any(), any(), any()) } answers {
+        accounts = {
             controller.abort()
-            throw TwoFactorRequiredException(continuation = "uid-stub", login = "tester")
+            SessionAnswer.NoAccount("smartycraft")
         }
         controller = newController(this)
 
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "stale"),
-            packInstance   = scBoundPackInstance(),
+            packInstance = scBoundPackInstance(),
         )
         advanceUntilIdle()
 
@@ -1657,32 +1450,30 @@ class LauncherControllerTest {
      */
     @Test
     fun `a stopped launch does not report its failure over the launch that followed`() = runTest {
-        credentialsManager.saveAccount(
-            SessionData(playerName = "tester", uuid = "u", accessToken = "stale", cachedPassword = "pw"),
-            "smartycraft",
-        )
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle)
         coJustRun { packRepository.put(any()) }
         val next = scBoundPackInstance(id = "i-next", authRequirement = null)
-        val session = SessionData(playerName = "tester", uuid = "u", accessToken = "stale")
         lateinit var controller: LauncherController
         var nextAccepted = false
-        coEvery { authService.login(any(), any(), any()) } answers {
-            controller.abort()
-            nextAccepted = controller.launchPackInstance(session, next)
-            throw TwoFactorRequiredException(continuation = "uid-stub", login = "tester")
+        accounts = { provider ->
+            if (provider == "smartycraft") {
+                controller.abort()
+                nextAccepted = controller.launchPackInstance(next)
+                SessionAnswer.NoAccount("smartycraft")
+            } else {
+                SessionAnswer.Ready(SessionData(playerName = "tester", uuid = "u"))
+            }
         }
         controller = newController(this)
         val states = mutableListOf<LaunchState>()
         val watcher = launch(UnconfinedTestDispatcher(testScheduler)) { controller.state.toList(states) }
 
-        controller.launchPackInstance(currentSession = session, packInstance = scBoundPackInstance())
+        controller.launchPackInstance(packInstance = scBoundPackInstance())
         advanceUntilIdle()
         watcher.cancel()
 
@@ -1690,56 +1481,22 @@ class LauncherControllerTest {
         assertTrue(states.none { it is LaunchState.Error }, "got $states")
         assertEquals(LaunchState.Idle, controller.state.value, "and the launch that followed ran to its end")
         coVerify(exactly = 1) {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
-        }
-    }
-
-    @Test
-    fun `pack with SC requirement and 2FA without cached manifest fails with TwoFactorExpired`() = runTest {
-        every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
-        credentialsManager.saveAccount(
-            SessionData(
-                playerName     = "tester",
-                uuid           = "u",
-                accessToken    = "stale-token",
-                cachedPassword = "pw",
-            ),
-            "smartycraft",
-        )
-        coEvery {
-            authService.login("tester", "pw", "Industrial")
-        } throws TwoFactorRequiredException(continuation = "uid-stub", login = "tester")
-
-        val instance = scBoundPackInstance()
-        val controller = newController(this)
-        controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "stale-token"),
-            packInstance   = instance,
-        )
-        advanceUntilIdle()
-
-        val state = controller.state.value
-        assertIs<LaunchState.Error>(state)
-        assertEquals(LaunchError.TwoFactorExpired, state.reason)
-        coVerify(exactly = 0) {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         }
     }
 
     @Test
     fun `non-zero exit code lands in Error(ExitCode)`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
 
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 137 // SIGKILL exit code
         every { handle.terminate() } just runs
         coEvery {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
                 adaptiveEnabled = any(),
-                redirectAuthHost = any(), useNetworkAgent = any(),
+                terms = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
         } returns SpawnResult.Started(handle)
@@ -1747,8 +1504,7 @@ class LauncherControllerTest {
 
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "tok"),
-            packInstance   = scBoundPackInstance(authRequirement = null),
+            packInstance = scBoundPackInstance(authRequirement = null),
         )
         advanceUntilIdle()
 
@@ -1771,8 +1527,7 @@ class LauncherControllerTest {
 
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "tok"),
-            packInstance   = scBoundPackInstance(authRequirement = null),
+            packInstance = scBoundPackInstance(authRequirement = null),
         )
         advanceUntilIdle()
 
@@ -1781,7 +1536,7 @@ class LauncherControllerTest {
         assertEquals(LaunchError.InstanceBusy(InstanceWork.Update), state.reason)
         assertNull(controller.runningPackInstanceId.value, "a refused launch holds nothing")
         coVerify(exactly = 0) {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         }
         release.complete(Unit)
     }
@@ -1794,14 +1549,13 @@ class LauncherControllerTest {
     @Test
     fun `the pack is named as in use while its launch is still preparing`() = runTest {
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
         val spawnMay = CompletableDeferred<Unit>()
         lateinit var controller: LauncherController
         var namedBeforeSpawn: String? = null
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } coAnswers {
             namedBeforeSpawn = controller.runningPackInstanceId.value
             spawnMay.await()
@@ -1811,8 +1565,7 @@ class LauncherControllerTest {
 
         controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "tok"),
-            packInstance   = scBoundPackInstance(authRequirement = null),
+            packInstance = scBoundPackInstance(authRequirement = null),
         )
         assertEquals("i-sc", controller.runningPackInstanceId.value, "claimed as soon as the launch is accepted")
         advanceUntilIdle()
@@ -1826,15 +1579,13 @@ class LauncherControllerTest {
     @Test
     fun `Microsoft-routed pack launches without firing the auth gate`() = runTest {
         // A Modrinth-origin pack with no explicit requirement routes to Microsoft,
-        // which has no registered provider this phase -- so the gate is advisory:
-        // the pack launches offline and authService is never hit.
+        // which this build signs nobody in with, so the pack launches offline.
         every { settingsService.getSettings() } returns SettingsData()
-        coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk17/bin/java")
 
-        val handle = mockk<LaunchHandle>()
+        val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle)
         coJustRun { packRepository.put(any()) }
 
@@ -1859,15 +1610,14 @@ class LauncherControllerTest {
 
         val controller = newController(this)
         controller.launchPackInstance(
-            currentSession = SessionData(playerName = "tester", uuid = "u", accessToken = "tok"),
-            packInstance   = instance,
+            packInstance = instance,
         )
         advanceUntilIdle()
 
         assertEquals(LaunchState.Idle, controller.state.value)
-        coVerify(exactly = 0) { authService.login(any(), any(), any()) }
+        assertEquals(listOf<String?>(null), asked, "a licence is asked for")
         coVerify(exactly = 1) {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         }
     }
 

@@ -7,7 +7,6 @@ import dev.hivens.ui.widgets.modules.CompiledModules
 import dev.hivens.widget.generated.GeneratedWidgetRegistry
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlin.test.fail
 
 // Pins the kernel-3 contract: every widget kind referenced from the
@@ -21,7 +20,6 @@ class WidgetRegistryConsistencyTest {
     // which keeps a whole screen out of the palette.
     private val SCREENS = setOf(
         "screen.home",
-        "screen.library",
         "screen.browse",
         "screen.profile",
         "screen.wardrobe",
@@ -58,44 +56,18 @@ class WidgetRegistryConsistencyTest {
     @Test
     fun `the host's own registry holds exactly these widget kinds`() {
         val expected = setOf(
-            // shell-as-surface region widgets
-            "appshell.region.left",
-            "appshell.region.center",
-            "appshell.region.right",
-            // custom title bar (top region + body wrapper + breadcrumb)
-            "appshell.region.top",
-            "appshell.region.body",
-            "appshell.topbar.breadcrumb",
-            // floating activity account over the content column
-            "appshell.activity.pill",
             // editor-2 sample widgets
             "home.new.clock",
-            "home.new.progress",
-            // unified configurable nav rail item
-            "nav.entry",
-            "nav.screen",
-            // the wallpaper on the composition's first plane, and what the background puts in front
-            "backdrop.wallpaper",
-            "backdrop.front",
-            // what the person switched on to look through, drawn over what stands in it
-            "effects.screen",
             // what stands over the whole window: notices, the questions asked of the person, the launcher's update
             "account.signout.prompt",
-            "account.twofactor.prompt",
-            "net.certificate.prompt",
             "update.manager",
             "legacy.retired.clients",
             // the launcher's update on the about page, which reads the channel colours of the pack kit
             "about.update.panel",
-            // the wallpaper's sound, which reads what the host decodes, and the modules' screen effects, which the
-            // host's module list holds, both in the appearance page's slots
-            "bg.audio",
-            "bg.module.effects",
             // persistent notification history
             // per-instance persisted state widgets
             "notes.scratch",
             "checklist",
-            "screen.pack",
         )
         val actual = GeneratedWidgetRegistry.all().keys.map { it.value }.toSet()
         assertEquals(expected, actual, "registry drift -- expected exactly these widgets")
@@ -189,6 +161,10 @@ class WidgetRegistryConsistencyTest {
                 "places.host",                   // the places module's frame over the composition
                 "theme.picker.header",           // the colour controls' apply bar of the theme picker
                 "media.fullscreen",              // the window's video, without which no video opens over the window
+                "pack.page.stage",               // the styles of a pack's page, which only that page draws
+                "pack.page.card",
+                "pack.page.section",             // what those styles place, which only that page has
+                "pack.page.note",
             ) + SCREENS,
             nonRemovable,
             "non-removable set keeps the shell frame and sign-in panel intact; nav items " +
@@ -234,10 +210,9 @@ class WidgetRegistryConsistencyTest {
             "about.links.card",
             "about.update.panel",
             // Library
-            "library.header",
-            "library.body",
             // right-rail compact news (show-title prop)
             "appshell.rightrail.compactnews",
+            "worlds.pack",
             // expressive knobs on otherwise data-driven sections
             "profile.skin.section",
             // tab container (tabCount + labels)

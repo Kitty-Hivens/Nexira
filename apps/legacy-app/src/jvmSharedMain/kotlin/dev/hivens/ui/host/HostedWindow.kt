@@ -1,32 +1,24 @@
 package dev.hivens.ui.host
 
-import dev.hivens.widget.api.WindowKeys
+import dev.hivens.window.input.api.WindowInputKeys
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import dev.hivens.ui.navigation.MainWindowRequests
-import dev.hivens.ui.navigation.NavRequests
 import dev.hivens.ui.widgets.LevelHost
 import dev.hivens.scope.LocalScope
 import dev.hivens.scope.LevelScope
-import dev.hivens.scope.command
 import dev.hivens.services.find
 import dev.hivens.scope.flowSource
 import dev.hivens.scope.rememberChildScope
-import dev.hivens.scope.CommandKey
 import dev.hivens.services.ScopeLevel
-import dev.hivens.ui.utils.FileDialogOwner
-import dev.hivens.ui.utils.answer
-import dev.hivens.ui.utils.rememberFileDialogOwner
+import dev.hivens.system.api.HostSystemKeys
 import kotlinx.coroutines.CoroutineScope
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,13 +41,7 @@ class HostWindow internal constructor(
     val owner: WindowOwner,
     val composition: CompositionId,
     val registry: WindowRegistry,
-) {
-    /**
-     * Holds a system dialog this window's composition opened. When the composition
-     * goes first, [revoke] runs, which is the host taking the dialog back.
-     */
-    fun holdDialog(revoke: () -> Unit): AutoCloseable = registry.holdDialog(composition, revoke)
-}
+)
 
 /** The window a composable is drawn in, or null outside any window the host knows. */
 val LocalHostWindow: ProvidableCompositionLocal<HostWindow?> = staticCompositionLocalOf { null }
@@ -63,9 +49,9 @@ val LocalHostWindow: ProvidableCompositionLocal<HostWindow?> = staticComposition
 /**
  * Draws [content] as the window [id]: registers it with the host while this call
  * stays composed, makes the window's level of the scope tree under the level of its
- * [owner], and puts there what lives per window. That is [WindowKeys.State] read from
- * [backend], the window commands [backend] takes, the file dialogs owned by the window,
- * and the window's own services, the surface families among them.
+ * [owner], and puts there what lives per window. That is the window itself
+ * ([HostSystemKeys.Window]), its input, and the window's own services, the surface
+ * families among them.
  *
  * Called inside the OS window, by whoever opened it. A window the registry refuses
  * is still drawn, since it is already on screen, and the refusal is logged. It then
@@ -85,12 +71,11 @@ fun HostedWindow(
     val scope = rememberCoroutineScope()
     val registered = remember(host, backend) { Registered(host, backend, scope) }
     val level = LocalScope.current?.levelOf(owner)?.let { rememberChildScope(it, ScopeLevel.Window) }
-    val dialogs = rememberFileDialogOwner(host.takeUnless { registered.refused })
     val pointer = remember { MutableStateFlow<Offset?>(null) }
     // In the composition, before LevelHost composes the content that reads the window.
     // An effect runs after that content, which would find no window on its first pass.
     @Suppress("RememberReturnType")
-    if (level != null) remember(level, backend, dialogs) { level.provideWindow(backend, dialogs, scope, pointer) }
+    if (level != null) remember(level, backend) { level.provideWindow(backend, pointer) }
     CompositionLocalProvider(
         // A refused window is in no registry, so nothing may be held against it.
         LocalHostWindow provides host.takeUnless { registered.refused },
@@ -131,33 +116,12 @@ private fun LevelScope.levelOf(owner: WindowOwner): LevelScope? = when (owner) {
     is WindowOwner.Composition -> nearest(ScopeLevel.Composition) ?: nearest(ScopeLevel.App)
 }
 
-/**
- * Puts the window's state, its input, its [pointer] and its commands on its level, where they live until the level is
- * closed: what [backend] takes, and the file dialogs, which open under [dialogs] and are waited for on [scope], the window's own, until the
- * window goes or the caller stops waiting.
- */
-private fun LevelScope.provideWindow(backend: WindowBackend, dialogs: FileDialogOwner, scope: CoroutineScope, pointer: StateFlow<Offset?>) {
-    val _ = provideSource(WindowKeys.State, flowSource(backend.state))
-    val _ = provideSource(WindowKeys.Pointer, flowSource(pointer))
-    backend.input?.let { input -> val _ = provide(WindowKeys.Input, input) }
-    backend.commands.forEach { which ->
-        val _ = when (which) {
-            WindowCommand.Frame -> provideCommand(WindowKeys.Frame, command { part -> backend.frame(part) })
-            else -> provideCommand(which.key, command { backend.run(which) })
-        }
-    }
-    val _ = provideCommand(WindowKeys.PickFiles, command { request -> scope.answer(request) { dialogs.pick(it) } })
+/** Puts the window itself, its [pointer] and its input on its level, where they live until the level is closed. */
+private fun LevelScope.provideWindow(backend: WindowBackend, pointer: StateFlow<Offset?>) {
+    val _ = provide(HostSystemKeys.Window, backend.window)
+    val _ = provideSource(WindowInputKeys.Pointer, flowSource(pointer))
+    backend.input?.let { input -> val _ = provide(WindowInputKeys.Untaken, input) }
 }
-
-/** The key of a command that carries nothing. [WindowCommand.Frame] carries the part it declares and is provided apart. */
-private val WindowCommand.key: CommandKey<Unit>
-    get() = when (this) {
-        WindowCommand.Maximize -> WindowKeys.Maximize
-        WindowCommand.Minimize -> WindowKeys.Minimize
-        WindowCommand.Restore -> WindowKeys.Restore
-        WindowCommand.Close -> WindowKeys.Close
-        WindowCommand.Frame -> error("the frame carries the part it declares")
-    }
 
 /**
  * The window's place in the registry, for as long as the composition holds it.
@@ -186,24 +150,5 @@ private class Registered(
 
     private fun leave() {
         host.registry.unregister(host.id, host.composition)
-    }
-}
-
-/**
- * Takes what is asked of the main window from outside every window, a
- * notification action say, into this window's own history, and raises the window
- * once it was handed over, unless it holds the focus already. For the main window's
- * shell, inside its [HostedWindow].
- */
-@Composable
-fun MainWindowNavigation(raise: () -> Unit) {
-    val requests: MainWindowRequests = hostService()
-    val window: NavRequests = levelService()
-    val host = LocalHostWindow.current
-    val currentRaise by rememberUpdatedState(raise)
-    LaunchedEffect(requests, window, host) {
-        requests.deliverTo(window) {
-            if (host == null || host.registry.focused.value != host.id) currentRaise()
-        }
     }
 }

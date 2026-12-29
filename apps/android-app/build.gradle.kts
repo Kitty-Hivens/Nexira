@@ -108,6 +108,8 @@ android {
     packaging {
         resources {
             excludes += "META-INF/nexira-module.properties"
+            // Every module compiled in names itself in a file of this name, and the APK has one for all of them.
+            merges += "META-INF/nexira/compiled-module"
         }
     }
 
@@ -138,12 +140,18 @@ kotlin {
 
 dependencies {
     implementation(project(":artifacts:transfers"))
-    implementation(project(":engine:client-playback"))
-    implementation(project(":engine:client-auth"))
+    implementation(project(":modules:player-api"))
+    implementation(project(":kernel:scope"))
+    implementation(project(":modules:system-api"))
     implementation(project(":engine:launch"))
     implementation(project(":engine:client-core"))
     implementation(project(":engine:client-launcher"))
     implementation(project(":apps:legacy-app"))
+    implementation(project(":modules:app-files-api"))
+    // The Xodus probe opens the store itself, and the app brings it only at run time through the shell.
+    debugImplementation(project(":modules:pack-store-xodus"))
+    // The vault probe keeps an account the way the accounts module does.
+    debugImplementation(project(":modules:accounts"))
     implementation(libs.libvault.android)
     implementation(libs.touchcontroller.proxy.android)
     implementation(libs.kotlinx.serialization.json)
@@ -153,7 +161,6 @@ dependencies {
     implementation(libs.compose.runtime)
     implementation(libs.compose.ui)
 
-    implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)
     implementation(libs.kotlinx.coroutines.android)
     // The kernel's services, which the phone declares its host part through.
@@ -166,4 +173,17 @@ dependencies {
     // Local tests on the JVM, for what the activity does that needs no device. The
     // JUnit 4 flavour, the runner the Android plugin's unit tests use.
     testImplementation(kotlin("test-junit"))
+}
+
+// What the phone carries, one jar or folder of classes a line, for scripts/android-links.py: it looks up there every call a module compiled
+// once for every platform makes.
+tasks.register("writeClasspath") {
+    val jars = configurations.named("debugRuntimeClasspath").map { classpath ->
+        classpath.incoming.artifactView { attributes { attribute(Attribute.of("artifactType", String::class.java), "android-classes-jar") } }.files
+    }
+    val own = tasks.named("compileDebugKotlin").map { it.outputs.files }
+    val into = layout.buildDirectory.file("classpath.txt")
+    inputs.files(jars, own)
+    outputs.file(into)
+    doLast { into.get().asFile.writeText((own.get() + jars.get()).joinToString("\n")) }
 }

@@ -10,7 +10,7 @@ import dev.hivens.ui.host.HostGraph
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
@@ -28,7 +28,6 @@ import dev.hivens.console.api.LogType
 import dev.hivens.ui.focus.releaseFocusOnPress
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
-import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
@@ -47,7 +46,7 @@ class ConsoleFocusTest {
 
     private var clock = 0L
 
-    private fun ImageComposeScene.frames(count: Int = 10) = repeat(count) {
+    private fun TestScene.frames(count: Int = 10) = repeat(count) {
         clock += 16_000_000L
         render(clock)
     }
@@ -61,10 +60,10 @@ class ConsoleFocusTest {
         val services = testGraph { graph ->
         }
         try {
-            SwingUtilities.invokeAndWait {
+            run {
                 val probe = Probe()
                 val entries = (1..5).map { LogEntry("line $it", LogType.INFO, timestamp = "00:00:0$it") }
-                val scene = ImageComposeScene(800, 400, density = Density(1f)) {
+                val scene = TestScene(800, 400, density = Density(1f)) {
                     HostGraph(services) {
                         NxThemed(Themes.default, dark = true) {
                             Box(Modifier.fillMaxSize().releaseFocusOnPress()) {

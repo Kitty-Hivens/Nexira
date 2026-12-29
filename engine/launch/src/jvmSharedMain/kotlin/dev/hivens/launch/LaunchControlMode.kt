@@ -20,7 +20,7 @@ enum class LaunchControlMode {
     /** A launch is in flight. Abortable, but not a game to stop yet. */
     Wait,
 
-    /** The game is up: the control stops it. */
+    /** The game is up, or the launch stands at a sign-in that takes its time: the control stops it. */
     Stop,
 }
 

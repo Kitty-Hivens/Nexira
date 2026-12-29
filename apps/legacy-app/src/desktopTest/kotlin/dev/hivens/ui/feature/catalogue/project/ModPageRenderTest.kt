@@ -21,7 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -33,15 +33,13 @@ import dev.hivens.catalogue.api.InstalledFile
 import dev.hivens.catalogue.api.OpenProject
 import dev.hivens.catalogue.api.ProjectCreator
 import dev.hivens.catalogue.api.ProjectPageView
-import dev.hivens.catalogue.api.ProjectSource
+import dev.hivens.catalogue.api.ProjectRef
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.catalogue.api.groupGameVersions
 import dev.hivens.core.api.dto.modrinth.ModrinthDisclosures
 import dev.hivens.core.api.dto.modrinth.ModrinthGameVersion
 import dev.hivens.core.api.dto.modrinth.ModrinthProject
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.launcher.content.ContentKind
-import dev.hivens.launcher.instance.loadersFor
 import dev.hivens.themes.Themes
 import dev.hivens.content.kit.ImageGallery
 import dev.hivens.content.kit.galleryMedia
@@ -66,7 +64,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.Json
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Data
-import javax.swing.SwingUtilities
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
@@ -123,7 +120,7 @@ class ModPageRenderTest {
     private fun state(slug: String): ProjectPageView {
         val p = project(slug)
         return ProjectPageView(
-            target = ProjectTarget.Catalogue(p.id),
+            target = ProjectTarget.Catalogue(ProjectRef("Modrinth", p.id)),
             visit = "sheet",
             loading = false,
             project = p.toDetails(),
@@ -146,7 +143,6 @@ class ModPageRenderTest {
         targetKey = "installed:cloth-config-0.6.13.jar",
         title = "Cloth Config API",
         slug = "cloth-config-0.6.13.jar",
-        source = ProjectSource.Local,
         gameVersions = emptyList(),
         loaders = listOf("fabric"),
         licenseId = "LGPL-3.0-only",
@@ -171,7 +167,7 @@ class ModPageRenderTest {
             targetKey = "catalogue:${p.id}",
             title = p.title,
             slug = p.slug,
-            source = ProjectSource.Catalogue,
+            source = "Modrinth",
             gameVersions = groupGameVersions(p.gameVersions, gameVersions),
             loaders = p.loaders,
             categories = p.categories + p.additionalCategories,
@@ -266,23 +262,18 @@ class ModPageRenderTest {
     private fun sheet(slug: String, name: String, local: Boolean = false) {
         val out = Path.of("build/render", name)
         Files.createDirectories(out.parent)
-        val png = renderOnEdt(1500, 1000) {
+        val png = renderPng(1500, 1000) {
             NxThemed(Themes.default, dark = true) { Screen(slug, local) }
         }
         Files.write(out, png.bytes)
         assertTrue(png.bytes.size > 40_000, "$name drew almost nothing (${png.bytes.size} bytes)")
     }
 
-    /**
-     * Builds and draws the scene on the AWT event thread, where Compose's global
-     * snapshot pump runs. Driven from the test's own thread the two raced over one
-     * composition, which surfaced now and then as a layout node missing from the
-     * hit-test list.
-     */
-    private fun renderOnEdt(width: Int, height: Int, content: @Composable () -> Unit): Data {
+    /** Builds and draws the scene and returns it as PNG. */
+    private fun renderPng(width: Int, height: Int, content: @Composable () -> Unit): Data {
         var png: Data? = null
-        SwingUtilities.invokeAndWait {
-            val scene = ImageComposeScene(width, height, density = Density(1f), content = content)
+        run {
+            val scene = TestScene(width, height, density = Density(1f), content = content)
             png = try {
                 var t = 0L
                 repeat(24) { scene.render(t).close(); t += 16_000_000L }
@@ -333,14 +324,16 @@ class ModPageRenderTest {
             install = InstallOffer.Install("Industrial"),
             packMcVersion = "1.21.1",
             packLoader = "neoforge",
-            packLoaders = ContentKind.entries.flatMap { loadersFor(it, "neoforge", "1.21.1") },
+            packLoaders = listOf("neoforge"),
         )
 
-        val png = renderOnEdt(width, 700) {
+        val png = renderPng(width, 700) {
             NxThemed(Themes.default, dark = true) {
                 Box(Modifier.fillMaxSize().background(NxColor.page).padding(14.dp)) {
                     NxSurface(kind = SurfaceKind.Card, modifier = Modifier.fillMaxSize()) {
-                        VersionsPane(pageState, onOpenVersion = {}, onReload = {}, modifier = Modifier.fillMaxSize())
+                        CompositionLocalProvider(LocalSourceRegistry provides remember { SourceRegistry() }) {
+                            VersionsPane(pageState, onOpenVersion = {}, onReload = {}, modifier = Modifier.fillMaxSize())
+                        }
                     }
                 }
             }
@@ -364,7 +357,7 @@ class ModPageRenderTest {
             versions = json.decodeFromString<List<ModrinthVersion>>(resource("iris.versions.json")).map { it.toBuild() },
         )
 
-        val png = renderOnEdt(900, 760) {
+        val png = renderPng(900, 760) {
             NxThemed(Themes.default, dark = true) {
                 Box(Modifier.fillMaxSize().background(NxColor.page).padding(14.dp)) {
                     NxSurface(kind = SurfaceKind.Card, modifier = Modifier.fillMaxSize()) {
@@ -391,7 +384,7 @@ class ModPageRenderTest {
         val media = galleryMedia(project("essential").gallery.toGallery(), videos = false)
         assertTrue(media.isNotEmpty(), "the fixture carries no gallery to draw")
 
-        val png = renderOnEdt(1000, 760) {
+        val png = renderPng(1000, 760) {
             NxThemed(Themes.default, dark = true) {
                 Box(Modifier.fillMaxSize().background(NxColor.page).padding(14.dp)) {
                     NxSurface(kind = SurfaceKind.Card, modifier = Modifier.fillMaxSize()) {

@@ -51,6 +51,7 @@ kotlin {
                 api(project(":modules:console-api"))
                 api(project(":kernel:widget-api"))
                 implementation(project(":modules:i18n-api"))
+                implementation(project(":modules:system-api"))
                 implementation(project(":ui:nx-ui"))
                 implementation(project(":ui:ui-layers"))
                 implementation(libs.compose.foundation)
@@ -64,6 +65,7 @@ kotlin {
 
         getByName("jvmTest") {
             dependencies {
+                implementation(project.dependencies.testFixtures(project(":host:toolkit-compose")))
                 implementation(kotlin("test"))
                 // The log drawn off screen to a picture, which needs Skia for this machine.
                 implementation(compose.desktop.currentOs)

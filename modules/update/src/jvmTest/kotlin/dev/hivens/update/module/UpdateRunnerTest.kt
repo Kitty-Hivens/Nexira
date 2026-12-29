@@ -2,10 +2,12 @@ package dev.hivens.update.module
 
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.transfer.AdaptiveGate
+import dev.hivens.transfer.HELD_GAP
 import dev.hivens.transfer.TransferEngine
+import dev.hivens.update.sets.GivenUp
+import dev.hivens.update.sets.InstalledSet
 import dev.hivens.update.sets.KEY_ALGORITHM
 import dev.hivens.update.sets.Layer
-import dev.hivens.update.sets.LayerBlob
 import dev.hivens.update.sets.LayerFile
 import dev.hivens.update.sets.ReleaseIndex
 import dev.hivens.update.sets.SetStore
@@ -23,9 +25,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.utils.io.ByteReadChannel
 import kotlinx.coroutines.runBlocking
-import java.io.ByteArrayOutputStream
 import java.net.UnknownHostException
-import java.nio.file.Files
 import java.nio.file.Path
 import java.security.KeyPairGenerator
 import java.security.MessageDigest
@@ -39,8 +39,15 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import java.net.NoRouteToHostException
+import kotlin.time.Duration.Companion.hours
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runTest
 
 /** The update finds a release, makes its set from what changed, switches to it, and says what it does at every step. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class UpdateRunnerTest {
 
     private val dir: Path = createTempDirectory("update-runner")
@@ -57,13 +64,10 @@ class UpdateRunnerTest {
 
     /** The assets of a release made from [layers], each a layer id to its files, served under one base. */
     private fun release(version: String, layers: Map<String, Map<String, String>>): Map<String, ByteArray> {
-        val src = Files.createDirectories(dir.resolve("src-$version"))
         val built = layers.map { (id, files) ->
-            files.forEach { (path, text) -> Files.createDirectories(src.resolve(path).parent); src.resolve(path).writeText(text) }
             val entries = files.mapValues { (_, text) -> LayerFile(text.length.toLong(), sha(text.toByteArray())) }
-            val probe = Layer(id, "$id-$version.layer", 0, "0".repeat(64), entries)
-            val blob = ByteArrayOutputStream().also { LayerBlob.write(probe, src, it) }.toByteArray()
-            probe.copy(size = blob.size.toLong(), sha256 = sha(blob)) to blob
+            val blob = files.keys.sorted().joinToString("") { files.getValue(it) }.toByteArray()
+            Layer(id, "$id-$version.layer", blob.size.toLong(), sha(blob), entries) to blob
         }
         val index = ReleaseIndex(version = version, platform = "linux-x64", layers = built.map { it.first })
         val bytes = index.encode()
@@ -75,13 +79,25 @@ class UpdateRunnerTest {
 
     private val served = ArrayList<String>()
 
+    /** The bytes of layers that went over the wire. */
+    private var layerBytes = 0L
+    private var ranges = true
+
     private fun engine(assets: () -> Map<String, ByteArray>): TransferEngine {
         val client = HttpClient(MockEngine { req ->
             val name = req.url.encodedPath.substringAfterLast('/')
             if (req.url.host == "down.test") return@MockEngine respond("down", HttpStatusCode.ServiceUnavailable)
             synchronized(served) { served += name }
             val body = assets()[name] ?: return@MockEngine respond("no", HttpStatusCode.NotFound)
-            respond(ByteReadChannel(body), HttpStatusCode.OK, headersOf(HttpHeaders.ContentLength, body.size.toString()))
+            val range = req.headers[HttpHeaders.Range]?.takeIf { ranges }?.removePrefix("bytes=")?.split('-')
+            val sent = if (range == null) body else body.copyOfRange(range[0].toInt(), range[1].toInt() + 1)
+            if (name.endsWith(".layer")) synchronized(served) { layerBytes += sent.size }
+            val length = HttpHeaders.ContentLength to listOf(sent.size.toString())
+            if (range == null) {
+                respond(ByteReadChannel(sent), HttpStatusCode.OK, headersOf(length))
+            } else {
+                respond(ByteReadChannel(sent), HttpStatusCode.PartialContent, headersOf(length, HttpHeaders.ContentRange to listOf("bytes ${range[0]}-${range[1]}/${body.size}")))
+            }
         })
         return TransferEngine(HttpClientProvider { client }, gate = AdaptiveGate(initial = 2, min = 1, max = 2), backoffMs = listOf(0L, 0L, 0L))
     }
@@ -96,7 +112,120 @@ class UpdateRunnerTest {
         network = { },
         stateFile = dir.resolve("update-state.json"),
         fetchWithoutAsking = { !ask },
+        explain = { why -> "${why.cause} ${why.detail}" },
+        tell = { back -> told += back; hasBoard },
     )
+
+    /** What the person was told of updates given up on. */
+    private val told = ArrayList<UpdatePhase.RolledBack>()
+    private var hasBoard = true
+
+    /** Leaves in [set] what the installed launcher does where the set exits with 1 before it is up. */
+    private fun giveUp(set: InstalledSet) {
+        set.dir.resolve(".starting").writeText("2")
+        set.dir.resolve(".given-up").writeText("${GivenUp.Cause.Exited}\n1")
+        val _ = store.rollback()
+    }
+
+    private fun at(version: String) = { ReleaseLocation(version, listOf("https://example.test/r")) }
+
+    private val failed = UpdatePhase.RolledBack("2.5.1", "Exited 1")
+
+    @Test
+    fun `an update that did not start is told once and not switched to again`() = runBlocking {
+        runner("2.4.8", at("2.5.0"), { v250 }).once()
+        runner("2.5.0", at("2.5.1"), { v251 }).once()
+        giveUp(store.current()!!)
+        served.clear()
+
+        for (start in 1..2) {
+            val runner = runner("2.5.0", at("2.5.1"), { v251 })
+            assertEquals(failed, runner.state.value.phase, "start $start says so before anything is asked")
+            assertEquals(UpdateRunner.Outcome.Done, runner.once())
+            assertEquals(failed, runner.state.value.phase)
+            assertEquals("2.5.1", runner.state.value.target)
+        }
+
+        assertEquals("2.5.0", store.current()?.index?.version)
+        assertTrue(served.isEmpty(), "it was fetched again: $served")
+        assertEquals(listOf(failed), told.toList())
+    }
+
+    @Test
+    fun `a first update that did not start is not ready either, though the pointer still names it`() = runBlocking {
+        runner("2.4.8", at("2.5.1"), { v251 }).once()
+        giveUp(store.current()!!)
+        assertEquals("2.5.1", store.current()?.index?.version, "there was no set to go back to")
+
+        val runner = runner("2.4.8", at("2.5.1"), { v251 })
+        runner.once()
+
+        assertEquals(failed, runner.state.value.phase)
+    }
+
+    @Test
+    fun `where the person could not be told, the next chance tells`() = runBlocking {
+        runner("2.4.8", at("2.5.1"), { v251 }).once()
+        giveUp(store.current()!!)
+        hasBoard = false
+        val runner = runner("2.4.8", at("2.5.1"), { v251 })
+        runner.once()
+        hasBoard = true
+
+        runner.tellOfGivenUp()
+        runner.tellOfGivenUp()
+
+        assertEquals(2, told.size, "once in vain and once heard")
+    }
+
+    @Test
+    fun `one that did not start is ready again where the person asks for it, and told of again where it fails again`() = runBlocking {
+        runner("2.4.8", at("2.5.0"), { v250 }).once()
+        runner("2.5.0", at("2.5.1"), { v251 }).once()
+        giveUp(store.current()!!)
+        val runner = runner("2.5.0", at("2.5.1"), { v251 }, ask = true)
+        runner.once()
+        served.clear()
+
+        runner.fetch()
+        runner.once()
+
+        assertEquals(UpdatePhase.Ready, runner.state.value.phase)
+        assertEquals("2.5.1", store.current()?.index?.version)
+        assertTrue(served.none { it.endsWith(".layer") }, "the set is there and nothing of it is fetched: $served")
+        assertEquals(UpdatePhase.Ready, runner("2.5.0", at("2.5.1"), { v251 }).state.value.phase)
+
+        giveUp(store.current()!!)
+        runner("2.5.0", at("2.5.1"), { v251 }).once()
+        assertEquals(listOf(failed, failed), told.toList())
+    }
+
+    @Test
+    fun `one whose index did not check is made anew where the person asks for it`() = runBlocking {
+        runner("2.4.8", at("2.5.1"), { v251 }).once()
+        val broken = store.current()!!
+        broken.dir.resolve("index.sig").writeText("cut")
+        broken.dir.resolve(".given-up").writeText("${GivenUp.Cause.Refused}\nthe signature does not check")
+        val runner = runner("2.4.8", at("2.5.1"), { v251 })
+
+        runner.fetch()
+        runner.once()
+
+        assertEquals(UpdatePhase.Ready, runner.state.value.phase)
+        assertTrue(store.current()!!.dir.resolve("index.sig").readText() != "cut", "the broken set was kept")
+    }
+
+    @Test
+    fun `the version after one that did not start is made as any other`() = runBlocking {
+        runner("2.4.8", at("2.5.0"), { v250 }).once()
+        giveUp(store.current()!!)
+        val runner = runner("2.4.8", at("2.5.1"), { v251 })
+
+        assertEquals(UpdateRunner.Outcome.Done, runner.once())
+
+        assertEquals(UpdatePhase.Ready, runner.state.value.phase)
+        assertEquals("2.5.1", store.current()?.index?.version)
+    }
 
     private val v250 = release("2.5.0", mapOf("runtime" to mapOf("bin/java" to "jvm"), "app" to mapOf("lib/nexira.jar" to "one")))
     private val v251 = release("2.5.1", mapOf("runtime" to mapOf("bin/java" to "jvm"), "app" to mapOf("lib/nexira.jar" to "two")))
@@ -128,6 +257,31 @@ class UpdateRunnerTest {
     }
 
     @Test
+    fun `of a layer that changed only the changed files come, from a host that serves ranges, and all of it from one that does not`() {
+        val big = "x".repeat(HELD_GAP.toInt() + 1)
+        val before = release("2.5.0", mapOf("app" to mapOf("lib/a.jar" to "one", "lib/b.jar" to big, "lib/c.jar" to "c")))
+        val after = release("2.5.1", mapOf("app" to mapOf("lib/a.jar" to "three", "lib/b.jar" to big, "lib/c.jar" to "changed")))
+        val whole = after.getValue("app-2.5.1.layer").size.toLong()
+        for ((served, owed) in listOf(true to 12L, false to whole)) runBlocking {
+            store.root.toFile().deleteRecursively()
+            ranges = true
+            runner("2.4.8", { ReleaseLocation("2.5.0", listOf("https://example.test/r")) }, { before }).once()
+            ranges = served
+            layerBytes = 0L
+            val runner = runner("2.5.0", { ReleaseLocation("2.5.1", listOf("https://example.test/r")) }, { after })
+
+            assertEquals(UpdateRunner.Outcome.Done, runner.once())
+
+            val layer = runner.state.value.layers.single()
+            assertEquals(owed, layer.size)
+            assertEquals(owed, layer.done)
+            assertTrue(layer.patch)
+            assertTrue(layerBytes <= if (served) owed + 1 else 2 * whole, "$layerBytes bytes came")
+            assertEquals(listOf("three", big, "changed"), listOf("a", "b", "c").map { store.current()!!.files.resolve("lib/$it.jar").readText() })
+        }
+    }
+
+    @Test
     fun `the newest version running is up to date and fetches nothing`() = runBlocking {
         val runner = runner("2.5.0", { ReleaseLocation("2.5.0", listOf("https://example.test/r")) }, { v250 })
         runner.once()
@@ -136,10 +290,32 @@ class UpdateRunnerTest {
     }
 
     @Test
+    fun `a newer release with no build for this computer is told as one, by a launcher started again too`() = runBlocking {
+        val location = { ReleaseLocation("2.6.0", bases = emptyList(), builtHere = false) }
+        val runner = runner("2.5.0", location, { v250 })
+        assertEquals(UpdateRunner.Outcome.Done, runner.once())
+        assertEquals(UpdatePhase.NotBuiltHere to "2.6.0", runner.state.value.let { it.phase to it.target })
+        assertEquals(UpdatePhase.NotBuiltHere to "2.6.0", runner("2.5.0", location, { v250 }).state.value.let { it.phase to it.target })
+        assertEquals(UpdatePhase.Checking, runner("2.6.0", location, { v250 }).state.value.phase, "it runs that very version now")
+        assertTrue(served.isEmpty())
+    }
+
+    @Test
     fun `no network at all is waited out rather than counted as a failure`() = runBlocking {
         val runner = runner("2.4.8", { throw UnknownHostException("api.github.com") }, { v250 })
         assertEquals(UpdateRunner.Outcome.Offline, runner.once())
         assertEquals(UpdatePhase.WaitingForNetwork, runner.state.value.phase)
+    }
+
+    /** Where a name resolves and nothing can be reached, it asked again with no pause at all. */
+    @Test
+    fun `a network that reaches nothing is asked again ever later`() = runTest {
+        var asked = 0
+        val runner = runner("2.5.0", { asked++; throw NoRouteToHostException("blocked") }, { emptyMap() })
+        val running = launch { runner.run() }
+        advanceTimeBy(1.hours)
+        running.cancel()
+        assertTrue(asked in 3..7, "asked $asked times in an hour")
     }
 
     @Test

@@ -2,7 +2,7 @@ package dev.hivens.module.packsconsumer
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.ImageComposeScene
+import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackLaunch
@@ -94,7 +94,7 @@ class ShelfTest {
         val (app, sources, commands) = tree(withPacks = true)
         var names: List<String>? = null
         var play: (() -> Unit)? = null
-        val scene = ImageComposeScene(50, 50, density = Density(1f)) {
+        val scene = TestScene(50, 50, density = Density(1f)) {
             CompositionLocalProvider(
                 LocalSourceRegistry provides sources,
                 LocalCommandRegistry provides commands,
@@ -120,7 +120,7 @@ class ShelfTest {
     fun `a widget where the packs module is not brought in reads nothing and has no Play`() {
         val (app, sources, commands) = tree(withPacks = false)
         var read = true
-        val scene = ImageComposeScene(50, 50, density = Density(1f)) {
+        val scene = TestScene(50, 50, density = Density(1f)) {
             CompositionLocalProvider(
                 LocalSourceRegistry provides sources,
                 LocalCommandRegistry provides commands,

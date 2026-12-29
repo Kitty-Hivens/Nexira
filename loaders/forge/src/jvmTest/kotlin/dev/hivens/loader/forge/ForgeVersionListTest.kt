@@ -37,6 +37,34 @@ class ForgeVersionListTest {
         assertEquals(listOf(false, true), options.map { it.recommended })
     }
 
+    @Test
+    fun `a build with a branch behind its number is ordered and recommended by the number`() = runTest {
+        val setup = serving(mapOf(
+            "https://forge.test/net/minecraftforge/forge/maven-metadata.xml" to
+                "<metadata><versioning><versions><version>1.7.10-10.13.4.1614-1.7.10</version>" +
+                "<version>1.7.10-10.13.2.1291</version></versions></versioning></metadata>",
+            ModernInstallerResolver.FORGE_PROMOTIONS to """{"promos":{"1.7.10-recommended":"10.13.4.1614"}}""",
+        ))
+
+        val options = ForgeLegacyResolver(setup, forgeMavenBase = "https://forge.test").availableVersions("1.7.10")
+
+        assertEquals(listOf("10.13.4.1614-1.7.10", "10.13.2.1291"), options.map { it.version })
+        assertEquals(listOf(true, false), options.map { it.recommended })
+    }
+
+    @Test
+    fun `a build published with no installer is not offered`() = runTest {
+        val setup = serving(mapOf(
+            "https://forge.test/net/minecraftforge/forge/maven-metadata.xml" to
+                "<metadata><versioning><versions><version>1.6.4-9.11.1.960</version>" +
+                "<version>1.6.4-9.11.1.1345</version></versions></versioning></metadata>",
+        ))
+
+        val options = ForgeLegacyResolver(setup, forgeMavenBase = "https://forge.test").availableVersions("1.6.4")
+
+        assertEquals(listOf("9.11.1.1345"), options.map { it.version })
+    }
+
     /** One maven serves both eras, so a person picking a modern build sees the same listing. */
     @Test
     fun `modern Forge lists the same builds the launchwrapper era does`() = runTest {

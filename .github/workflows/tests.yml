@@ -271,4 +271,12 @@ jobs:
       # No key reaches a pull request, so the APK comes out unsigned, which is all
       # this needs: the build is the check.
       - name: Build the release APK
-        run: ./gradlew :apps:android-app:assembleRelease
+        run: ./gradlew :apps:android-app:assembleRelease :apps:android-app:writeClasspath
+
+      # Most modules the phone carries are plain JVM jars, which Android Lint does not look into: a call Android came to
+      # later than the launcher's minimum compiles and dies on the phone.
+      - name: Hold what the phone carries to the oldest Android it runs on
+        run: python3 scripts/check-android-api.py --strict
+
+      - name: Look every call of the modules up on the phone's class path
+        run: python3 scripts/android-links.py

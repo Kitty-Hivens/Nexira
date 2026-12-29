@@ -31,10 +31,12 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import dev.hivens.toolkit.compose.MainOnLoop
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
@@ -48,6 +50,9 @@ import org.junit.jupiter.api.Tag
 @Tag("integration")
 class PictureLoaderTest {
 
+    /** The picture loader enqueues on Dispatchers.Main, which a launcher runs on the platform's thread. */
+    private val main = MainOnLoop()
+
     private val dir: Path = Files.createTempDirectory("pictures")
     private val server = PictureServer()
     private var scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -58,6 +63,7 @@ class PictureLoaderTest {
 
     @AfterTest
     fun tearDown() {
+        main.close()
         scope.cancel()
         opened.forEach { it.shutdown() }
         client.dispatcher.executorService.shutdownNow()
@@ -67,14 +73,14 @@ class PictureLoaderTest {
     }
 
     /** A new run over what the last one left on disk, whose directory one open cache holds at a time. */
-    private fun run(settle: Duration = 300.milliseconds, every: Duration = 1.hours): ImageLoader {
+    private fun run(settle: Duration = 300.milliseconds, every: Duration = 1.hours, restAfter: Duration = 1.hours): ImageLoader {
         endRun()
         val before = dir.resolve("run$runs")
         val now = dir.resolve("run${++runs}")
         if (Files.isDirectory(before)) before.toFile().copyRecursively(now.toFile())
         scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         settled = settle < 1.hours
-        return pictureLoader(PlatformContext.INSTANCE, now, client, PictureRechecks(scope, settle, every)).also { opened += it }
+        return pictureLoader(PlatformContext.INSTANCE, now, client, PictureRechecks(scope, settle, every), restAfter).also { opened += it }
     }
 
     /** Lets the questions under way land before the directory is copied: one half written is not kept. */
@@ -226,6 +232,19 @@ class PictureLoaderTest {
             loader.execute(ImageRequest.Builder(PlatformContext.INSTANCE).data(server.url()).size(96).scale(Scale.FILL).build())
         }
         assertEquals(DataSource.MEMORY_CACHE, assertIs<SuccessResult>(page).dataSource)
+    }
+
+    @Test
+    fun `pictures nothing draws are let go once none is asked for, down to the few drawn last`() {
+        val edge = 2600
+        server.answer = { it.send(200, png(RED, edge = if ("large" in it.requestURI.path) edge else 64)) }
+        val loader = run(settle = 1.hours, restAfter = 1.seconds)
+        val _ = draw(loader, "/large.png")
+        val _ = draw(loader, "/small.png")
+        val memory = checkNotNull(loader.memoryCache)
+        assertTrue(memory.size > edge * edge * 4L, "both are kept at first: ${memory.size}")
+        until("the large one is let go") { memory.size < edge * edge }
+        assertTrue(memory.size > 0, "the one drawn last stays")
     }
 
     @Test

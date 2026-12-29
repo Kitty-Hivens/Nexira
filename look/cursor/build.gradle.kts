@@ -3,8 +3,7 @@ plugins {
 }
 
 // The cursor axis's module: it brings the axis :look:cursor-api defines to the look manager, under the API's id, with
-// the axis's name in its own words. Compiled into the application, and read by the manager whether a document names
-// it or not.
+// the axis's name in its own words. Compiled into the application, and read by the manager.
 kotlin.sourceSets.named("jvmSharedMain") {
     dependencies {
         api(project(":kernel:module-api"))

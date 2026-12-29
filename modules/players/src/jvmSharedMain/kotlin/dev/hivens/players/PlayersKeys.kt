@@ -1,7 +1,7 @@
 package dev.hivens.players
 
 import dev.hivens.launcher.platform.PlatformPaths
-import dev.hivens.widget.api.PickedCopies
+import dev.hivens.filepicker.api.PickedCopies
 import dev.hivens.services.get
 import dev.hivens.scope.KeyContribution
 import dev.hivens.scope.ModuleKeys
