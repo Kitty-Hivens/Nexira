@@ -4,8 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import dev.hivens.launch.JavaRuntime
-import dev.hivens.launch.JavaRuntimes
+import dev.hivens.launch.api.JavaRuntime
+import dev.hivens.launch.api.JavaRuntimes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch

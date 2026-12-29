@@ -48,10 +48,10 @@ import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.Previewed
 
 /**
- * A labeled slider whose track is **bounded** so it never runs to the window
- * edge on a wide display (Rule 6/D08). The header row carries [label] and
- * [valueText]; the track sits below, capped at [maxTrackWidth] and left-aligned,
- * with hover + arrow-key fine adjustment.
+ * A labeled slider. The header row carries [label] and [valueText]; the track sits
+ * below as wide as that row, so it ends under the value it sets, with hover +
+ * arrow-key fine adjustment. How wide the row is belongs to whoever lays the page
+ * out. A caller that wants the track shorter than its row says so by [maxTrackWidth].
  *
  * [compact] is the panel form: the label drops to the caption size and the touch
  * band tightens. A popover panel is 268dp wide and its own heading is set in
@@ -69,7 +69,7 @@ fun NxSlider(
     enabled: Boolean = true,
     compact: Boolean = false,
     keyStep: Float = (range.endInclusive - range.start) / 100f,
-    maxTrackWidth: Dp = 420.dp,
+    maxTrackWidth: Dp = Dp.Unspecified,
 ) {
     Column(modifier.fillMaxWidth()) {
         Row(
@@ -94,9 +94,6 @@ fun NxSlider(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        // widthIn caps the max constraint, fillMaxWidth fills within it: the track
-        // grows to the section width but never past maxTrackWidth, so it stops well
-        // short of the monitor edge on a 2560 display.
         NxSliderTrack(
             value         = value,
             range         = range,

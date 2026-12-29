@@ -1,7 +1,7 @@
 package dev.hivens.mottie
 
-import dev.hivens.launch.JavaRuntime
-import dev.hivens.launch.JavaRuntimes
+import dev.hivens.launch.api.JavaRuntime
+import dev.hivens.launch.api.JavaRuntimes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import java.io.IOException

@@ -157,8 +157,7 @@ fun SettingsScreen(
                         SettingsCategory.Console -> ConsoleSection()
                         SettingsCategory.Advanced -> AdvancedSection(
                             paths = paths,
-                            form  = form,
-                            save  = ::save,
+                            javas = parts.javas,
                         )
                         SettingsCategory.Diagnostics -> DiagnosticsSection(
                             paths       = paths,

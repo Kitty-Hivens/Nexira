@@ -25,6 +25,15 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [2.6.0] - 2026-12-29
 
+### The settings hold what a game is launched with
+
+- The Advanced page has the launch defaults: the memory, the window and the JVM arguments, written through `LaunchKeys.UpdateDefaults`. The page of a pack offers "same as the launcher" against them, and only Mottie had controls for them. `RamSelector` moved from `pack-page` to `pack-ui-kit` (1.2) with its strings, so both pages set memory with one control, and it says itself that an `-Xmx` typed into the arguments wins.
+- Under them are the Javas kept for games, with the version and the room each takes, to download ahead of a launch or to remove. `JavaShelf` lives in the application's scope, so a download goes on once the page is closed. `JavaRuntimes` moved from the desktop half of `engine/launch` to `launch-api`, since a page common to both platforms may not name the launch's own classes. The desktop offers it to the modules, and on a phone, where nothing answers it, the section is not drawn.
+- Whether memory adapts is `LaunchDefaults.adaptiveMemory`, no longer read from `SettingsData`. `LaunchSettingsDomain` takes the choice over from `adaptiveMemoryEnabled` and mirrors it there for an older build. The launch API is 2.0 for it: `LaunchDefaults` is changed by `copy`, whose signature a module compiled before has in it.
+- `SettingsDomainFiles` asks the former settings file as well where a domain's own file has no record of what was mirrored and lacks a field of the value. A `launch.json` from before this move would have answered the default for `adaptiveMemory` and dropped the choice made in `settings.json`.
+- The switch of day and night stood in the settings and on the page of the wallpaper. The standard document has it once, in the settings, with the two widgets that belong to it: `theme.darkonly`, which says why the switch changed nothing, and `theme.mode`, which decides whether it is asked at all. The slot `theme` of the wallpaper's page stays for a layout somebody saved.
+- `NxSlider` is as wide as its row. The track stopped at 420 dp while the value stood at the far edge of the row, so on a wide page the two came apart. `maxTrackWidth` is still there for a caller that wants a shorter one and caps nothing by default.
+
 ### The game starts with the JVM options Mojang picked for it
 
 - A pack with no JVM arguments, neither its own nor the launcher's default, starts with those of `arguments.default-user-jvm` in the version file, which Mojang ships from 26.1 on: `UseCompactObjectHeaders`, `UseStringDeduplication`, `AlwaysPreTouch`, and ZGC, or a tuned G1 on Windows before 10 1803. The block was not read, so such a pack ran on whatever the JVM picks by itself. The console names the options.

@@ -29,9 +29,8 @@ import dev.hivens.packs.api.PackInstance
 import dev.hivens.jvm.AutomaticHeap
 import dev.hivens.machine.SystemMemory
 import dev.hivens.launch.EarlyLoadingScreen
-import dev.hivens.launch.JvmHeapArgs
 import dev.hivens.pack.page.settings.JvmArgsBuilderDialog
-import dev.hivens.pack.page.settings.RamSelector
+import dev.hivens.pack.ui.kit.RamSelector
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
@@ -71,7 +70,6 @@ internal fun PackRuntimeSection(
     val s = strings(PackPageModule.ID)
     val engine = packPageEngine()
     val profilerStore = engine.profiles
-    val settingsService = engine.settings
     val runtimes = engine.runtimes
     val runtime = pack.runtime
     val defaults = rememberScopedSource(LaunchKeys.Defaults).valueOrNull() ?: LaunchDefaults()
@@ -102,10 +100,9 @@ internal fun PackRuntimeSection(
     // What the next launch takes, worked out as it does it: from the sessions where the
     // adaptive heap is on and there were any, else from the machine's memory.
     var resolvedAutoMb by remember { mutableIntStateOf(AutomaticHeap.compute(SystemMemory.heapBudgetMb())) }
-    LaunchedEffect(instanceDir) {
-        val adaptiveOn = settingsService.getSettings().adaptiveMemoryEnabled
+    LaunchedEffect(instanceDir, defaults.adaptiveMemory) {
         val baseMb = AutomaticHeap.compute(SystemMemory.heapBudgetMb())
-        val derivedMb = if (adaptiveOn) withContext(Dispatchers.IO) { profilerStore.nextProfile(instanceDir, baseMb).derivedHeapMb } else null
+        val derivedMb = if (defaults.adaptiveMemory) withContext(Dispatchers.IO) { profilerStore.nextProfile(instanceDir, baseMb).derivedHeapMb } else null
         resolvedAutoMb = derivedMb ?: baseMb
     }
 
@@ -133,20 +130,8 @@ internal fun PackRuntimeSection(
             onDefaultSelected = { commit { rt -> rt.copy(fixedMemory = false, ownMemory = null) } }.takeIf { defaults.setsMemory },
             onAutoSelected = { commit { rt -> rt.copy(fixedMemory = false, ownMemory = true.takeIf { defaults.setsMemory }) } },
             onValueChanged = { commit { rt -> rt.copy(memoryMb = it, fixedMemory = true, ownMemory = null) } },
+            jvmArgs = launched.jvmArgs,
         )
-        // What is typed by hand wins, so a heap ceiling named in the arguments is the
-        // one the game gets and this setting is left on screen saying it does not
-        // apply. A typed minimum alone leaves the ceiling to this setting.
-        val typedHeap = remember(launched.jvmArgs) { JvmHeapArgs.maxIn(launched.jvmArgs) }
-        if (typedHeap.isNotEmpty()) {
-            NxSettingBlock {
-                NxText(
-                    s.text("packSettingsMemoryFromArgs", typedHeap.joinToString(" ")),
-                    style = NxType.bodySmall,
-                    color = NxInk.quiet,
-                )
-            }
-        }
     }
 
     NxSettingGroup(s.text("packSettingsEnvironment")) {

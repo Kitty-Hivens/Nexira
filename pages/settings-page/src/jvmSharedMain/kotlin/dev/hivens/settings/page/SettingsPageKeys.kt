@@ -2,6 +2,7 @@ package dev.hivens.settings.page
 
 import androidx.compose.runtime.Composable
 import dev.hivens.core.api.interfaces.ISettingsService
+import dev.hivens.launch.api.JavaRuntimes
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.services.find
 import dev.hivens.services.get
@@ -27,12 +28,14 @@ import kotlinx.coroutines.flow.stateIn
 
 /**
  * What the settings page is made from: the launcher's settings, the host's files of this module, whose [HostFiles.write]
- * runs a save where the host runs its own, and where the launcher keeps its files.
+ * runs a save where the host runs its own, where the launcher keeps its files, and the Javas it keeps for games, null
+ * where the host keeps none.
  */
 class SettingsParts internal constructor(
     val settings: ISettingsService,
     val files: HostFiles,
     val paths: PlatformPaths,
+    internal val javas: JavaShelf?,
 )
 
 /** The settings page's own key to what it is made from. This module declares and answers it, and no API names it. */
@@ -63,6 +66,7 @@ internal object SettingsPageKeys : KeyContribution {
                         settings = services.get(),
                         files    = services.get(),
                         paths    = services.get(),
+                        javas    = services.find<JavaRuntimes>()?.let { JavaShelf(it, app.coroutineScope) },
                     ),
                 ),
             )

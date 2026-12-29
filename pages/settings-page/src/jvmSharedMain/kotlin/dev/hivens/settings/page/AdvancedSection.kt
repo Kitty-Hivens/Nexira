@@ -59,10 +59,10 @@ import dev.hivens.ui.theme.Status
 private val log = LoggerFactory.getLogger("AdvancedSection")
 
 /**
- * Everything a user reaches for once the defaults stop fitting, on five planes per
+ * Everything a user reaches for once the defaults stop fitting, on six planes per
  * the island model: what updates itself (the launcher and the packs it installed),
- * how the heap of a launch is settled, where the news comes from, the launcher's place
- * in the system's menu, and where the data lives.
+ * what a pack is launched with where it sets nothing, the Javas kept for games, where
+ * the news comes from, the launcher's place in the system's menu, and where the data lives.
  *
  * These knobs used to sit behind a master switch labelled "experimental", which
  * defaulted on and therefore said nothing about any of them, while gating, among
@@ -76,8 +76,7 @@ private val log = LoggerFactory.getLogger("AdvancedSection")
 @Composable
 internal fun AdvancedSection(
     paths: PlatformPaths,
-    form: SettingsFormState,
-    save: () -> Unit,
+    javas: JavaShelf?,
 ) {
     val s = strings(SettingsPageModule.ID)
     val host = rememberHostActions()
@@ -150,13 +149,9 @@ internal fun AdvancedSection(
         Spacer(Modifier.height(16.dp))
     }
 
-    NxSection(s.text("settingsSectionLaunch")) {
-        NxToggle(s.text("settingsAdaptiveMemory"), form.adaptiveMemoryEnabled, description = s.text("settingsAdaptiveMemoryDesc"), icon = NxIcon.Memory) {
-            form.adaptiveMemoryEnabled = it; save()
-        }
-    }
+    LaunchDefaultsSection()
 
-    Spacer(Modifier.height(16.dp))
+    if (javas != null) JavasSection(javas)
 
     NewsAddresses()
 

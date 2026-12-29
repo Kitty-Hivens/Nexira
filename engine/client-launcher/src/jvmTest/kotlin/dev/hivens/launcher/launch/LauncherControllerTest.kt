@@ -980,6 +980,31 @@ class LauncherControllerTest {
         assertEquals("-XX:+UseZGC", launched.captured.jvmArgs)
     }
 
+    /** The choice is the launch's own now, and the field the launcher's settings still carry for an older build decides nothing. */
+    @Test
+    fun `whether memory adapts is asked of the defaults`() = runTest {
+        every { settingsService.getSettings() } returns SettingsData(adaptiveMemoryEnabled = true)
+        val handle = gameHandle()
+        coEvery { handle.awaitExit() } returns 0
+        val adaptive = mutableListOf<Boolean>()
+        coEvery {
+            launcherService.launchPackClient(
+                sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
+                adaptiveEnabled = capture(adaptive), terms = any(), boundLaunch = any(),
+                seal = any(), displayName = any(), onLog = any(),
+            )
+        } returns SpawnResult.Started(handle)
+        val bound = scBoundPackInstance()
+        val instance = bound.copy(cachedManifest = bound.cachedManifest!!.copy(authRequirement = null))
+        Files.createDirectories(sandbox.resolve("instances").resolve(instance.instanceDirName))
+        coEvery { packRepository.get(any()) } returns instance
+
+        newController(this, defaults = { LaunchDefaults(adaptiveMemory = false) }).launchPackInstance(instance)
+        advanceUntilIdle()
+
+        assertEquals(listOf(false), adaptive)
+    }
+
     /**
      * An SC-origin record used to derive a binding from its pack id. That binding
      * reached the auth step and the redirect, while every guard a bound launch runs

@@ -32,6 +32,7 @@ import dev.hivens.diagnostics.api.DiagnosticsApi
 import dev.hivens.news.api.NewsApi
 import dev.hivens.packs.api.PacksApi
 import dev.hivens.pack.page.api.PackPageApi
+import dev.hivens.pack.ui.kit.PackUiKitModule
 import dev.hivens.widget.model.WidgetKind
 
 /**
@@ -47,14 +48,15 @@ object SettingsPageModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(SettingsPageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(SettingsPageApi.ID to SettingsPageApi.VERSION)
 
-    // The pages it is one of, and who the application is.
+    // The pages it is one of, the parts it shares with the pages of packs, and who the application is.
     override val requires: Map<String, ApiVersion> = mapOf(
         NxUi.ID to NxUi.VERSION,
+        PackUiKitModule.ID to PackUiKitModule.version,
         PagesApi.ID to PagesApi.VERSION,
         AppInformationApi.ID to AppInformationApi.VERSION,
     )
 
-    // The pages it leads to, the console's settings, the language, the addresses of the news, how the packs update, whether a game runs, the styles of a pack's page, the interface's sounds, the bundle a report is sent with, what the host can do and the look of the kit, read
+    // The pages it leads to, the console's settings, the language, the addresses of the news, how the packs update, whether a game runs and what one is launched with, the styles of a pack's page, the interface's sounds, the bundle a report is sent with, what the host can do and the look of the kit, read
     // where they are answered.
     override val uses: Map<String, ApiVersion> = mapOf(
         AboutPageApi.ID to AboutPageApi.VERSION,

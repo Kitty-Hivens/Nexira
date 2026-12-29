@@ -153,7 +153,7 @@ fun AppearanceSection(
             trailing = { Symbol(NxIcon.ChevronRight, null, tint = NxColor.lead()) },
         )
 
-        SlotRenderer(instance, SlotId("theme.daynight"), gap)
+        SlotRenderer(instance, SlotId("theme.daynight"), gap, spacing = INTERFACE_ROW_GAP)
 
         PackPageStyleRow(gap)
 

@@ -20,6 +20,7 @@ import dev.hivens.window.api.Window
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.diagnostics.api.CrashReport
 import dev.hivens.diagnostics.api.CrashReports
+import dev.hivens.launch.api.JavaRuntimes
 import dev.hivens.launcher.legacy.RetiredDataSweeper
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.tray.LibTrayController
@@ -104,6 +105,8 @@ fun Declarations.ui(
                 )
             },
             platformSources = ::registerDesktopSources,
+            // The Javas kept for games, which a phone does not keep.
+            platformOffers = listOf(JavaRuntimes::class),
             platformCommands = { commands ->
                 val host: Maker = this
                 commands.register(ShowRetiredClients, command { host.get<RetiredClientsGate>().show() })

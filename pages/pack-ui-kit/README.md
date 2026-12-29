@@ -32,3 +32,4 @@ PackOperationLine(operation)                         // how far an update, a rep
 - **`PackColours` is the banner asked for at a few dozen pixels**, so nothing is blurred on the GPU. The text over it is in `NxMedia`, never in the ink of the page.
 - **The colours of a pack go by `coverSeed`**, its id at its source, so the catalogue, the home and its own page draw one pack in one pair of colours, before it is installed and after. `CoverGround` is those colours alone, for a page that writes the name over them itself.
 - **A part has two sizes**, `StageControl` and `StageControlSmall`, and the page picks one for all of them by its window.
+- **`RamSelector` is memory as a pack's page and the settings both set it**, automatic, an amount, or as in the launcher where the page offers that. Given the JVM arguments, it says itself when a heap typed there wins.
