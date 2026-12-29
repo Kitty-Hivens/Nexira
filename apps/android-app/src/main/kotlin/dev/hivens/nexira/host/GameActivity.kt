@@ -1,5 +1,6 @@
 package dev.hivens.nexira.host
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.os.Build
@@ -165,6 +166,8 @@ class GameActivity : Activity(), SurfaceHolder.Callback {
 
     private var imeWasVisible = false
 
+    // Android 12 has no callback for back, see takeBack.
+    @SuppressLint("GestureBackNavigation")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
             return super.dispatchKeyEvent(event)
