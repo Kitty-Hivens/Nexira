@@ -189,7 +189,7 @@ A big release. The home and the page of a pack are made anew, the library moved 
 - Minecraft 26.3 runs on a phone too. A gamepad does not work in it yet, and links in the game do not open.
 - The first start is in the language of the phone and not in English.
 - The stop button works while the game is still starting.
-- Music plays on while the launcher is in the background, with its controls in a notification.
+- Videos from YouTube and other video sites do not play on a phone yet, and music stops a while after the launcher leaves the screen. Both are to come.
 - Copying works. The buttons that open folders are gone, they did nothing on a phone.
 - The log of a pack takes almost the whole screen, and its buttons wrap onto a second line.
 - A video wallpaper can have its volume set and be linked to the player.
