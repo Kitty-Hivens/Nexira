@@ -1,7 +1,8 @@
 package dev.hivens.catalogue
 
+import dev.hivens.pack.mods.api.PackInstalls
+import dev.hivens.pack.mods.api.PackCandidate
 import dev.hivens.catalogue.api.CandidateState
-import dev.hivens.catalogue.api.CandidateVerdict
 import dev.hivens.catalogue.api.InstallCandidate
 import dev.hivens.catalogue.api.InstallChoiceView
 import dev.hivens.catalogue.api.InstallProblem
@@ -13,11 +14,6 @@ import dev.hivens.catalogue.api.ProjectBuilds
 import dev.hivens.packs.api.CreatePackRequest
 import dev.hivens.packs.api.InstallStatus
 import dev.hivens.packs.api.InstallView
-import dev.hivens.packs.api.PackInstance
-import dev.hivens.launcher.instance.ContentDestination
-import dev.hivens.launcher.instance.InstallTargets
-import dev.hivens.launcher.instance.ModInstaller
-import dev.hivens.launcher.instance.chooseBuild
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,26 +28,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
-import java.nio.file.Path
 import java.util.UUID
 
 private val log = LoggerFactory.getLogger("dev.hivens.catalogue.InstallChoice")
-
-/** What the install that asks where needs of the launcher: the builds of a source, every pack's answer and the installer. */
-interface InstallWork {
-    /** The builds the project source [source] gives, or null where it gives none or is not brought in. */
-    fun buildsOf(source: String): ProjectBuilds?
-
-    suspend fun candidates(projectId: String, listing: List<ProjectBuild>): List<InstallTargets.Candidate>
-
-    /** Installs [build] of [source] into the pack in [dir]. */
-    suspend fun install(dir: Path, source: ProjectBuilds, build: ProjectBuild, mc: String, loader: String): ModInstaller.Outcome
-
-    suspend fun packOf(id: String): PackInstance?
-
-    /** [pack] as somewhere to install into, with the loaders whose builds it runs. */
-    fun destinationOf(pack: PackInstance): ContentDestination.Pack
-}
 
 /** How the packs module makes a pack: its commands and what it says of the packs being added. */
 class PackMaking(
@@ -71,7 +50,10 @@ class PackMaking(
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class InstallChoices(
-    private val launcher: InstallWork,
+    /** The builds the project source with an id gives, or null where it gives none or is not brought in. */
+    private val buildsOf: (source: String) -> ProjectBuilds?,
+    /** What puts a project into a pack, null in a build without it, which offers no pack. */
+    private val installs: PackInstalls?,
     scope: CoroutineScope,
     work: CoroutineScope,
 ) {
@@ -84,7 +66,7 @@ class InstallChoices(
 
     /** The open choice, so an install that ends after it closed writes nothing over the next. */
     private var session: Any? = null
-    private var candidates: Map<String, InstallTargets.Candidate> = emptyMap()
+    private var candidates: Map<String, PackCandidate> = emptyMap()
     private var listing: List<ProjectBuild> = emptyList()
 
     /** The source [listing] is read from, null while nothing is. */
@@ -130,8 +112,8 @@ class InstallChoices(
     private fun read(opened: Any, subject: InstallSubject) {
         reading?.cancel()
         val project = subject.project
-        val builds = launcher.buildsOf(project.source)
-        if (builds == null) {
+        val builds = buildsOf(project.source)
+        if (builds == null || installs == null) {
             // Asked of another source, the project's id would be looked up where nobody listed it.
             log.info("not offering an install of {}: the source '{}' has no builds to give", project.id, project.source)
             edit(opened) { it.copy(candidates = emptyList(), failed = false, unsupported = true) }
@@ -143,8 +125,8 @@ class InstallChoices(
             try {
                 val all = withContext(Dispatchers.IO) { builds.of(project.id) }
                 listing = all
-                val found = launcher.candidates(project.id, all)
-                candidates = found.associateBy { it.pack.id }
+                val found = installs.candidates(project.id, all)
+                candidates = found.associateBy { it.target.packId }
                 edit(opened) { it.copy(listing = all, candidates = found.map { c -> c.toView() }) }
             } catch (e: Throwable) {
                 // A bound that ran out inside the read ends it as a failure does. Only a choice that was closed or read
@@ -162,18 +144,19 @@ class InstallChoices(
         scope.launch {
             val opened = session ?: return@launch
             val candidate = candidates[packId] ?: return@launch
-            val build = (candidate.verdict as? InstallTargets.Verdict.Fits)?.build ?: return@launch
+            val build = candidate.build ?: return@launch
             val from = source ?: return@launch
+            val into = installs ?: return@launch
             edit(opened) { it.copy(rows = it.rows + (packId to CandidateState.Working)) }
             work.launch {
-                val target = candidate.destination
+                val target = candidate.target
                 val state = try {
-                    val outcome = withContext(Dispatchers.IO) { launcher.install(target.dir, from, build, target.mcVersion, target.loader) }
-                    problemOf(outcome)?.let { CandidateState.Failed(it) } ?: CandidateState.Done(outcome.missing.size)
+                    val outcome = withContext(Dispatchers.IO) { into.install(target, from, build) }
+                    outcome.problem?.let { CandidateState.Failed(it) } ?: CandidateState.Done(outcome.missing.size)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    log.warn("installing {} into {} failed", build.projectId, target.dir, e)
+                    log.warn("installing {} into {} failed", build.projectId, target.packId, e)
                     CandidateState.Failed(InstallProblem.NotLanded)
                 }
                 edit(opened) { it.copy(rows = it.rows + (packId to state)) }
@@ -189,6 +172,7 @@ class InstallChoices(
             val key = "create:${UUID.randomUUID()}"
             val builds = listing
             val from = source ?: return@launch edit(opened) { it.copy(newPack = NewPackState.Failed()) }
+            val into = installs ?: return@launch edit(opened) { it.copy(newPack = NewPackState.Failed()) }
             edit(opened) { it.copy(newPack = NewPackState.Creating()) }
             work.launch {
                 try {
@@ -209,14 +193,13 @@ class InstallChoices(
                     }
                     packs.dismiss(key)
                     edit(opened) { it.copy(newPack = NewPackState.Installing) }
-                    val pack = withContext(Dispatchers.IO) { launcher.packOf(end.packId) }
+                    val target = withContext(Dispatchers.IO) { into.targetOf(end.packId) }
                         ?: return@launch edit(opened) { it.copy(newPack = NewPackState.Failed()) }
-                    val target = launcher.destinationOf(pack)
-                    val build = chooseBuild(builds, target.mcVersion, target.runs)
+                    val build = into.newest(target, builds)
                         ?: return@launch edit(opened) { it.copy(newPack = NewPackState.Failed()) }
-                    val outcome = withContext(Dispatchers.IO) { launcher.install(target.dir, from, build, target.mcVersion, target.loader) }
+                    val outcome = withContext(Dispatchers.IO) { into.install(target, from, build) }
                     edit(opened) {
-                        it.copy(newPack = if (outcome.ok) NewPackState.Done(pack.id, pack.displayName, outcome.missing.size) else NewPackState.Failed())
+                        it.copy(newPack = if (outcome.landed) NewPackState.Done(target.packId, target.name, outcome.missing.size) else NewPackState.Failed())
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -229,18 +212,5 @@ class InstallChoices(
     }
 }
 
-private fun InstallTargets.Candidate.toView(): InstallCandidate = InstallCandidate(
-    packId = pack.id,
-    name = pack.displayName,
-    mcVersion = destination.mcVersion,
-    loader = destination.loader,
-    verdict = when (val v = verdict) {
-        is InstallTargets.Verdict.Fits -> CandidateVerdict.Fits
-        is InstallTargets.Verdict.Present -> CandidateVerdict.Present
-        is InstallTargets.Verdict.NotFit -> when (v.reason) {
-            InstallTargets.Unfit.NoBuild -> CandidateVerdict.NoBuild
-            InstallTargets.Unfit.NotTaken -> CandidateVerdict.NotTaken
-        }
-        InstallTargets.Verdict.Unknown -> CandidateVerdict.Unknown
-    },
-)
+private fun PackCandidate.toView(): InstallCandidate =
+    InstallCandidate(target.packId, target.name, target.mcVersion, target.loader, verdict)

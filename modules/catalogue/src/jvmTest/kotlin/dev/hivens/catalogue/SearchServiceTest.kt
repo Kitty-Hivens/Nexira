@@ -1,5 +1,7 @@
 package dev.hivens.catalogue
 
+import dev.hivens.pack.mods.api.ProjectInstall
+import dev.hivens.pack.mods.api.PackTarget
 import dev.hivens.catalogue.api.BrowseSort
 import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.catalogue.api.PackDetails
@@ -16,8 +18,6 @@ import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
-import dev.hivens.launcher.instance.ContentDestination
-import dev.hivens.launcher.instance.ModInstaller
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -120,17 +120,21 @@ class SearchServiceTest {
             return if (offset == 0) listOf(ProjectHit("sodium"), ProjectHit("iris")) else emptyList()
         }
 
-        override suspend fun installNewest(type: String, projectId: String, pack: ContentDestination.Pack): ModInstaller.Outcome {
-            installs += projectId to pack.instanceId
-            return ModInstaller.Outcome(installed = listOf("$projectId.jar"))
+        override suspend fun installNewest(type: String, projectId: String, pack: PackTarget): ProjectInstall {
+            installs += projectId to pack.packId
+            return ProjectInstall()
         }
 
-        override suspend fun presentProjects(type: String, dir: Path): Set<String> = held
+        override suspend fun presentProjects(type: String, pack: PackTarget): Set<String> = held
+
+        /** What the pack's folders look like, moved by a test that puts a file in. */
+        var stamp: String = "as installed"
+        override suspend fun stampOf(pack: PackTarget): String = stamp
     }
 
     private fun TestScope.browse(vararg packs: PackInstance): BrowseState {
         val byId = packs.associateBy { it.id }
-        return BrowseState(MutableStateFlow(listOf(SHELF)), { byId[it] }, dir, window(), io = StandardTestDispatcher(testScheduler))
+        return BrowseState(MutableStateFlow(listOf(SHELF)), { id -> byId[id]?.let { target(id, loader = "fabric") } }, window(), io = StandardTestDispatcher(testScheduler))
     }
 
     private fun TestScope.service(
@@ -185,7 +189,7 @@ class SearchServiceTest {
         search.hide("browse")
         advanceUntilIdle()
 
-        Files.writeString(dir.resolve("p").resolve("mods").resolve("sodium.jar"), "a build")
+        projects.stamp = "with a build put in"
         projects.held = setOf("sodium")
         search.show("browse again")
         advanceUntilIdle()
@@ -416,7 +420,7 @@ class SearchServiceTest {
             val steps = Steps()
             val work = CoroutineScope(SupervisorJob())
             val packs = mapOf("a" to pack("a"), "b" to pack("b"))
-            val browse = BrowseState(MutableStateFlow(listOf(SHELF)), { id -> packs[id] }, dir, CoroutineScope(Dispatchers.Unconfined), io = Dispatchers.Unconfined)
+            val browse = BrowseState(MutableStateFlow(listOf(SHELF)), { id -> packs[id]?.let { target(id, loader = "fabric") } }, CoroutineScope(Dispatchers.Unconfined), io = Dispatchers.Unconfined)
             browse.setKind(ProjectKind.Mod)
             browse.setTarget("a")
             val projects = Projects()

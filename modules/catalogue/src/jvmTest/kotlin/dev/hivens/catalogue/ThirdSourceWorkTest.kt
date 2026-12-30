@@ -1,5 +1,6 @@
 package dev.hivens.catalogue
 
+import dev.hivens.launch.InstanceWorkMarks
 import dev.hivens.catalogue.api.BuildDownload
 import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.catalogue.api.CatalogueKeys
@@ -12,7 +13,6 @@ import dev.hivens.http.HttpClientProvider
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
-import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.packs.api.SourceBuild
 import dev.hivens.packs.api.BuildDownload as InstallDownload
 import dev.hivens.transfer.Digest
@@ -25,7 +25,7 @@ import dev.hivens.packs.api.UpdateOutcome
 import dev.hivens.packs.PackInstallCoordinator
 import dev.hivens.packs.instance.InstanceSizeService
 import dev.hivens.packs.instance.PackInstanceService
-import dev.hivens.launch.RunningPackSource
+import dev.hivens.packs.api.RunningPackSource
 import dev.hivens.source.modrinth.MrpackInstaller
 import dev.hivens.source.modrinth.MrpackSource
 import dev.hivens.launch.runtime.RuntimeProvisioner
@@ -332,7 +332,7 @@ class ThirdSourceWorkTest {
             running = object : RunningPackSource {
                 override val runningPackInstanceId: StateFlow<String?> = MutableStateFlow(null)
             },
-            work = InstanceWorkRegistry(),
+            work = InstanceWorkMarks(),
             snapshots = snapshots,
             journal = journal,
             sizes = InstanceSizeService(dataDir, CoroutineScope(Dispatchers.Unconfined)),

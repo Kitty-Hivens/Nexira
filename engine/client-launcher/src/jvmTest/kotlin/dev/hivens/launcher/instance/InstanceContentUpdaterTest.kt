@@ -1,5 +1,6 @@
 package dev.hivens.launcher.instance
 
+import dev.hivens.launch.InstanceWorkMarks
 import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.pack.content.InstanceContentManager
 import dev.hivens.pack.content.ContentKind
@@ -13,7 +14,7 @@ import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.BuildRuntime
 import dev.hivens.catalogue.api.ProjectBuilds
 import dev.hivens.catalogue.api.VersionChannel
-import dev.hivens.launch.InstanceWorkRegistry
+import dev.hivens.packs.api.InstanceWorkRegistry
 import dev.hivens.packs.api.InstanceWork
 import dev.hivens.test.testTransferEngine
 import io.ktor.client.HttpClient
@@ -68,7 +69,7 @@ class InstanceContentUpdaterTest {
                 respond(ByteReadChannel(if (served == 1) "CORRUPTED".toByteArray() else good), HttpStatusCode.OK)
             })
         }
-        val updater = InstanceContentUpdater(testTransferEngine(provider), InstanceContentManager(), backgroundScope, InstanceWorkRegistry())
+        val updater = InstanceContentUpdater(testTransferEngine(provider), InstanceContentManager(), backgroundScope, InstanceWorkMarks())
         val update = ModUpdate(
             ref = ContentRef(ContentKind.Mod, "old.jar"),
             installedVersion = "1.0",
@@ -100,7 +101,7 @@ class InstanceContentUpdaterTest {
     fun `starting a batch marks the pack before its job has run, and a job that never runs lets go`() = runTest {
         val dir = Files.createTempDirectory("content-update-claim").also { temps.add(it) }
         val provider = HttpClientProvider { HttpClient(MockEngine { respond("", HttpStatusCode.NotFound) }) }
-        val work = InstanceWorkRegistry()
+        val work = InstanceWorkMarks()
         // A scope nothing drives, so the job is created and never dispatched.
         val idle = CoroutineScope(StandardTestDispatcher(testScheduler) + SupervisorJob())
         val updater = InstanceContentUpdater(testTransferEngine(provider), InstanceContentManager(), idle, work)
@@ -174,7 +175,7 @@ class InstanceContentUpdaterTest {
                 if (req.url.encodedPath.endsWith("/mod-2.jar")) respond(ByteReadChannel(newMod), HttpStatusCode.OK) else respond(ByteReadChannel("no"), HttpStatusCode.NotFound)
             })
         }
-        val updater = InstanceContentUpdater(testTransferEngine(provider), InstanceContentManager(), backgroundScope, InstanceWorkRegistry())
+        val updater = InstanceContentUpdater(testTransferEngine(provider), InstanceContentManager(), backgroundScope, InstanceWorkMarks())
         val update = modV2.swapFor(ContentRef(ContentKind.Mod, "mod-1.jar"), "mod-1")!!
 
         assertTrue(updater.start("instance", dir, "Pack", listOf(InstanceContentUpdater.Target(update, enabled = true))))
@@ -214,7 +215,7 @@ class InstanceContentUpdaterTest {
             Files.write(dir.resolve(if (modEnabled) "mods/mod-2.jar" else "mods/mod-2.jar.disabled"), newMod)
             Files.write(dir.resolve("mods/lib-1.jar"), oldLib)
             val provider = HttpClientProvider { HttpClient(MockEngine { respond("", HttpStatusCode.NotFound) }) }
-            updater = InstanceContentUpdater(testTransferEngine(provider), InstanceContentManager(), CoroutineScope(SupervisorJob()), InstanceWorkRegistry())
+            updater = InstanceContentUpdater(testTransferEngine(provider), InstanceContentManager(), CoroutineScope(SupervisorJob()), InstanceWorkMarks())
         }
 
         suspend fun check(ownLib: Boolean = true): InstanceContentUpdater.CheckOutcome {

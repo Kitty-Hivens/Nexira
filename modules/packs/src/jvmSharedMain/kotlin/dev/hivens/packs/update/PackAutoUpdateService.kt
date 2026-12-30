@@ -4,7 +4,7 @@ import dev.hivens.pack.apply.InstanceRemovedException
 import dev.hivens.packs.api.InstanceWork
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
-import dev.hivens.launch.InstanceWorkRegistry
+import dev.hivens.packs.api.InstanceWorkRegistry
 import dev.hivens.packs.api.PackUpdateSettings
 import dev.hivens.packs.api.PackUpdateView
 import dev.hivens.packs.api.PackUpdater

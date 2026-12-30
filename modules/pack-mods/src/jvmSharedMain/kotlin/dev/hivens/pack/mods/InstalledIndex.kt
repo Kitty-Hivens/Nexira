@@ -1,4 +1,4 @@
-package dev.hivens.launcher.instance
+package dev.hivens.pack.mods
 
 import dev.hivens.pack.scan.pathIn
 import dev.hivens.pack.scan.InstalledContent
@@ -26,7 +26,7 @@ import java.nio.file.Path
  * every file at once, and only the source the reader names: the digests of a
  * folder say what a person plays, and no other source is told them.
  */
-class InstalledIndex(
+internal class InstalledIndex(
     private val scanner: InstanceContentScanner,
     /** The file's sha1, or null when it cannot be read. */
     private val hashOf: suspend (Path) -> String?,

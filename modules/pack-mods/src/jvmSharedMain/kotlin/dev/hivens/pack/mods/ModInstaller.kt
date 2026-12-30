@@ -1,4 +1,4 @@
-package dev.hivens.launcher.instance
+package dev.hivens.pack.mods
 
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.InstanceFolders
@@ -25,7 +25,7 @@ import java.nio.file.Path
  * is today. It finds the pack that folder belongs to, since the install has to
  * know where the pack came from and has to mark the pack busy while it runs.
  */
-class ModInstaller(
+internal class ModInstaller(
     private val core: ContentInstaller,
     private val index: InstalledIndex,
     private val repository: PackRepository,

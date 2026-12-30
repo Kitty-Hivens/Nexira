@@ -23,12 +23,6 @@ import dev.hivens.catalogue.api.SourceView
 import dev.hivens.packs.api.CreatePackRequest
 import dev.hivens.packs.api.InstallStatus
 import dev.hivens.packs.api.InstallView
-import dev.hivens.packs.api.PackInstance
-import dev.hivens.packs.api.PackOrigin
-import dev.hivens.packs.api.PackReference
-import dev.hivens.launcher.instance.ContentDestination
-import dev.hivens.launcher.instance.InstallTargets
-import dev.hivens.launcher.instance.ModInstaller
 import dev.hivens.services.LevelServices
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.TakenContribution
@@ -47,7 +41,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
-import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.reflect.KClass
 import kotlin.test.AfterTest
@@ -249,11 +242,7 @@ class SourceShelfTest {
         assertEquals(null, shelf.projects("Gone"))
     }
 
-    private val pack = ContentDestination.Pack.of(
-        PackInstance("p", PackReference(PackOrigin.Local, "p"), "P", "p", 0),
-        Path.of("/nonexistent"),
-        { false },
-    ) { _, _ -> emptyList() }
+    private val pack = target("p")
 
     @Test
     fun `a project of a source that gives no builds is not installed, and says why`() = runBlocking {
@@ -284,28 +273,23 @@ class SourceShelfTest {
         override suspend fun identify(sha1s: Collection<String>): Map<String, ProjectBuild> = emptyMap()
     }
 
-    /** The engine as the install that asks where reaches it, [ownSource] alone giving builds. */
-    private class Work(private val ownSource: String, val builds: Builds = Builds()) : InstallWork {
-        override fun buildsOf(source: String): ProjectBuilds? = builds.takeIf { source == ownSource }
-        override suspend fun candidates(projectId: String, listing: List<ProjectBuild>): List<InstallTargets.Candidate> = emptyList()
-        override suspend fun install(dir: Path, source: ProjectBuilds, build: ProjectBuild, mc: String, loader: String): ModInstaller.Outcome = error("not installed here")
-        override suspend fun packOf(id: String): PackInstance? = null
-        override fun destinationOf(pack: PackInstance): ContentDestination.Pack = error("no pack is made here")
-    }
+    /** The install that asks where, [ownSource] alone giving [builds]. */
+    private fun choices(ownSource: String, builds: Builds = Builds()) =
+        InstallChoices({ source -> builds.takeIf { source == ownSource } }, Installs(), scope, scope)
 
     @Test
     fun `the install that asks where says a source without builds cannot install, and asks no other`() = runBlocking {
-        val work = Work(ownSource = "Engine")
-        val choices = InstallChoices(work, scope, scope)
+        val builds = Builds()
+        val choices = choices(ownSource = "Engine", builds)
         choices.choose(InstallSubject(ProjectRef("Third", "found-by-Third"), "Found"))
         val refused = withTimeout(5.seconds) { choices.view.first { it?.unsupported == true } }
         assertEquals(emptyList(), refused?.candidates, "no pack is offered")
-        assertEquals(0, work.builds.asked.get(), "another source was never asked for the builds of a project it did not list")
+        assertEquals(0, builds.asked.get(), "another source was never asked for the builds of a project it did not list")
 
         choices.choose(InstallSubject(ProjectRef("Engine", "engine-project"), "Own"))
         val offered = withTimeout(5.seconds) { choices.view.first { it?.subject?.project?.id == "engine-project" && it.candidates != null } }
         assertEquals(false, offered?.unsupported)
-        assertEquals(1, work.builds.asked.get(), "its own source's project is read")
+        assertEquals(1, builds.asked.get(), "its own source's project is read")
     }
 
     @Test
@@ -315,8 +299,7 @@ class SourceShelfTest {
             override suspend fun of(projectId: String): List<ProjectBuild> =
                 if (reads++ == 0) withTimeout(20.milliseconds) { awaitCancellation() } else emptyList()
         }
-        val work = Work(ownSource = "Engine", slow)
-        val choices = InstallChoices(work, scope, scope)
+        val choices = choices(ownSource = "Engine", slow)
         choices.choose(InstallSubject(ProjectRef("Engine", "slow-project"), "Slow"))
         val ended = withTimeout(5.seconds) { choices.view.first { it?.candidates != null } }
         assertEquals(true, ended?.failed)
@@ -328,7 +311,7 @@ class SourceShelfTest {
 
     @Test
     fun `a pack for a project is asked of the packs module, and what it says of it is what the dialog says`() = runBlocking {
-        val choices = InstallChoices(Work(ownSource = "Engine"), scope, scope)
+        val choices = choices(ownSource = "Engine")
         choices.choose(InstallSubject(ProjectRef("Engine", "engine-project"), "Own"))
         val request = NewPackRequest("Mine", "1.20.1", "fabric")
         choices.installNewPack(request, packs = null)
@@ -373,7 +356,7 @@ class SourceShelfTest {
         val b = SourceView("B", "jar.b", "b")
         val sources = MutableStateFlow(listOf(a))
         val window = TestScope(StandardTestDispatcher(testScheduler))
-        val browse = BrowseState(sources, { null }, Path.of("/nonexistent"), window)
+        val browse = BrowseState(sources, { null }, window)
         sources.value = listOf(a, b)
         window.advanceUntilIdle()
         assertEquals(listOf(a, b), browse.view.value.sources)

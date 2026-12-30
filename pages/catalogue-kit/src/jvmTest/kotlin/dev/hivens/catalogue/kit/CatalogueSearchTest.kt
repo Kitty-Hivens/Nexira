@@ -19,7 +19,6 @@ import dev.hivens.catalogue.api.TagSearch
 import dev.hivens.pages.api.HistoryEntry
 import dev.hivens.pages.api.Show
 import dev.hivens.project.page.api.ProjectPage
-import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -51,8 +50,7 @@ class CatalogueSearchTest {
      */
     private fun browse() = BrowseState(
         sources = MutableStateFlow(listOf(SourceView("Shelf", "test.shelf", "name"), SourceView("Searched", "test.searched", "name", packType = ProjectTypes.MODPACK))),
-        packOf = { null },
-        instancesDir = Path.of("/nonexistent"),
+        targetOf = { null },
         scope = CoroutineScope(Job().apply { cancel() }),
     )
 

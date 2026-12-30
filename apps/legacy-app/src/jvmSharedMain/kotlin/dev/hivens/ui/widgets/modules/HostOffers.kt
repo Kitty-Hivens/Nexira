@@ -6,19 +6,17 @@ import dev.hivens.transfer.KeptDownloads
 import dev.hivens.transfer.TransferEngine
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.launch.InstanceWorkRegistry
+import dev.hivens.packs.api.InstanceWorkRegistry
 import dev.hivens.core.api.interfaces.ReadingLanguage
 import dev.hivens.launch.ProfilerProfileStore
 import dev.hivens.launcher.cache.CacheFactory
 import dev.hivens.launcher.cache.FileHashes
 import dev.hivens.launcher.imports.LocalPackCreator
-import dev.hivens.launcher.instance.InstallTargets
 import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.InstanceContentUpdater
-import dev.hivens.launcher.instance.ModInstaller
 import dev.hivens.launch.LaunchStates
 import dev.hivens.launch.LauncherController
-import dev.hivens.launch.RunningPackSource
+import dev.hivens.packs.api.RunningPackSource
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderSetups
 import dev.hivens.pack.content.ModRoster
@@ -82,8 +80,6 @@ internal val HostOffers: List<KClass<*>> = listOf(
     PackSnapshotService::class,
     ApplyJournal::class,
     ModRoster::class,
-    ModInstaller::class,
-    InstallTargets::class,
     InstanceContentScanner::class,
     InstanceContentUpdater::class,
     InstanceWorkRegistry::class,

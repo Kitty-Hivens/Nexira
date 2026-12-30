@@ -1,5 +1,6 @@
 package dev.hivens.launcher.launch
 
+import dev.hivens.launch.InstanceWorkMarks
 import dev.hivens.packs.api.BuildContents
 import dev.hivens.packs.api.BuildEntry
 import dev.hivens.packs.api.ContentToggle
@@ -21,7 +22,6 @@ import dev.hivens.launch.LaunchLogEvent
 import dev.hivens.launch.LaunchState
 import dev.hivens.launch.LauncherController
 import dev.hivens.launch.SpawnResult
-import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.packs.api.InstanceWork
 
 import dev.hivens.accounts.sessions.api.GameSessions
@@ -131,7 +131,7 @@ class LauncherControllerTest {
     private lateinit var javaManagerService: IJavaManager
     private lateinit var launcherService: ILauncherService
     private lateinit var packRepository: PackRepository
-    private val work = InstanceWorkRegistry()
+    private val work = InstanceWorkMarks()
 
     @BeforeTest
     fun setUp() {

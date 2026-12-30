@@ -1,4 +1,4 @@
-package dev.hivens.launcher.instance
+package dev.hivens.pack.mods
 
 import dev.hivens.catalogue.api.BuildContent
 import dev.hivens.catalogue.api.BuildFile

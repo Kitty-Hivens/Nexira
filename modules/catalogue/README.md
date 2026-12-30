@@ -6,13 +6,14 @@ Answers [`catalogue-api`](../catalogue-api/README.md): opens the sources, runs t
 
 Bring `CatalogueModule` in, and at least one source beside it. It takes these from the services:
 
-| Name                                     | Why                                                                 |
-|------------------------------------------|---------------------------------------------------------------------|
-| `TakenContributions`                     | The sources the modules brought. Without it the catalogue is empty. |
-| `PackRepository`                         | Required. The installed packs a search can be aimed at.             |
-| `ModInstaller`, `InstanceContentScanner` | Optional. Installing from a page and what a pack already has.       |
+| Name                     | Why                                                                              |
+|--------------------------|----------------------------------------------------------------------------------|
+| `TakenContributions`     | The sources the modules brought. Without it the catalogue is empty.              |
+| `PackRepository`         | Required. The installed packs a search can be aimed at.                          |
+| `PackInstalls`           | Optional, of `nexira.pack.mods`. Installing into a pack and what it already has. |
+| `InstanceContentScanner` | Optional. What the archive of an installed file says of itself.                  |
 
-`nexira.packs` is used where it is there. Without it everything is listed and nothing can be installed.
+`nexira.packs` and `nexira.pack.mods` are used where they are there. Without them everything is listed and nothing can be installed.
 
 ## What to know
 

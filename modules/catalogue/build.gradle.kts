@@ -8,8 +8,8 @@ plugins {
 
 // The catalogue module: answers the keys :catalogue-api names, over the sources the
 // modules bring, which it takes as contributions of the API's source contract and names
-// none of, and over the launcher's engine for what is not a source's yet: the project and
-// build pages and the installs that put a project into a pack. It brings its keys through
+// none of, and over the launcher's engine for what is not a source's yet, the project and
+// build pages. What puts a project into a pack is the pack content module's. It brings its keys through
 // the widget kernel's key contribution, the way a module jar does, so a document that does
 // not name it has none of them. Compiled into the application for now and handed to the
 // host as a CompiledModule.
@@ -53,6 +53,8 @@ kotlin {
                 implementation(project(":engine:launch"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":modules:app-files-api"))
+                // What puts a project into a pack.
+                api(project(":modules:pack-mods-api"))
                 implementation(project(":engine:client-launcher"))
                 implementation(project(":engine:pack-content"))
                 implementation(project(":engine:pack-scan"))

@@ -14,7 +14,7 @@ import dev.hivens.transfer.SkipIfPresent
 import dev.hivens.transfer.Transfer
 import dev.hivens.transfer.TransferEngine
 import dev.hivens.transfer.of
-import dev.hivens.launch.InstanceWorkRegistry
+import dev.hivens.packs.api.InstanceWorkRegistry
 import dev.hivens.catalogue.api.BuildRuntime
 import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.ProjectBuilds
@@ -523,7 +523,7 @@ internal suspend fun swapIn(
  * scanner ignores them, so nobody would ever see them and nothing else would ever
  * remove them. Callers make sure no download of their own is in flight there.
  */
-internal suspend fun sweepContentScratch(instanceDir: Path, kinds: List<ContentKind>) = withContext(Dispatchers.IO) {
+suspend fun sweepContentScratch(instanceDir: Path, kinds: List<ContentKind>) = withContext(Dispatchers.IO) {
     for (kind in kinds) {
         val dir = instanceDir.resolve(kind.folderName())
         val _ = runCatching {
@@ -541,7 +541,7 @@ internal suspend fun sweepContentScratch(instanceDir: Path, kinds: List<ContentK
  * it verifies. Named so the scanner does not read it as content and
  * [sweepContentScratch] clears it if the download never finishes.
  */
-internal suspend fun newContentScratch(dir: Path): Path = withContext(Dispatchers.IO) {
+suspend fun newContentScratch(dir: Path): Path = withContext(Dispatchers.IO) {
     Files.createDirectories(dir)
     Files.createTempFile(dir, InstanceContentUpdater.SCRATCH_PREFIX, InstanceContentUpdater.SCRATCH_SUFFIX).also {
         // The transfer skips a target that already exists, and createTempFile has
@@ -553,7 +553,7 @@ internal suspend fun newContentScratch(dir: Path): Path = withContext(Dispatcher
 private val swapLog = LoggerFactory.getLogger("dev.hivens.launcher.instance.Swap")
 
 /** Fetches a build's file to [scratch], held to the [sha1] its source published for it. */
-internal suspend fun TransferEngine.fetchContent(url: String, scratch: Path, sha1: String): Unit = withContext(Dispatchers.IO) {
+suspend fun TransferEngine.fetchContent(url: String, scratch: Path, sha1: String): Unit = withContext(Dispatchers.IO) {
     fetch(
         Transfer(
             url = url,

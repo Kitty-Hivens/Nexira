@@ -1,5 +1,6 @@
 package dev.hivens.launch
 
+import dev.hivens.packs.api.InstanceWorkRegistry
 import dev.hivens.packs.api.InstanceWork
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -17,7 +18,7 @@ class InstanceWorkTest {
 
     @Test
     fun `work is visible for exactly as long as it runs`() = runTest {
-        val registry = InstanceWorkRegistry()
+        val registry = InstanceWorkMarks()
         val release = CompletableDeferred<Unit>()
         launch { registry.during("a", InstanceWork.Update) { release.await() } }
         advanceUntilIdle()
@@ -32,7 +33,7 @@ class InstanceWorkTest {
 
     @Test
     fun `work that throws still clears its mark`() = runTest {
-        val registry = InstanceWorkRegistry()
+        val registry = InstanceWorkMarks()
         assertFailsWith<IllegalStateException> {
             registry.during("a", InstanceWork.Repair) { error("fetch failed") }
         }
@@ -41,7 +42,7 @@ class InstanceWorkTest {
 
     @Test
     fun `overlapping work on one instance ends in order, not all at once`() = runTest {
-        val registry = InstanceWorkRegistry()
+        val registry = InstanceWorkMarks()
         val first = CompletableDeferred<Unit>()
         val second = CompletableDeferred<Unit>()
         launch { registry.during("a", InstanceWork.Update) { first.await() } }
@@ -60,7 +61,7 @@ class InstanceWorkTest {
 
     @Test
     fun `a claim is refused while other work holds the instance, and names it`() = runTest {
-        val registry = InstanceWorkRegistry()
+        val registry = InstanceWorkMarks()
         val release = CompletableDeferred<Unit>()
         launch { registry.during("a", InstanceWork.Update) { release.await() } }
         advanceUntilIdle()
@@ -74,7 +75,7 @@ class InstanceWorkTest {
 
     @Test
     fun `a claim marks at once, shares with what it names, and releases once`() {
-        val registry = InstanceWorkRegistry()
+        val registry = InstanceWorkMarks()
 
         val first = assertIs<InstanceWorkRegistry.Claim.Held>(registry.claim("a", InstanceWork.ContentInstall))
         assertEquals(InstanceWork.ContentInstall, registry.workOn("a"), "marked before anything else can look")

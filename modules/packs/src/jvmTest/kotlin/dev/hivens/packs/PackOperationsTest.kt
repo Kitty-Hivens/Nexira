@@ -1,5 +1,6 @@
 package dev.hivens.packs
 
+import dev.hivens.launch.InstanceWorkMarks
 import dev.hivens.packs.api.OperationStatus
 import dev.hivens.packs.api.PackOperationKind
 import dev.hivens.packs.api.PackOperationView
@@ -7,7 +8,6 @@ import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
-import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.packs.api.CompatChange
 import dev.hivens.packs.api.PackBuild
 import dev.hivens.packs.api.PackSnapshot
@@ -19,7 +19,7 @@ import dev.hivens.packs.api.UpdateOutcome
 import dev.hivens.packs.instance.InstanceSizeService
 import dev.hivens.packs.instance.PackInstanceService
 import dev.hivens.launch.LauncherController
-import dev.hivens.launch.RunningPackSource
+import dev.hivens.packs.api.RunningPackSource
 import dev.hivens.packs.sources.RoutingPackUpdater
 import dev.hivens.packs.api.SourceOperation
 import dev.hivens.packs.api.SourcePackWork
@@ -109,7 +109,7 @@ class PackOperationsTest {
         override suspend fun sourceName(source: PackReference): String? = null
     }
 
-    private val operations = PackOperationService(scope, InstanceSizeService(dir, scope), InstanceWorkRegistry())
+    private val operations = PackOperationService(scope, InstanceSizeService(dir, scope), InstanceWorkMarks())
 
     private fun instances(reattacher: PackReattacher, loaded: Boolean = true, playing: String? = null) = PackInstanceService(
         repository = Packs(listOf(detached)),
@@ -117,7 +117,7 @@ class PackOperationsTest {
         running = object : RunningPackSource {
             override val runningPackInstanceId: StateFlow<String?> = MutableStateFlow(playing)
         },
-        work = InstanceWorkRegistry(),
+        work = InstanceWorkMarks(),
         snapshots = PackSnapshotService(dir, Json),
         journal = ApplyJournal(dir, Json),
         sizes = InstanceSizeService(dir, scope),

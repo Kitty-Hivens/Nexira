@@ -1,16 +1,12 @@
 package dev.hivens.catalogue
 
+import dev.hivens.pack.mods.api.PackTarget
 import dev.hivens.catalogue.api.BrowseAim
 import dev.hivens.catalogue.api.BrowseView
 import dev.hivens.catalogue.api.FilterField
 import dev.hivens.catalogue.api.ProjectKind
 import dev.hivens.catalogue.api.ProjectTypes
 import dev.hivens.catalogue.api.SourceView
-import dev.hivens.packs.api.CachedManifestSnapshot
-import dev.hivens.packs.api.PackInstance
-import dev.hivens.packs.api.PackOrigin
-import dev.hivens.packs.api.PackReference
-import dev.hivens.launcher.instance.ContentDestination
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,11 +16,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import java.io.IOException
-import java.nio.file.Path
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -33,32 +27,22 @@ import kotlin.time.Duration.Companion.seconds
 /** What Browse knows about the pack installs go into, read again on every visit. */
 class BrowseTargetReadTest {
 
-    private val instancesDir = Path.of("/tmp/nexira-browse-target/instances")
-
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     @AfterTest
     fun tearDown() = scope.cancel()
 
-    private fun pack(mc: String, origin: PackOrigin = PackOrigin.Local) = PackInstance(
-        id = "neo",
-        packRef = PackReference(origin, "neo"),
-        displayName = "NeoForge",
-        instanceDirName = "neo",
-        createdAtEpoch = 0L,
-        iconUrl = "",
-        cachedManifest = CachedManifestSnapshot(minecraftVersion = mc, loaderName = "neoforge", loaderVersion = "21.1.200", javaMajor = 21),
-    )
+    private fun pack(mc: String, kinds: List<ProjectKind> = ProjectKind.entries) = target("neo", mc, kinds = kinds)
 
     /** The pack the library answers with, swapped by a test between reads. */
     @Volatile
-    private var answer: () -> PackInstance? = { pack("1.21.1") }
+    private var answer: () -> PackTarget? = { pack("1.21.1") }
 
     private val sources = MutableStateFlow(
         listOf(SourceView("Shelf", "test.shelf", "name"), SourceView("Searched", "test.searched", "name", packType = ProjectTypes.MODPACK)),
     )
 
-    private val browse = BrowseState(sources, { answer() }, instancesDir, scope, keepsMods = { it == PackOrigin("Mirror") })
+    private val browse = BrowseState(sources, { answer() }, scope)
 
     private fun await(what: String, until: (BrowseView) -> Boolean): BrowseView = runBlocking {
         try {
@@ -125,19 +109,10 @@ class BrowseTargetReadTest {
         browse.aimAt(BrowseAim("neo", ProjectKind.ShaderPack))
         await("the kind asked for") { it.target != null && it.kind == ProjectKind.ShaderPack }
 
-        answer = { pack("1.21.1", PackOrigin("Mirror")) }
+        answer = { pack("1.21.1", ProjectKind.entries - ProjectKind.Mod) }
         browse.aimAt(BrowseAim("neo", ProjectKind.Mod))
         await("the pack read again") { it.target?.takes(ProjectKind.Mod) == false }
         assertEquals(ProjectKind.ShaderPack, browse.view.value.kind, "the one it was on, which the pack takes")
-    }
-
-    @Test
-    fun `a pack whose source keeps its mods takes none and a pack with no loader runs none`() {
-        // The engine still installs the mirror's packs itself, and keeps their mods.
-        val mirror = ContentDestination.Pack.of(pack("1.21.1", PackOrigin("Mirror")), instancesDir, { true }) { loader, _ -> listOf(loader) }
-        assertEquals(listOf(ProjectKind.ResourcePack, ProjectKind.ShaderPack), BrowseState.kindsFor(mirror))
-        val vanilla = ContentDestination.Pack.of(pack("1.21.1"), instancesDir, { false }) { _, _ -> emptyList() }
-        assertFalse(ProjectKind.Mod in BrowseState.kindsFor(vanilla))
     }
 
     @Test

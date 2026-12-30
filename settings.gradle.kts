@@ -469,6 +469,9 @@ include(":modules:editor")
 include(":modules:source-mirror")
 include(":modules:source-modrinth")
 include(":modules:format-curseforge")
+// What stands in a pack beside its build, and how it is put there.
+include(":modules:pack-mods-api")
+include(":modules:pack-mods")
 // The mod loaders, one module per family: what each knows of its own upstream, what it needs on disk and how the
 // game starts with it, brought as a contribution of the launch API's loader contract. A build with none
 // of them starts vanilla and nothing else, and a third party adds a loader the same way.

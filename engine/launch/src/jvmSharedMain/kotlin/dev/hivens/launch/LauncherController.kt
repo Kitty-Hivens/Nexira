@@ -1,5 +1,6 @@
 package dev.hivens.launch
 
+import dev.hivens.packs.api.RunningPackSource
 import dev.hivens.pack.content.CarriedLibraries
 import dev.hivens.packs.api.BuildContents
 import dev.hivens.packs.api.PackWorks
@@ -29,7 +30,7 @@ import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.manifest.flatten
 import dev.hivens.actions.ActionRing
 import dev.hivens.files.DirectoryLock
-import dev.hivens.launch.InstanceWorkRegistry
+import dev.hivens.packs.api.InstanceWorkRegistry
 import dev.hivens.launch.LaunchError
 import dev.hivens.launch.LaunchHandle
 import dev.hivens.launch.LaunchLogEvent

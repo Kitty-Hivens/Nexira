@@ -1,5 +1,8 @@
 package dev.hivens.catalogue
 
+import dev.hivens.catalogue.api.InstallProblem
+import dev.hivens.pack.mods.api.ProjectInstall
+import dev.hivens.pack.mods.api.PackTarget
 import dev.hivens.catalogue.api.InstallOffer
 import dev.hivens.catalogue.api.InstallRefusal
 import dev.hivens.catalogue.api.ListedAs
@@ -17,8 +20,6 @@ import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
-import dev.hivens.launcher.instance.ContentInstaller
-import dev.hivens.launcher.instance.ModInstaller
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -86,37 +87,33 @@ class ProjectPageModelTest {
     fun tearDown() = work.cancel()
 
     /** An installer that fails the first time it is asked and lands every time after. */
-    private class FlakyInstall : PageInstall {
+    private class FlakyInstall : Installs(target("inst")) {
         val asked: MutableList<String> = Collections.synchronizedList(mutableListOf())
 
-        override suspend fun install(dir: Path, source: ProjectBuilds, build: ProjectBuild, mc: String, loader: String): ModInstaller.Outcome {
+        override suspend fun install(target: PackTarget, source: ProjectBuilds, build: ProjectBuild): ProjectInstall {
             asked += build.id
             if (asked.size == 1) throw IOException("the download broke")
-            return ModInstaller.Outcome(installed = listOf("${build.id}.jar"))
+            return ProjectInstall()
         }
-
-        override suspend fun presentProjects(dir: Path, source: ProjectBuilds): Set<String> = emptySet()
     }
 
     /** An installer that lands once it is let go, and says when it was reached. */
-    private class GatedInstall : PageInstall {
+    private class GatedInstall : Installs(target("inst")) {
         val reached = CompletableDeferred<Unit>()
         val gate = CompletableDeferred<Unit>()
 
-        override suspend fun install(dir: Path, source: ProjectBuilds, build: ProjectBuild, mc: String, loader: String): ModInstaller.Outcome {
+        override suspend fun install(target: PackTarget, source: ProjectBuilds, build: ProjectBuild): ProjectInstall {
             reached.complete(Unit)
             gate.await()
-            return ModInstaller.Outcome(installed = listOf("${build.id}.jar"), missing = listOf("sodium"))
+            return ProjectInstall(missing = listOf("sodium"))
         }
-
-        override suspend fun presentProjects(dir: Path, source: ProjectBuilds): Set<String> = emptySet()
     }
 
     /**
      * A page stood up as a load would leave it. Its own reads never run, the page's
      * scope being stopped, so nothing they read writes over the seed.
      */
-    private fun page(install: PageInstall): ProjectPageModel = ProjectPageModel(
+    private fun page(install: Installs): ProjectPageModel = ProjectPageModel(
         sources = Sources(listOf(listed())),
         packOf = { id -> pack.takeIf { it.id == id } },
         instancesDir = Path.of("/tmp/nexira-page-state/instances"),
@@ -125,7 +122,7 @@ class ProjectPageModelTest {
         versionTags = GameVersionList { emptyList() },
         scope = CoroutineScope(Job().apply { cancel() }),
         work = work,
-        pageInstall = install,
+        installs = install,
     ).also { model ->
         model.show(ProjectTarget.Catalogue(project.ref, intoInstanceId = "inst"), "visit")
         model.seed(project, builds) { it.copy(install = InstallOffer.Install("Industrial")) }
@@ -142,9 +139,9 @@ class ProjectPageModelTest {
     /** A link names a project by its short name, and what a pack holds is listed by id. */
     @Test
     fun `a page opened by a short name knows what the pack already has`() {
-        val holding = object : PageInstall {
-            override suspend fun install(dir: Path, source: ProjectBuilds, build: ProjectBuild, mc: String, loader: String) = error("not asked")
-            override suspend fun presentProjects(dir: Path, source: ProjectBuilds): Set<String> = setOf(project.id)
+        val holding = object : Installs(target("inst")) {
+            override suspend fun install(target: PackTarget, source: ProjectBuilds, build: ProjectBuild) = error("not asked")
+            override suspend fun present(target: PackTarget, source: ProjectBuilds): Set<String> = setOf(project.id)
         }
         val page = ProjectPageModel(
             sources = Sources(listOf(listed())),
@@ -155,7 +152,7 @@ class ProjectPageModelTest {
             versionTags = GameVersionList { emptyList() },
             scope = work,
             work = work,
-            pageInstall = holding,
+            installs = holding,
         )
         page.show(ProjectTarget.Catalogue(ProjectRef(project.source, project.slug), intoInstanceId = "inst"), "visit")
         assertEquals(InstallOffer.Present("Industrial"), page.await("the page read") { !it.loading && it.install != InstallOffer.None }.install)
@@ -183,10 +180,9 @@ class ProjectPageModelTest {
     /** Drawn as a failure the button became a retry, which was refused for as long as the game ran. */
     @Test
     fun `a refused install is told and not offered as a retry`() {
-        val page = page(object : PageInstall {
-            override suspend fun install(dir: Path, source: ProjectBuilds, build: ProjectBuild, mc: String, loader: String) =
-                ModInstaller.Outcome(refusal = ContentInstaller.Refusal.GameRunning)
-            override suspend fun presentProjects(dir: Path, source: ProjectBuilds): Set<String> = emptySet()
+        val page = page(object : Installs(target("inst")) {
+            override suspend fun install(target: PackTarget, source: ProjectBuilds, build: ProjectBuild) =
+                ProjectInstall(problem = InstallProblem.Refused(InstallRefusal.GameRunning))
         })
 
         page.install(builds.last().id)

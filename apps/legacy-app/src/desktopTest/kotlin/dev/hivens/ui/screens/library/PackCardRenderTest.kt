@@ -1,5 +1,6 @@
 package dev.hivens.ui.screens.library
 
+import dev.hivens.launch.InstanceWorkMarks
 import dev.hivens.packs.api.CompatChange
 import dev.hivens.packs.api.UpdateDirection
 import dev.hivens.ui.testGraph
@@ -30,12 +31,12 @@ import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
-import dev.hivens.launch.InstanceWorkRegistry
+import dev.hivens.packs.api.InstanceWorkRegistry
 import dev.hivens.launch.LaunchControlMode
 import dev.hivens.pack.ui.kit.LaunchControl
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.PlayTone
-import dev.hivens.launch.RunningPackSource
+import dev.hivens.packs.api.RunningPackSource
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackUpdateView
@@ -151,7 +152,7 @@ class PackCardRenderTest {
                     override val runningPackInstanceId = MutableStateFlow<String?>(null)
                 }
             }
-            single { InstanceWorkRegistry() }
+            single<InstanceWorkRegistry> { InstanceWorkMarks() }
 
         }.also { services = it }
     }

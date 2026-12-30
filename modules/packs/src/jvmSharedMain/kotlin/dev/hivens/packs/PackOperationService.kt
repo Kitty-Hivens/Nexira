@@ -3,7 +3,7 @@ package dev.hivens.packs
 import dev.hivens.packs.api.InstanceWork
 import dev.hivens.packs.api.OperationStatus
 import dev.hivens.packs.api.PackInstance
-import dev.hivens.launch.InstanceWorkRegistry
+import dev.hivens.packs.api.InstanceWorkRegistry
 import dev.hivens.packs.instance.InstanceSizeService
 import dev.hivens.packs.sources.SourceCannotException
 import dev.hivens.packs.api.PackOperationKind

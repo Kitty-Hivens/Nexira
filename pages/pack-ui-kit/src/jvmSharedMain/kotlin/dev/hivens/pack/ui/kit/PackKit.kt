@@ -5,7 +5,7 @@ import dev.hivens.app.files.api.AppFiles
 import androidx.compose.runtime.Composable
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launch.LauncherController
-import dev.hivens.launch.RunningPackSource
+import dev.hivens.packs.api.RunningPackSource
 import dev.hivens.launch.api.RuntimeChoices
 import dev.hivens.services.LevelServices
 import dev.hivens.services.find

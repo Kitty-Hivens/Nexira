@@ -1,5 +1,8 @@
 package dev.hivens.catalogue
 
+import dev.hivens.pack.mods.api.PackInstalls
+import dev.hivens.pack.mods.api.ProjectInstall
+import dev.hivens.pack.mods.api.PackTarget
 import dev.hivens.catalogue.api.BrowseView
 import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.catalogue.api.FilterField
@@ -12,8 +15,6 @@ import dev.hivens.catalogue.api.SearchQuestion
 import dev.hivens.catalogue.api.SearchResults
 import dev.hivens.catalogue.api.SearchStatus
 import dev.hivens.catalogue.api.BrowseSort
-import dev.hivens.launcher.instance.ContentDestination
-import dev.hivens.launcher.instance.ModInstaller
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +33,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
-import java.nio.file.Path
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -64,10 +64,13 @@ interface ProjectCatalogue {
      * [pack] into it, or null when none does. Throws [SourceCannotInstall] where the source
      * that found it gives no builds.
      */
-    suspend fun installNewest(type: String, projectId: String, pack: ContentDestination.Pack): ModInstaller.Outcome?
+    suspend fun installNewest(type: String, projectId: String, pack: PackTarget): ProjectInstall?
 
-    /** The projects of the source that searches [type] the pack in [dir] already carries. */
-    suspend fun presentProjects(type: String, dir: Path): Set<String>
+    /** The projects of the source that searches [type] the [pack] already carries. */
+    suspend fun presentProjects(type: String, pack: PackTarget): Set<String>
+
+    /** What the folders of [pack] look like now, see [PackInstalls.stampOf]. */
+    suspend fun stampOf(pack: PackTarget): String?
 }
 
 /** The project source [source] found a project and has no builds to install it from. */
@@ -136,7 +139,7 @@ class SearchService(
         val type: String?,
         val sort: BrowseSort,
         val filters: Set<SearchFilter>,
-        val destination: ContentDestination.Pack?,
+        val destination: PackTarget?,
         val hiding: Boolean,
     )
 
@@ -226,7 +229,7 @@ class SearchService(
     }
 
     private fun question(s: Shape, query: String): SearchQuestion =
-        SearchQuestion(s.kind, s.origin, s.type, query, s.sort, s.filters, s.destination?.instanceId, s.hiding)
+        SearchQuestion(s.kind, s.origin, s.type, query, s.sort, s.filters, s.destination?.packId, s.hiding)
 
     private suspend fun run(s: Shape, query: String) {
         if (s.type == null) {
@@ -260,11 +263,11 @@ class SearchService(
                 withContext(io) { projects.search(type, q, s.filters + hidden, offset, limit, s.sort) }
             },
             installInto = { id -> target?.let { t -> withContext(io) { projects.installNewest(type, id, t) } } },
-            presentProjects = { val dir = target?.dir; if (dir == null) emptySet() else withContext(io) { projects.presentProjects(type, dir) } },
+            presentProjects = { if (target == null) emptySet() else withContext(io) { projects.presentProjects(type, target) } },
             hideInstalled = s.hiding,
             session = projectSnapshots,
-            keyOf = { q -> ProjectSnapshots.Key(type, q, s.sort, s.filters, target?.instanceId, s.hiding) },
-            contentStamp = { target?.dir?.let { dir -> withContext(io) { contentStampOf(dir) } } },
+            keyOf = { q -> ProjectSnapshots.Key(type, q, s.sort, s.filters, target?.packId, s.hiding) },
+            contentStamp = { target?.let { t -> withContext(io) { projects.stampOf(t) } } },
             changed = { if (projectRun?.second === made) publishProjects(s, made) },
         )
         return made

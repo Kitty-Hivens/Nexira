@@ -83,6 +83,9 @@ object PacksApi {
      *
      * 8.1: a format a pack is kept in as a file is brought by a module, [PackFormatContribution], and
      * [PackKeys.FileEndings] says which files those are.
+     *
+     * 8.2: what rewrites a pack marks it in [InstanceWorkRegistry], and [RunningPackSource] says whose game runs. Both
+     * were classes of the launch.
      */
-    val VERSION: ApiVersion = ApiVersion(8, 1)
+    val VERSION: ApiVersion = ApiVersion(8, 2)
 }

@@ -1,36 +1,17 @@
 package dev.hivens.catalogue
 
-import dev.hivens.pack.content.ContentKind
-import dev.hivens.pack.content.folderName
+import dev.hivens.pack.mods.api.PackInstalls
+import dev.hivens.pack.mods.api.ProjectInstall
+import dev.hivens.pack.mods.api.PackTarget
 import dev.hivens.catalogue.api.InstallProblem
 import dev.hivens.catalogue.api.ProjectHit
 import dev.hivens.catalogue.api.ProjectKind
 import dev.hivens.catalogue.api.ProjectTypes
 import dev.hivens.catalogue.api.ScrollMark
-import dev.hivens.launcher.instance.ContentDestination
-import dev.hivens.launcher.instance.ModInstaller
 import kotlinx.coroutines.CancellationException
 import org.slf4j.LoggerFactory
-import java.nio.file.Files
-import java.nio.file.Path
-import java.util.stream.Collectors
 
 private val log = LoggerFactory.getLogger("dev.hivens.catalogue.ProjectSearch")
-
-/**
- * What [instanceDir]'s content folders look like, as names, sizes and change times: a
- * cheap local answer to whether anything was added, removed or replaced since the last
- * look, without hashing a file or asking the catalogue. Null when the folders cannot be
- * listed, which never matches a stamp taken before.
- */
-internal fun contentStampOf(instanceDir: Path): String? = runCatching {
-    ContentKind.entries.joinToString("|") { kind ->
-        val dir = instanceDir.resolve(kind.folderName())
-        if (!Files.isDirectory(dir)) "" else Files.list(dir).use { files ->
-            files.map { "${it.fileName}:${Files.size(it)}:${Files.getLastModifiedTime(it).toMillis()}" }.sorted().collect(Collectors.toList()).joinToString(",")
-        }
-    }
-}.getOrNull()
 
 /**
  * One search of the catalogue for projects: its pages of results, and the installs
@@ -54,18 +35,18 @@ internal fun contentStampOf(instanceDir: Path): String? = runCatching {
 internal class ProjectSearch(
     /** The kind searched, null for modpacks, which are not installed into a pack. */
     val kind: ProjectKind?,
-    val destination: ContentDestination.Pack?,
+    val destination: PackTarget?,
     /** One page of results for a query, from an offset in the catalogue's own order, with ids left out by the catalogue. */
     private val search: suspend (query: String, offset: Int, limit: Int, excluded: Collection<String>) -> List<ProjectHit>,
     /** Installs a result into the destination pack, or null when no build of it runs there. */
-    private val installInto: suspend (projectId: String) -> ModInstaller.Outcome?,
+    private val installInto: suspend (projectId: String) -> ProjectInstall?,
     /** The projects the destination pack already carries. */
     private val presentProjects: suspend () -> Set<String>,
     /** Whether what the pack already carries is left out of the results. */
     private val hideInstalled: Boolean = false,
     private val session: ProjectSnapshots? = null,
     private val keyOf: (query: String) -> ProjectSnapshots.Key? = { null },
-    /** What the destination pack's content folders look like now, see [contentStampOf]. */
+    /** What the destination pack's content folders look like now, see [PackInstalls.stampOf]. */
     private val contentStamp: suspend () -> String? = { null },
     private val changed: () -> Unit = {},
 ) {
@@ -313,9 +294,9 @@ internal class ProjectSearch(
         changed()
         val problem = try {
             val outcome = installInto(id)
-            if (outcome?.ok == true) present = present + outcome.present + id
-            if (outcome?.ok == true && outcome.missing.isNotEmpty()) missing = missing + (id to outcome.missing.size)
-            if (outcome == null) InstallProblem.NoBuild else problemOf(outcome)
+            if (outcome?.landed == true) present = present + outcome.present + id
+            if (outcome?.landed == true && outcome.missing.isNotEmpty()) missing = missing + (id to outcome.missing.size)
+            if (outcome == null) InstallProblem.NoBuild else outcome.problem
         } catch (e: SourceCannotInstall) {
             log.info("not installing {}: {}", id, e.message)
             InstallProblem.SourceCannotInstall

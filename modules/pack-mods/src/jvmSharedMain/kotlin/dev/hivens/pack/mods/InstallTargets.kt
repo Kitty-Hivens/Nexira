@@ -1,4 +1,4 @@
-package dev.hivens.launcher.instance
+package dev.hivens.pack.mods
 
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.InstanceFolders
@@ -31,7 +31,7 @@ import java.nio.file.Path
  * machine: no source is told what any pack holds just because a dialog
  * opened.
  */
-class InstallTargets(
+internal class InstallTargets(
     private val index: InstalledIndex,
     private val repository: PackRepository,
     /** The launcher's data directory, whose `instances/` holds every pack's folder. */

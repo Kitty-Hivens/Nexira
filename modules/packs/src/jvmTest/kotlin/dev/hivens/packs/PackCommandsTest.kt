@@ -1,7 +1,7 @@
 package dev.hivens.packs
 
+import dev.hivens.launch.InstanceWorkMarks
 import dev.hivens.packs.update.PackUpdateStatusHub
-import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.packs.instance.InstanceBusyException
 import dev.hivens.packs.instance.PackInstanceService
 import dev.hivens.packs.sources.SourceWorks
@@ -62,7 +62,7 @@ class PackCommandsTest {
         coEvery { packs.get("p") } returns pack
     }
 
-    private fun TestScope.operations() = PackOperationService(this, mockk(relaxed = true), InstanceWorkRegistry())
+    private fun TestScope.operations() = PackOperationService(this, mockk(relaxed = true), InstanceWorkMarks())
 
     private fun actions(operations: PackOperationService, sources: SourceWorks = SourceWorks()) = LauncherPackActions(
         controller = mockk(), installService = mockk(), operations = operations, updater = updater, hub = hub,

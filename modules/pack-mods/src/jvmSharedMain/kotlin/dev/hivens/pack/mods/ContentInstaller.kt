@@ -1,5 +1,11 @@
-package dev.hivens.launcher.instance
+package dev.hivens.pack.mods
 
+import dev.hivens.launcher.instance.sweepContentScratch
+import dev.hivens.launcher.instance.newContentScratch
+import dev.hivens.launcher.instance.fetchContent
+import dev.hivens.launcher.instance.requiredDependencies
+import dev.hivens.launcher.instance.installable
+import dev.hivens.launcher.instance.InstallableFile
 import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.pack.content.isBareFileName
 import dev.hivens.pack.content.InstanceContentManager
@@ -15,8 +21,8 @@ import dev.hivens.packs.api.InstanceWork
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.manifest.flatten
-import dev.hivens.launch.InstanceWorkRegistry
-import dev.hivens.launch.RunningPackSource
+import dev.hivens.packs.api.InstanceWorkRegistry
+import dev.hivens.packs.api.RunningPackSource
 import dev.hivens.transfer.TransferEngine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +36,7 @@ import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
 
 /** Where an install puts things. A pack today. A world inside one is where data packs will go. */
-sealed interface ContentDestination {
+internal sealed interface ContentDestination {
 
     /** An installed pack, with what it runs, which decides what fits. */
     data class Pack(
@@ -102,7 +108,7 @@ sealed interface ContentDestination {
  * tracked pack takes the player's files only when it keeps a record of its own,
  * since an update retires what the record names and nothing else.
  */
-class ContentInstaller(
+internal class ContentInstaller(
     private val transfers: TransferEngine,
     private val index: InstalledIndex,
     private val manager: InstanceContentManager,
@@ -504,7 +510,7 @@ class ContentInstaller(
  * [keepsRecord] is whether the instance has a record of what its pack placed. See
  * [ContentInstaller] for why.
  */
-fun ContentDestination.Pack.takesFromPlayer(kind: ContentKind, keepsRecord: Boolean): Boolean = when {
+internal fun ContentDestination.Pack.takesFromPlayer(kind: ContentKind, keepsRecord: Boolean): Boolean = when {
     origin == PackOrigin.Local -> true
     keepsMods -> kind != ContentKind.Mod
     else -> keepsRecord

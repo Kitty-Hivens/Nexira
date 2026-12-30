@@ -1,5 +1,6 @@
 package dev.hivens.packs.instance
 
+import dev.hivens.launch.InstanceWorkMarks
 import dev.hivens.packs.api.InstanceWork
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.CachedManifestSnapshot
@@ -8,10 +9,9 @@ import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
 import dev.hivens.files.DirectoryLock
-import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.packs.api.CompatChange
 import dev.hivens.packs.instance.PackInstanceService.DeleteOutcome
-import dev.hivens.launch.RunningPackSource
+import dev.hivens.packs.api.RunningPackSource
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.packs.api.PackArt
 import dev.hivens.packs.api.SourcePackWork
@@ -63,7 +63,7 @@ class PackInstanceServiceTest {
     private val running = object : RunningPackSource {
         override val runningPackInstanceId: StateFlow<String?> = runningId
     }
-    private val work = InstanceWorkRegistry()
+    private val work = InstanceWorkMarks()
 
     private fun service(
         repo: PackRepository,

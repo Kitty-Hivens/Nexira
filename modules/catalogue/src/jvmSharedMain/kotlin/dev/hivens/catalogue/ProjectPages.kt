@@ -1,5 +1,9 @@
 package dev.hivens.catalogue
 
+import dev.hivens.catalogue.api.InstallProblem
+import dev.hivens.pack.mods.api.ProjectInstall
+import dev.hivens.pack.mods.api.PackTarget
+import dev.hivens.pack.mods.api.PackInstalls
 import dev.hivens.pack.content.ContentKind
 import dev.hivens.pack.content.folderName
 import dev.hivens.pack.content.OffName
@@ -13,7 +17,6 @@ import dev.hivens.catalogue.api.ListedAs
 import dev.hivens.catalogue.api.OpenProject
 import dev.hivens.catalogue.api.BuildDependency
 import dev.hivens.catalogue.api.ProjectBuild
-import dev.hivens.catalogue.api.ProjectBuilds
 import dev.hivens.catalogue.api.ProjectDetails
 import dev.hivens.catalogue.api.ProjectListing
 import dev.hivens.catalogue.api.ProjectPageView
@@ -26,11 +29,8 @@ import dev.hivens.catalogue.api.gameVersionChips
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.launch.api.loader.LoaderMods
 import dev.hivens.launch.runtime.loader.LoaderRegistry
-import dev.hivens.launcher.instance.ContentInstaller
 import dev.hivens.pack.scan.InstalledContent
 import dev.hivens.pack.scan.InstanceContentScanner
-import dev.hivens.launcher.instance.ModInstaller
-import dev.hivens.launcher.instance.chooseBuild
 import dev.hivens.transfer.DigestAlgorithm
 import dev.hivens.transfer.of
 import kotlinx.coroutines.CancellationException
@@ -75,21 +75,6 @@ class GameVersionList(private val read: suspend () -> List<GameVersionTag>) {
     }
 }
 
-/** What a page needs of an installer: put a build into a pack, and say what a pack holds. */
-interface PageInstall {
-    /** Puts [build], a build of [source], into the pack in [dir]. */
-    suspend fun install(dir: Path, source: ProjectBuilds, build: ProjectBuild, mc: String, loader: String): ModInstaller.Outcome
-
-    /** The projects of [source] the pack in [dir] holds. */
-    suspend fun presentProjects(dir: Path, source: ProjectBuilds): Set<String>
-}
-
-/** The launcher's installer as a [PageInstall]. */
-class InstallerPageInstall(private val installer: ModInstaller) : PageInstall {
-    override suspend fun install(dir: Path, source: ProjectBuilds, build: ProjectBuild, mc: String, loader: String) = installer.install(dir, source, build, mc, loader)
-    override suspend fun presentProjects(dir: Path, source: ProjectBuilds) = installer.presentProjects(dir, source)
-}
-
 /**
  * Everything one project page has to find out, as [ProjectPageView], and the one thing
  * it publishes, what the window's rail describes.
@@ -115,7 +100,7 @@ class ProjectPageModel(
     scope: CoroutineScope,
     work: CoroutineScope,
     /** How the page installs and asks what a pack holds. Null offers no install. */
-    private val pageInstall: PageInstall? = null,
+    private val installs: PackInstalls? = null,
     /** What a search listed a project as. */
     private val listedAs: (ProjectRef) -> ListedAs? = { null },
     /** What a loader makes of mods on a Minecraft version. With no launch in the build each runs its own builds. */
@@ -129,7 +114,7 @@ class ProjectPageModel(
     val view: StateFlow<ProjectPageView?> = _view.asStateFlow()
 
     /** Where the page can put things, and what runs there. */
-    internal class Destination(val name: String, val dir: Path, val mc: String, val loader: String)
+    internal class Destination(val name: String, val mc: String, val loader: String, val target: PackTarget?)
 
     /**
      * One showing of the page and what it read. Each visit keeps its own, so work of a
@@ -172,7 +157,7 @@ class ProjectPageModel(
                     target = target,
                     visit = visit,
                     listed = (target as? ProjectTarget.Catalogue)?.let { listedAs(it.project) },
-                    installPossible = target is ProjectTarget.Catalogue && pageInstall != null,
+                    installPossible = target is ProjectTarget.Catalogue && installs != null,
                 )
             }
         }
@@ -268,11 +253,11 @@ class ProjectPageModel(
      * is already there, asked of the folder rather than remembered from a click.
      */
     private suspend fun resolveInstall(v: Visit, source: ProjectListing, projectId: String): InstallOffer {
-        val installer = pageInstall ?: return InstallOffer.None
+        val installer = installs ?: return InstallOffer.None
         val builds = source.builds ?: return InstallOffer.None
         val pack = resolveDestination(v) ?: return if (v.target is ProjectTarget.Catalogue) InstallOffer.Choose else InstallOffer.None
         val present = withContext(Dispatchers.IO) {
-            runCatching { installer.presentProjects(pack.dir, builds) }
+            runCatching { pack.target?.let { installer.present(it, builds) }.orEmpty() }
                 .onFailure { if (it is CancellationException) throw it else log.debug("Project page: could not read what {} holds", pack.name, it) }
                 .getOrDefault(emptySet())
         }
@@ -289,12 +274,12 @@ class ProjectPageModel(
         val pack = packOf(id) ?: return null
         val resolved = Destination(
             name = pack.displayName,
-            dir = instancesDir.resolve(pack.instanceDirName),
             mc = pack.cachedManifest?.minecraftVersion.orEmpty(),
             loader = pack.cachedManifest?.loaderName
                 ?.takeIf { it.isNotBlank() && !it.equals(VANILLA, ignoreCase = true) }
                 ?.lowercase()
                 .orEmpty(),
+            target = installs?.targetOf(id),
         )
         v.destination = resolved
         val loaders = pack.cachedManifest?.let { modsOf(resolved.loader, resolved.mc).builds }
@@ -396,13 +381,13 @@ class ProjectPageModel(
 
     private suspend fun installVersion(v: Visit, version: ProjectBuild) {
         if (_view.value?.takeIf { it.visit == v.id }?.installing == true) return
-        val installer = pageInstall ?: return
+        val installer = installs ?: return
         val builds = v.source?.builds ?: return
-        val pack = resolveDestination(v) ?: return
+        val target = resolveDestination(v)?.target ?: return
         v.chosenBuild = version
         startInstall(v)
         try {
-            val outcome = withContext(Dispatchers.IO) { installer.install(pack.dir, builds, version, pack.mc, pack.loader) }
+            val outcome = withContext(Dispatchers.IO) { installer.install(target, builds, version) }
             record(v, outcome)
         } catch (e: CancellationException) {
             throw e
@@ -424,19 +409,19 @@ class ProjectPageModel(
         if (shown.install !is InstallOffer.Install || shown.installing) return
         val projectId = v.project?.id ?: return
         val builds = v.source?.builds ?: return
-        val installer = pageInstall ?: return
+        val installer = installs ?: return
         v.chosenBuild = null
         startInstall(v)
         try {
-            val pack = resolveDestination(v) ?: return
-            val version = withContext(Dispatchers.IO) { chooseBuild(builds.of(projectId), pack.mc, modsOf(pack.loader, pack.mc).builds) }
+            val target = resolveDestination(v)?.target ?: return
+            val version = withContext(Dispatchers.IO) { installer.newest(target, builds.of(projectId)) }
             if (version == null) {
                 // Refused rather than substituted. The person can still take one by name.
-                log.info("Project {} has no build for {} / {}", projectId, pack.mc, pack.loader)
+                log.info("Project {} has no build for {} / {}", projectId, target.mcVersion, target.loader)
                 edit(v) { it.copy(installNoBuild = true) }
                 return
             }
-            val outcome = withContext(Dispatchers.IO) { installer.install(pack.dir, builds, version, pack.mc, pack.loader) }
+            val outcome = withContext(Dispatchers.IO) { installer.install(target, builds, version) }
             record(v, outcome)
         } catch (e: CancellationException) {
             throw e
@@ -449,23 +434,22 @@ class ProjectPageModel(
     }
 
     /** What an install's outcome means for the page. */
-    private suspend fun record(v: Visit, outcome: ModInstaller.Outcome) {
+    private suspend fun record(v: Visit, outcome: ProjectInstall) {
         val pack = v.destination ?: return
         val headId = v.project?.id
         // The build asked for, left out for a reason the install could name. That is an
         // answer and reads as one under the button: Retry for a file the pack itself
         // owns repeats a click that can never land.
-        val headReason = outcome.headLeftOut
+        val headReason = outcome.problem is InstallProblem.LeftOut
+        val refusal = (outcome.problem as? InstallProblem.Refused)?.reason
         val title = _view.value?.takeIf { it.visit == v.id }?.title.orEmpty()
-        val leftOut = outcome.skips
-            .filter { it !is ContentInstaller.Skip.Present && it !is ContentInstaller.Skip.AlreadyInstalled && (it.projectId != headId || it === headReason) }
-            .map { skip -> LeftOut(if (skip === headReason) title else titleOf(v, skip.projectId), skip.toReason()) }
+        val leftOut = outcome.leftOut.map { LeftOut(if (it.projectId == headId) title else titleOf(v, it.projectId), it.reason) }
         edit(v) {
-            val refused = it.copy(installRefusal = outcome.refusal?.toView(), installLeftOut = leftOut)
+            val refused = it.copy(installRefusal = refusal, installLeftOut = leftOut)
             when {
-                outcome.ok -> refused.copy(install = InstallOffer.Present(pack.name), installMissing = outcome.missing)
+                outcome.landed -> refused.copy(install = InstallOffer.Present(pack.name), installMissing = outcome.missing)
                 // A refusal is no failure either: the pack was in use, and the line under the button says by what.
-                outcome.refusal != null || headReason != null -> refused
+                refusal != null || headReason -> refused
                 else -> refused.copy(installFailed = true)
             }
         }

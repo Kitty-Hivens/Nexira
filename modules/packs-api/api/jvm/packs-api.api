@@ -559,6 +559,42 @@ public final class dev/hivens/packs/api/InstanceWork : java/lang/Enum {
 	public static fun values ()[Ldev/hivens/packs/api/InstanceWork;
 }
 
+public abstract interface class dev/hivens/packs/api/InstanceWorkRegistry {
+	public abstract fun claim (Ljava/lang/String;Ldev/hivens/packs/api/InstanceWork;Ljava/util/Set;)Ldev/hivens/packs/api/InstanceWorkRegistry$Claim;
+	public static synthetic fun claim$default (Ldev/hivens/packs/api/InstanceWorkRegistry;Ljava/lang/String;Ldev/hivens/packs/api/InstanceWork;Ljava/util/Set;ILjava/lang/Object;)Ldev/hivens/packs/api/InstanceWorkRegistry$Claim;
+	public abstract fun during (Ljava/lang/String;Ldev/hivens/packs/api/InstanceWork;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getCurrent ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun workOn (Ljava/lang/String;)Ldev/hivens/packs/api/InstanceWork;
+}
+
+public abstract interface class dev/hivens/packs/api/InstanceWorkRegistry$Claim {
+}
+
+public final class dev/hivens/packs/api/InstanceWorkRegistry$Claim$Held : dev/hivens/packs/api/InstanceWorkRegistry$Claim {
+	public fun <init> (Ldev/hivens/packs/api/InstanceWorkRegistry$Mark;)V
+	public final fun getMark ()Ldev/hivens/packs/api/InstanceWorkRegistry$Mark;
+}
+
+public final class dev/hivens/packs/api/InstanceWorkRegistry$Claim$Taken : dev/hivens/packs/api/InstanceWorkRegistry$Claim {
+	public fun <init> (Ldev/hivens/packs/api/InstanceWork;)V
+	public final fun component1 ()Ldev/hivens/packs/api/InstanceWork;
+	public final fun copy (Ldev/hivens/packs/api/InstanceWork;)Ldev/hivens/packs/api/InstanceWorkRegistry$Claim$Taken;
+	public static synthetic fun copy$default (Ldev/hivens/packs/api/InstanceWorkRegistry$Claim$Taken;Ldev/hivens/packs/api/InstanceWork;ILjava/lang/Object;)Ldev/hivens/packs/api/InstanceWorkRegistry$Claim$Taken;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBy ()Ldev/hivens/packs/api/InstanceWork;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/packs/api/InstanceWorkRegistry$DefaultImpls {
+	public static synthetic fun claim$default (Ldev/hivens/packs/api/InstanceWorkRegistry;Ljava/lang/String;Ldev/hivens/packs/api/InstanceWork;Ljava/util/Set;ILjava/lang/Object;)Ldev/hivens/packs/api/InstanceWorkRegistry$Claim;
+	public static fun workOn (Ldev/hivens/packs/api/InstanceWorkRegistry;Ljava/lang/String;)Ldev/hivens/packs/api/InstanceWork;
+}
+
+public abstract interface class dev/hivens/packs/api/InstanceWorkRegistry$Mark {
+	public abstract fun release ()V
+}
+
 public final class dev/hivens/packs/api/LaunchIntoRequest {
 	public fun <init> (Ljava/lang/String;Ldev/hivens/packs/api/LaunchTarget;)V
 	public final fun component1 ()Ljava/lang/String;
@@ -1527,6 +1563,10 @@ public final class dev/hivens/packs/api/RollbackRequest {
 	public final fun getSnapshotId ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/packs/api/RunningPackSource {
+	public abstract fun getRunningPackInstanceId ()Lkotlinx/coroutines/flow/StateFlow;
 }
 
 public final class dev/hivens/packs/api/RuntimeChangePolicy : java/lang/Enum {

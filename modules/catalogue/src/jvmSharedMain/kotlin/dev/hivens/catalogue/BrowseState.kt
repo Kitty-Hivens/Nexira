@@ -1,7 +1,6 @@
 package dev.hivens.catalogue
 
-import dev.hivens.packs.api.PackOrigin
-import dev.hivens.pack.content.PackFileRecord
+import dev.hivens.pack.mods.api.PackTarget
 import dev.hivens.catalogue.api.BROWSE_KINDS
 import dev.hivens.catalogue.api.BrowseAim
 import dev.hivens.catalogue.api.BrowseSort
@@ -17,11 +16,6 @@ import dev.hivens.catalogue.api.SourceOption
 import dev.hivens.catalogue.api.SourceOptionSet
 import dev.hivens.catalogue.api.SourceView
 import dev.hivens.catalogue.api.TagSearch
-import dev.hivens.packs.api.PackRepository
-import dev.hivens.packs.api.PackInstance
-import dev.hivens.launch.runtime.loader.LoaderRegistry
-import dev.hivens.launcher.instance.ContentDestination
-import dev.hivens.launcher.instance.takesFromPlayer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -33,8 +27,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
-import java.nio.file.Files
-import java.nio.file.Path
 
 private val log = LoggerFactory.getLogger("dev.hivens.catalogue.Browse")
 
@@ -45,7 +37,7 @@ private val log = LoggerFactory.getLogger("dev.hivens.catalogue.Browse")
  * and a second window browses on its own.
  *
  * The pack installs go into is read off disk here, the one place that owns that work,
- * off the thread that asked. Its folder and what it runs are kept beside the view for
+ * off the thread that asked. What it runs is kept beside the view for
  * the search, which installs into it.
  *
  * The sources come and go with their modules, and the view follows them. A source the
@@ -56,27 +48,12 @@ private val log = LoggerFactory.getLogger("dev.hivens.catalogue.Browse")
 class BrowseState(
     /** Every pack source the modules brought in, in the order the rail lists them, as they change. */
     private val sources: StateFlow<List<SourceView>>,
-    /** The pack with an id, as the library holds it. */
-    private val packOf: suspend (String) -> PackInstance?,
-    /** The folder every pack's folder sits in. */
-    private val instancesDir: Path,
+    /** The pack with an id as somewhere to install into, null for one that is gone. */
+    private val targetOf: suspend (String) -> PackTarget?,
     private val scope: CoroutineScope,
     /** Where the pack is read off disk. */
     private val io: CoroutineDispatcher = Dispatchers.IO,
-    /** The loaders whose builds a loader runs on a Minecraft version. With no launch in the build each runs its own. */
-    private val buildsFor: (loader: String, mcVersion: String) -> List<String> = LoaderRegistry()::buildsFor,
-    /** Whether the source of a pack holds `mods/` to its build. With no packs module nobody states it. */
-    private val keepsMods: (PackOrigin) -> Boolean = { false },
 ) {
-    constructor(
-        sources: StateFlow<List<SourceView>>,
-        packs: PackRepository,
-        instancesDir: Path,
-        scope: CoroutineScope,
-        buildsFor: (loader: String, mcVersion: String) -> List<String>,
-        keepsMods: (PackOrigin) -> Boolean,
-    ) : this(sources, { id -> packs.get(id) }, instancesDir, scope, buildsFor = buildsFor, keepsMods = keepsMods)
-
     private data class State(
         val kind: ProjectKind? = null,
         val origin: String? = null,
@@ -92,7 +69,7 @@ class BrowseState(
     )
 
     /** The chosen pack read off disk: what a widget is shown of it, and where an install goes. */
-    class Resolved(val view: BrowseTarget, val destination: ContentDestination.Pack)
+    class Resolved(val view: BrowseTarget, val destination: PackTarget)
 
     private var state = State()
 
@@ -232,8 +209,8 @@ class BrowseState(
     }
 
     private suspend fun readTarget(id: String) {
-        val pack = try {
-            withContext(io) { packOf(id) }
+        val destination = try {
+            withContext(io) { targetOf(id) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -244,18 +221,15 @@ class BrowseState(
             change { s -> if (s.targetId == id) s.copy(resolved = null) else s }
             return
         }
-        if (pack == null) {
+        if (destination == null) {
             // Deleted while chosen. Nothing can go into it any more.
             change { s -> if (s.targetId == id) s.copy(targetId = null, resolved = null, unlocked = emptySet()) else s }
             return
         }
-        val resolved = withContext(io) {
-            val destination = ContentDestination.Pack.of(pack, instancesDir, keepsMods, buildsFor)
-            Resolved(
-                view = BrowseTarget(pack.id, pack.displayName, destination.mcVersion, destination.loader, kindsFor(destination)),
-                destination = destination,
-            )
-        }
+        val resolved = Resolved(
+            view = BrowseTarget(destination.packId, destination.name, destination.mcVersion, destination.loader, destination.kinds),
+            destination = destination,
+        )
         change { s ->
             if (s.targetId != id) return@change s
             val aim = s.aim?.takeIf { it.packId == id } ?: return@change s.copy(resolved = resolved)
@@ -309,19 +283,5 @@ class BrowseState(
         /** The source packs are listed from: the one picked, else the first brought in, blank with none. */
         fun activeOrigin(picked: String?, origins: List<String>): String =
             picked?.takeIf { it in origins } ?: origins.firstOrNull() ?: ""
-
-        /**
-         * The kinds a pack takes from the player, in the order the rail lists them. A
-         * pack whose source keeps its mods never takes one, and a pack with no loader
-         * runs none, so a row offering to install one there would offer something that
-         * cannot happen.
-         */
-        fun kindsFor(target: ContentDestination.Pack): List<ProjectKind> {
-            val keepsRecord = Files.isDirectory(target.dir) && PackFileRecord.placedIn(target.dir) != null
-            return BROWSE_KINDS.filterNotNull().filter { kind ->
-                target.takesFromPlayer(kind.toContentKind(), keepsRecord) &&
-                    (kind != ProjectKind.Mod || target.runs.isNotEmpty())
-            }
-        }
     }
 }

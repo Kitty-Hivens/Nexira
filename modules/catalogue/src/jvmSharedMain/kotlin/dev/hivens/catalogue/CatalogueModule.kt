@@ -1,7 +1,9 @@
 package dev.hivens.catalogue
 
-import dev.hivens.packs.api.PackWorks
-import dev.hivens.packs.api.PackOrigin
+import dev.hivens.pack.mods.api.PackModsApi
+import dev.hivens.pack.mods.api.ProjectInstall
+import dev.hivens.pack.mods.api.PackTarget
+import dev.hivens.pack.mods.api.PackInstalls
 import dev.hivens.app.files.api.AppFilesApi
 import dev.hivens.app.files.api.AppFiles
 import dev.hivens.cache.CacheConfig
@@ -17,8 +19,6 @@ import dev.hivens.catalogue.api.GameVersionGroup
 import dev.hivens.catalogue.api.OpenProject
 import dev.hivens.catalogue.api.PackSourceContribution
 import dev.hivens.catalogue.api.PackSources
-import dev.hivens.catalogue.api.ProjectBuild
-import dev.hivens.catalogue.api.ProjectBuilds
 import dev.hivens.catalogue.api.ProjectHit
 import dev.hivens.catalogue.api.ProjectIcons
 import dev.hivens.catalogue.api.ProjectLink
@@ -32,18 +32,13 @@ import dev.hivens.catalogue.api.SearchFilter
 import dev.hivens.catalogue.api.SearchResults
 import dev.hivens.catalogue.api.SearchStatus
 import dev.hivens.packs.api.PackRepository
-import dev.hivens.packs.api.PackInstance
 import dev.hivens.launch.api.LaunchApi
 import dev.hivens.launch.api.RuntimeChoices
 import dev.hivens.launch.api.loader.LoaderMods
 import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launcher.cache.CacheFactory
 import dev.hivens.launcher.cache.FileHashes
-import dev.hivens.launcher.instance.ContentDestination
-import dev.hivens.launcher.instance.InstallTargets
 import dev.hivens.pack.scan.InstanceContentScanner
-import dev.hivens.launcher.instance.ModInstaller
-import dev.hivens.launcher.instance.chooseBuild
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.scope.KeyContribution
 import dev.hivens.scope.LevelContext
@@ -74,13 +69,14 @@ object CatalogueModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(CatalogueModule::class.java, CatalogueApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION)
 
-    // The record an install answers with, which the packs API publishes. Used and not required: a build
-    // that carries no packs module lists packs all the same and installs nothing. The launch answers what a loader
+    // The record an install answers with, which the packs API publishes, and what puts a project into a pack. Used and
+    // not required: a build that carries neither lists packs all the same and installs nothing. The launch answers what a loader
     // makes of mods, and without it each loader runs the builds made for it.
     override val uses: Map<String, ApiVersion> = mapOf(
         AppFilesApi.ID to AppFilesApi.VERSION,
         PacksApi.ID to PacksApi.VERSION,
         LaunchApi.ID to LaunchApi.VERSION,
+        PackModsApi.ID to PackModsApi.VERSION,
     )
 
     // The sources: every module, compiled in or a jar, brings its own as one of these.
@@ -163,11 +159,8 @@ object CatalogueKeysContribution : KeyContribution {
             val host = context.services
             BrowseState(
                 sources = context.services.get<SourceShelf>().views,
-                packs = host.get<PackRepository>(),
-                instancesDir = host.instancesDir(),
+                targetOf = { id -> host.find<PackInstalls>()?.targetOf(id) },
                 scope = context.coroutineScope,
-                buildsFor = host::buildsFor,
-                keepsMods = host::keepsMods,
             )
         }
         keys.service(ScopeLevel.Window) { context ->
@@ -187,7 +180,8 @@ object CatalogueKeysContribution : KeyContribution {
         }
         keys.service(ScopeLevel.Window) { context -> OpenProjects(context.services.get<PageNames>()) }
         keys.service(ScopeLevel.Window) { context ->
-            InstallChoices(EngineInstallWork(context.services), context.coroutineScope, context.services.get<CatalogueWork>().scope)
+            val shelf = context.services.get<SourceShelf>()
+            InstallChoices({ source -> shelf.projects(source)?.builds }, context.services.find<PackInstalls>(), context.coroutineScope, context.services.get<CatalogueWork>().scope)
         }
 
         // ── Page ────────────────────────────────────────────────────────
@@ -203,7 +197,7 @@ object CatalogueKeysContribution : KeyContribution {
                 versionTags = context.services.get<GameVersionList>(),
                 scope = context.coroutineScope,
                 work = context.services.get<CatalogueWork>().scope,
-                pageInstall = host.find<ModInstaller>()?.let(::InstallerPageInstall),
+                installs = host.find<PackInstalls>(),
                 listedAs = context.services.get<Listed>().let { listed -> { ref -> listed.of(ref.source, ref.id) } },
                 modsOf = host::modsOf,
             )
@@ -353,18 +347,12 @@ private fun LevelServices.instancesDir(): Path = InstanceFolders.under(AppFiles.
 private fun LevelServices.modsOf(loader: String?, mcVersion: String): LoaderMods =
     find<RuntimeChoices>()?.mods(loader, mcVersion) ?: LoaderRegistry().modsFor(loader, mcVersion)
 
-/** The loaders whose builds of a mod [loader] runs on [mcVersion]. */
-private fun LevelServices.buildsFor(loader: String, mcVersion: String): List<String> = modsOf(loader, mcVersion).builds
-
-/** Whether the source [origin] holds the mods of its packs to their build, as the source states it now. */
-private fun LevelServices.keepsMods(origin: PackOrigin): Boolean = find<PackWorks>()?.work(origin)?.keepsModsToTheBuild == true
-
 private val log = LoggerFactory.getLogger("dev.hivens.catalogue.Module")
 
 /**
  * A project search as the window's search asks for one: the search and the builds from the
  * project source that searches the type, and the install of a build into the target pack and
- * what that pack holds from the engine.
+ * what that pack holds from what puts projects into packs.
  */
 internal class ShelfProjects(private val shelf: SourceShelf, private val host: LevelServices) : ProjectCatalogue {
     override fun sourceOf(type: String): String? = shelf.searching(type)?.id
@@ -378,31 +366,17 @@ internal class ShelfProjects(private val shelf: SourceShelf, private val host: L
         return source.listing.search(type, query, filters, offset, limit, sort)
     }
 
-    override suspend fun installNewest(type: String, projectId: String, pack: ContentDestination.Pack): ModInstaller.Outcome? {
+    override suspend fun installNewest(type: String, projectId: String, pack: PackTarget): ProjectInstall? {
         val source = shelf.searching(type)
         val builds = source?.listing?.builds ?: throw SourceCannotInstall(source?.id)
-        return chooseBuild(builds.of(projectId), pack.mcVersion, pack.runs)
-            ?.let { host.get<ModInstaller>().install(pack.dir, builds, it, pack.mcVersion, pack.loader) }
+        val installs = host.get<PackInstalls>()
+        return installs.newest(pack, builds.of(projectId))?.let { installs.install(pack, builds, it) }
     }
 
-    override suspend fun presentProjects(type: String, dir: Path): Set<String> =
-        shelf.searching(type)?.listing?.builds?.let { host.get<ModInstaller>().presentProjects(dir, it) }.orEmpty()
-}
+    override suspend fun presentProjects(type: String, pack: PackTarget): Set<String> =
+        shelf.searching(type)?.listing?.builds?.let { host.find<PackInstalls>()?.present(pack, it) }.orEmpty()
 
-/** The engine as the install that asks where needs it. */
-internal class EngineInstallWork(private val host: LevelServices) : InstallWork {
-    override fun buildsOf(source: String): ProjectBuilds? = host.get<SourceShelf>().projects(source)?.builds
-
-    override suspend fun candidates(projectId: String, listing: List<ProjectBuild>): List<InstallTargets.Candidate> =
-        host.get<InstallTargets>().forProject(projectId, listing)
-
-    override suspend fun install(dir: Path, source: ProjectBuilds, build: ProjectBuild, mc: String, loader: String): ModInstaller.Outcome =
-        host.get<ModInstaller>().install(dir, source, build, mc, loader)
-
-    override suspend fun packOf(id: String): PackInstance? = host.get<PackRepository>().get(id)
-
-    override fun destinationOf(pack: PackInstance): ContentDestination.Pack =
-        ContentDestination.Pack.of(pack, host.instancesDir(), host::keepsMods, host::buildsFor)
+    override suspend fun stampOf(pack: PackTarget): String? = host.find<PackInstalls>()?.stampOf(pack)
 }
 
 /** What the palette shows the results on: one project, found. */

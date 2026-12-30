@@ -19,7 +19,7 @@ import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.console.api.ConsoleApi
 import dev.hivens.filepicker.api.FilePickerApi
 import dev.hivens.i18n.api.I18nApi
-import dev.hivens.launch.InstanceWorkRegistry
+import dev.hivens.packs.api.InstanceWorkRegistry
 import dev.hivens.launch.api.LaunchApi
 import dev.hivens.launch.api.LaunchKeys
 import dev.hivens.launch.api.LaunchView

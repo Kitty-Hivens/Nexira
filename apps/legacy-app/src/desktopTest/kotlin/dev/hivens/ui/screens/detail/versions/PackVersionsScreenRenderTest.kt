@@ -34,7 +34,7 @@ import dev.hivens.packs.api.UpdateCheck
 import dev.hivens.packs.api.UpdateDirection
 import dev.hivens.packs.api.UpdateOutcome
 import dev.hivens.packs.api.UpdatePlan
-import dev.hivens.launch.RunningPackSource
+import dev.hivens.packs.api.RunningPackSource
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.themes.Themes
 import dev.hivens.ui.theme.NxThemed

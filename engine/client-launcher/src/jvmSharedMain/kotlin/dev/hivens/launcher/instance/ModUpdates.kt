@@ -1,5 +1,6 @@
 package dev.hivens.launcher.instance
 
+import dev.hivens.catalogue.api.BuildFile
 import dev.hivens.pack.content.ContentRef
 import dev.hivens.catalogue.api.BuildDependency
 import dev.hivens.catalogue.api.DependencyKind
@@ -143,3 +144,14 @@ fun pinnedRequirements(dependencies: List<BuildDependency>): List<BuildDependenc
  */
 fun isBehind(installed: ProjectBuild, pinned: ProjectBuild): Boolean =
     installed.id != pinned.id && comparePublished(installed.datePublished, pinned.datePublished) < 0
+
+/** The file of a build an install takes, with what fetches it and what proves it. */
+data class InstallableFile(val filename: String, val url: String, val sha1: String, val size: Long)
+
+/** [ProjectBuild.file] where its source says both where it is fetched and what its bytes have to be, else null. */
+val ProjectBuild.installable: InstallableFile? get() = file?.installable
+
+private val BuildFile.installable: InstallableFile?
+    get() {
+        return InstallableFile(filename, url ?: return null, sha1 ?: return null, size)
+    }

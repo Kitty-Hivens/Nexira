@@ -1,5 +1,6 @@
-package dev.hivens.launcher.instance
+package dev.hivens.pack.mods
 
+import dev.hivens.launch.InstanceWorkMarks
 import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.pack.content.InstanceContentManager
@@ -21,8 +22,8 @@ import dev.hivens.manifest.fileManifestOf
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
-import dev.hivens.launch.InstanceWorkRegistry
-import dev.hivens.launch.RunningPackSource
+import dev.hivens.packs.api.InstanceWorkRegistry
+import dev.hivens.packs.api.RunningPackSource
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.test.testTransferEngine
 import dev.hivens.transfer.TransferEngine
@@ -101,7 +102,7 @@ class ModInstallerTest {
     private val running = object : RunningPackSource {
         override val runningPackInstanceId: StateFlow<String?> = runningId
     }
-    private val work = InstanceWorkRegistry()
+    private val work = InstanceWorkMarks()
 
     /** A registered pack and its folder. */
     private class Pack(val id: String, val dir: Path)

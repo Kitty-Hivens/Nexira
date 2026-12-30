@@ -1,17 +1,17 @@
 package dev.hivens.packs.sources
 
+import dev.hivens.launch.InstanceWorkMarks
 import dev.hivens.packs.api.OperationStatus
 import dev.hivens.packs.api.PackOperationKind
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
-import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.packs.PackInstallCoordinator
 import dev.hivens.packs.PackOperationService
 import dev.hivens.packs.instance.InstanceSizeService
 import dev.hivens.packs.instance.PackInstanceService
-import dev.hivens.launch.RunningPackSource
+import dev.hivens.packs.api.RunningPackSource
 import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.packs.api.ReattachConfirmation
@@ -89,7 +89,7 @@ class SourceRefusalsTest {
         running = object : RunningPackSource {
             override val runningPackInstanceId: StateFlow<String?> = MutableStateFlow(null)
         },
-        work = InstanceWorkRegistry(),
+        work = InstanceWorkMarks(),
         snapshots = PackSnapshotService(dir, Json),
         journal = ApplyJournal(dir, Json),
         sizes = InstanceSizeService(dir, scope),
@@ -143,7 +143,7 @@ class SourceRefusalsTest {
 
     @Test
     fun `an operation a source refuses ends on the refusal, not on success or a failure`() {
-        val operations = PackOperationService(scope, InstanceSizeService(dir, scope), InstanceWorkRegistry())
+        val operations = PackOperationService(scope, InstanceSizeService(dir, scope), InstanceWorkMarks())
         val updater = RoutingPackUpdater(sources)
         val listed = pack(shelf)
         operations.start(listed, PackOperationKind.Update) { _ ->

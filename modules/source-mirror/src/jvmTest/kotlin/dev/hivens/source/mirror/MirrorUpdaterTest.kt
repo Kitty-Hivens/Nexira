@@ -1,5 +1,6 @@
 package dev.hivens.source.mirror
 
+import dev.hivens.launch.InstanceWorkMarks
 import dev.hivens.packs.api.toggles
 import dev.hivens.pack.content.Switched
 import dev.hivens.pack.content.ModRoster
@@ -20,7 +21,6 @@ import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
 import dev.hivens.packs.api.latest
 import dev.hivens.manifest.flatten
-import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.packs.api.CompatChange
 import dev.hivens.packs.api.ReattachBasis
 import dev.hivens.packs.api.ReattachConfirmation
@@ -31,7 +31,7 @@ import dev.hivens.packs.api.UpdateOutcome
 import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.packs.instance.InstanceSizeService
 import dev.hivens.packs.instance.PackInstanceService
-import dev.hivens.launch.RunningPackSource
+import dev.hivens.packs.api.RunningPackSource
 import dev.hivens.clock.SystemClock
 import dev.hivens.launcher.cache.CacheFactory
 import dev.hivens.launcher.sources.EngineSources
@@ -208,7 +208,7 @@ class MirrorUpdaterTest {
             running = object : RunningPackSource {
                 override val runningPackInstanceId: StateFlow<String?> = MutableStateFlow(null)
             },
-            work = InstanceWorkRegistry(),
+            work = InstanceWorkMarks(),
             snapshots = snapshots,
             journal = journal,
             sizes = InstanceSizeService(dataDir, CoroutineScope(Dispatchers.Unconfined)),
@@ -935,7 +935,7 @@ class MirrorUpdaterTest {
         // What a crash right after the commit leaves: the marker the guard clears last.
         h.journal.begin(PendingApply(back.id, back.instanceDirName, snapshot.id, V1, V1, listOf("mods/extra.jar", "mods/req.jar"), 1L))
 
-        ApplyRecovery(h.snapshots, h.repo, h.journal, h.dataDir, InstanceWorkRegistry()).recoverInterrupted()
+        ApplyRecovery(h.snapshots, h.repo, h.journal, h.dataDir, InstanceWorkMarks()).recoverInterrupted()
 
         val record = h.repo.get("i1")!!
         assertEquals(PackOrigin.Local, record.packRef.origin)

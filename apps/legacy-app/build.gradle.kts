@@ -221,6 +221,7 @@ kotlin {
                 runtimeOnly(project(":modules:source-mirror"))
                 runtimeOnly(project(":modules:source-modrinth"))
                 runtimeOnly(project(":modules:format-curseforge"))
+                runtimeOnly(project(":modules:pack-mods"))
                 runtimeOnly(project(":modules:system-info"))
                 runtimeOnly(project(":modules:title-bar"))
                 runtimeOnly(project(":modules:update"))
@@ -384,6 +385,7 @@ kotlin {
         // in fakes from sibling modules.
         getByName("desktopTest") {
             dependencies {
+                implementation(project(":modules:pack-mods-api"))
                 // The tests stand for the whole assembly, so they name the parts it is made of.
                 implementation(project(":host:audio-api"))
                 implementation(project(":host:clipboard-sdl"))

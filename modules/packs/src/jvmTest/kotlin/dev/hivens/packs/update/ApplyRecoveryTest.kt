@@ -1,5 +1,6 @@
 package dev.hivens.packs.update
 
+import dev.hivens.launch.InstanceWorkMarks
 import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.pack.apply.PendingApply
 import dev.hivens.pack.apply.PackSnapshotService
@@ -7,7 +8,6 @@ import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackReference
 import dev.hivens.files.DirectoryLock
-import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.pack.apply.reattachArchiveDir
 import dev.hivens.launcher.sources.EngineSources
 import kotlinx.coroutines.CancellationException
@@ -98,7 +98,7 @@ class ApplyRecoveryTest {
         // crash interrupted, and a session played after the snapshot was taken.
         repo.put(preUpdate.copy(pinnedPackVersion = "6", playtimeSeconds = 900, notes = "after"))
 
-        val recovered = ApplyRecovery(snapshots, repo, journal, dataDir, InstanceWorkRegistry()).recoverInterrupted()
+        val recovered = ApplyRecovery(snapshots, repo, journal, dataDir, InstanceWorkMarks()).recoverInterrupted()
 
         assertEquals(listOf(dir), recovered)
         assertEquals("old-a", Files.readString(modsDir.resolve("a.jar")), "captured file restored to pre-update bytes")
@@ -128,7 +128,7 @@ class ApplyRecoveryTest {
         val entry = PendingApply("1", dir, snap.id, "5", "6", managed.toList(), 100L)
         journal.begin(entry)
 
-        val recovery = ApplyRecovery(snapshots, CancellingRepo(instance("1", dir)), journal, dataDir, InstanceWorkRegistry())
+        val recovery = ApplyRecovery(snapshots, CancellingRepo(instance("1", dir)), journal, dataDir, InstanceWorkMarks())
         val outcome = runCatching { recovery.recoverInterrupted() }
 
         assertTrue(outcome.exceptionOrNull() is CancellationException, "the cancellation must propagate, not be logged as a failure")
@@ -172,7 +172,7 @@ class ApplyRecoveryTest {
         }
         advanceUntilIdle()
 
-        val recovery = ApplyRecovery(snapshots, FakeRepo(), journal, dataDir, InstanceWorkRegistry(), io = StandardTestDispatcher(testScheduler))
+        val recovery = ApplyRecovery(snapshots, FakeRepo(), journal, dataDir, InstanceWorkMarks(), io = StandardTestDispatcher(testScheduler))
         var recovered: List<String>? = null
         launch { recovered = recovery.recoverInterrupted() }
         advanceUntilIdle()
@@ -191,7 +191,7 @@ class ApplyRecoveryTest {
     @Test
     fun `only the first pass of a process clears the kept reattach archives`() = runTest {
         val dataDir = Files.createTempDirectory("rec5")
-        val recovery = ApplyRecovery(PackSnapshotService(dataDir, json), FakeRepo(), ApplyJournal(dataDir, json), dataDir, InstanceWorkRegistry())
+        val recovery = ApplyRecovery(PackSnapshotService(dataDir, json), FakeRepo(), ApplyJournal(dataDir, json), dataDir, InstanceWorkMarks())
         val leftover = Files.createDirectories(reattachArchiveDir(dataDir, "old").resolve("preview-1"))
 
         recovery.recoverInterrupted()
@@ -209,7 +209,7 @@ class ApplyRecoveryTest {
         val journal = ApplyJournal(dataDir, json)
         journal.begin(PendingApply("1", "gone", "missing-snap", "5", "6", listOf("mods/a.jar"), 100L))
 
-        val recovered = ApplyRecovery(PackSnapshotService(dataDir, json), FakeRepo(), journal, dataDir, InstanceWorkRegistry()).recoverInterrupted()
+        val recovered = ApplyRecovery(PackSnapshotService(dataDir, json), FakeRepo(), journal, dataDir, InstanceWorkMarks()).recoverInterrupted()
 
         assertTrue(recovered.isEmpty())
         assertTrue(journal.listPending().isEmpty(), "unrecoverable marker cleared so it does not loop every boot")
@@ -230,7 +230,7 @@ class ApplyRecoveryTest {
         val held = dataDir.resolve("snapshots").resolve(dir).resolve("snap-1/files/mods/a.jar")
         val aside = Files.move(held, dataDir.resolve("aside.jar"))
         journal.begin(PendingApply("1", dir, snap.id, "5", "6", listOf("mods/a.jar"), 100L))
-        suspend fun start() = ApplyRecovery(snapshots, repo, journal, dataDir, InstanceWorkRegistry()).recoverInterrupted()
+        suspend fun start() = ApplyRecovery(snapshots, repo, journal, dataDir, InstanceWorkMarks()).recoverInterrupted()
 
         assertTrue(start().isEmpty())
         assertEquals(listOf(1), journal.listPending().map { it.tries })

@@ -5,10 +5,10 @@ import dev.hivens.catalogue.api.PackSources
 import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.Translations
 import dev.hivens.i18n.api.Translator
-import dev.hivens.launch.InstanceWorkRegistry
+import dev.hivens.packs.api.InstanceWorkRegistry
 import dev.hivens.launch.LaunchStates
 import dev.hivens.launch.LauncherController
-import dev.hivens.launch.RunningPackSource
+import dev.hivens.packs.api.RunningPackSource
 import dev.hivens.launch.runtime.loader.LoaderShelf
 import dev.hivens.launcher.imports.LocalPackCreator
 import dev.hivens.pack.apply.ApplyJournal

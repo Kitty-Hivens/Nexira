@@ -1,5 +1,6 @@
 package dev.hivens.packs.update
 
+import dev.hivens.launch.InstanceWorkMarks
 import dev.hivens.pack.apply.InstanceRemovedException
 import dev.hivens.packs.api.InstanceWork
 import dev.hivens.packs.api.PackBuild
@@ -7,7 +8,6 @@ import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
-import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.packs.api.CompatChange
 import dev.hivens.packs.api.PackSnapshot
 import dev.hivens.packs.api.PackUpdateSettings
@@ -95,7 +95,7 @@ class PackAutoUpdateServiceTest {
         val updater = FakeUpdater(
             mapOf("green" to available(CompatChange.Same), "amber" to available(CompatChange.McBump)),
         )
-        val service = PackAutoUpdateService(repo, updater, { settings(amber = RuntimeChangePolicy.Ask) }, InstanceWorkRegistry(), { null })
+        val service = PackAutoUpdateService(repo, updater, { settings(amber = RuntimeChangePolicy.Ask) }, InstanceWorkMarks(), { null })
 
         service.runOnce()
 
@@ -111,7 +111,7 @@ class PackAutoUpdateServiceTest {
         suspend fun pendingUnder(amber: RuntimeChangePolicy): PackUpdateView.Pending {
             val repo = FakeRepo(listOf(instance("amber")))
             val updater = FakeUpdater(mapOf("amber" to available(CompatChange.McBump)))
-            val service = PackAutoUpdateService(repo, updater, { settings(amber = amber) }, InstanceWorkRegistry(), { null })
+            val service = PackAutoUpdateService(repo, updater, { settings(amber = amber) }, InstanceWorkMarks(), { null })
             service.runOnce()
             assertTrue(updater.applied.isEmpty(), "$amber must not apply an amber change")
             return service.statuses.value["amber"] as PackUpdateView.Pending
@@ -136,7 +136,7 @@ class PackAutoUpdateServiceTest {
                 "free" to available(CompatChange.Same),
             ),
         )
-        val work = InstanceWorkRegistry()
+        val work = InstanceWorkMarks()
         val release = CompletableDeferred<Unit>()
         val holder = launch { work.during("busy", InstanceWork.Repair) { release.await() } }
         runCurrent()
@@ -151,7 +151,7 @@ class PackAutoUpdateServiceTest {
     @Test
     fun `an applying update marks its pack as busy while it runs`() = runTest {
         val repo = FakeRepo(listOf(instance("green")))
-        val work = InstanceWorkRegistry()
+        val work = InstanceWorkMarks()
         var seen: InstanceWork? = null
         val updater = object : PackUpdater by FakeUpdater(mapOf("green" to available(CompatChange.Same))) {
             override suspend fun applyUpdate(
@@ -178,7 +178,7 @@ class PackAutoUpdateServiceTest {
     @Test
     fun `work or a launch that starts while the check is out leaves the update for the next pass`() = runTest {
         val repo = FakeRepo(listOf(instance("installing"), instance("launched")))
-        val work = InstanceWorkRegistry()
+        val work = InstanceWorkMarks()
         var running: String? = null
         val fake = FakeUpdater(mapOf("installing" to available(CompatChange.Same), "launched" to available(CompatChange.Same)))
         val updater = object : PackUpdater by fake {
@@ -215,7 +215,7 @@ class PackAutoUpdateServiceTest {
                 return fake.checkForUpdate(instance, forceRefresh)
             }
         }
-        val service = PackAutoUpdateService(repo, updater, { settings() }, InstanceWorkRegistry(), { null })
+        val service = PackAutoUpdateService(repo, updater, { settings() }, InstanceWorkMarks(), { null })
 
         service.runOnce()
 
@@ -234,7 +234,7 @@ class PackAutoUpdateServiceTest {
                 progress: ((Int, Int, String) -> Unit)?,
             ): UpdateOutcome = throw InstanceRemovedException(instance)
         }
-        val service = PackAutoUpdateService(repo, updater, { settings() }, InstanceWorkRegistry(), { null })
+        val service = PackAutoUpdateService(repo, updater, { settings() }, InstanceWorkMarks(), { null })
 
         service.runOnce()
 
@@ -245,7 +245,7 @@ class PackAutoUpdateServiceTest {
     fun `amber applies under snapshot-then-apply`() = runTest {
         val repo = FakeRepo(listOf(instance("amber")))
         val updater = FakeUpdater(mapOf("amber" to available(CompatChange.LoaderSwap)))
-        val service = PackAutoUpdateService(repo, updater, { settings(amber = RuntimeChangePolicy.SnapshotThenApply) }, InstanceWorkRegistry(), { null })
+        val service = PackAutoUpdateService(repo, updater, { settings(amber = RuntimeChangePolicy.SnapshotThenApply) }, InstanceWorkMarks(), { null })
 
         service.runOnce()
 
@@ -257,7 +257,7 @@ class PackAutoUpdateServiceTest {
     fun `a pinned instance is skipped whatever its source offers`() = runTest {
         val repo = FakeRepo(listOf(instance("pinned", followLatest = false)))
         val updater = FakeUpdater(mapOf("pinned" to available(CompatChange.Same)))
-        val service = PackAutoUpdateService(repo, updater, { settings() }, InstanceWorkRegistry(), { null })
+        val service = PackAutoUpdateService(repo, updater, { settings() }, InstanceWorkMarks(), { null })
 
         service.runOnce()
 
@@ -273,7 +273,7 @@ class PackAutoUpdateServiceTest {
         // learns to update is not silently left out of this loop.
         val repo = FakeRepo(listOf(instance("local", origin = PackOrigin.Local)))
         val updater = FakeUpdater(mapOf("local" to available(CompatChange.Same)), unhandled = setOf("local"))
-        val service = PackAutoUpdateService(repo, updater, { settings() }, InstanceWorkRegistry(), { null })
+        val service = PackAutoUpdateService(repo, updater, { settings() }, InstanceWorkMarks(), { null })
 
         service.runOnce()
 
@@ -287,7 +287,7 @@ class PackAutoUpdateServiceTest {
         // a Modrinth instance was never even checked no matter what could update it.
         val repo = FakeRepo(listOf(instance("mr", origin = EngineSources.Modrinth)))
         val updater = FakeUpdater(mapOf("mr" to available(CompatChange.Same)))
-        val service = PackAutoUpdateService(repo, updater, { settings() }, InstanceWorkRegistry(), { null })
+        val service = PackAutoUpdateService(repo, updater, { settings() }, InstanceWorkMarks(), { null })
 
         service.runOnce()
 
@@ -298,7 +298,7 @@ class PackAutoUpdateServiceTest {
     fun `disabled setting is a no-op`() = runTest {
         val repo = FakeRepo(listOf(instance("green")))
         val updater = FakeUpdater(mapOf("green" to available(CompatChange.Same)))
-        val service = PackAutoUpdateService(repo, updater, { settings(auto = false) }, InstanceWorkRegistry(), { null })
+        val service = PackAutoUpdateService(repo, updater, { settings(auto = false) }, InstanceWorkMarks(), { null })
 
         service.runOnce()
 
@@ -316,7 +316,7 @@ class PackAutoUpdateServiceTest {
                 return fake.checkForUpdate(instance, forceRefresh)
             }
         }
-        val service = PackAutoUpdateService(repo, updater, { settings() }, InstanceWorkRegistry(), { null })
+        val service = PackAutoUpdateService(repo, updater, { settings() }, InstanceWorkMarks(), { null })
 
         service.runOnce()
 

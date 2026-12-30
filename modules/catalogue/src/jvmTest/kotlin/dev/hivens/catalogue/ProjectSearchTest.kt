@@ -1,24 +1,17 @@
 package dev.hivens.catalogue
 
+import dev.hivens.pack.mods.api.ProjectInstall
 import dev.hivens.catalogue.api.BrowseSort
 import dev.hivens.catalogue.api.InstallProblem
 import dev.hivens.catalogue.api.InstallRefusal
 import dev.hivens.catalogue.api.ProjectHit
 import dev.hivens.catalogue.api.ProjectKind
 import dev.hivens.catalogue.api.ScrollMark
-import dev.hivens.packs.api.InstanceWork
-import dev.hivens.packs.api.PackInstance
-import dev.hivens.packs.api.PackOrigin
-import dev.hivens.packs.api.PackReference
-import dev.hivens.launcher.instance.ContentDestination
-import dev.hivens.launcher.instance.ContentInstaller
-import dev.hivens.launcher.instance.ModInstaller
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import java.io.IOException
-import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -36,19 +29,15 @@ class ProjectSearchTest {
 
     /** An install that landed, reporting what the instance holds afterwards. */
     private fun landed(vararg present: String) =
-        ModInstaller.Outcome(installed = listOf("mod.jar"), present = present.toSet())
+        ProjectInstall(present = present.toSet())
 
-    private val nothing = ModInstaller.Outcome()
+    private val nothing = ProjectInstall(problem = InstallProblem.NotLanded)
 
-    private val destination = ContentDestination.Pack.of(
-        PackInstance(id = "p", packRef = PackReference(PackOrigin.Local, "p"), displayName = "Probe", instanceDirName = "probe", createdAtEpoch = 0L),
-        Path.of("/tmp/nexira-test-data/instances"),
-        { false },
-    ) { _, _ -> emptyList() }
+    private val destination = target("p")
 
     private fun state(
         search: suspend (String, Int, Int, Collection<String>) -> List<ProjectHit> = { _, _, _, _ -> emptyList() },
-        install: suspend (String) -> ModInstaller.Outcome? = { landed(it) },
+        install: suspend (String) -> ProjectInstall? = { landed(it) },
         present: suspend () -> Set<String> = { emptySet() },
         hideInstalled: Boolean = false,
     ) = ProjectSearch(ProjectKind.Mod, destination, search, install, present, hideInstalled)
@@ -104,7 +93,7 @@ class ProjectSearchTest {
 
     @Test
     fun `an install the pack refused says why`() = runTest {
-        val state = state(install = { ModInstaller.Outcome(refusal = ContentInstaller.Refusal.Busy(InstanceWork.Update)) })
+        val state = state(install = { ProjectInstall(problem = InstallProblem.Refused(InstallRefusal.Busy)) })
 
         state.install("jei")
 
@@ -288,7 +277,7 @@ class ProjectSearchTest {
         installInto = { landed(it) },
         presentProjects = present,
         session = session,
-        keyOf = { q -> ProjectSnapshots.Key("mod", q, BrowseSort.Relevance, emptySet(), destination.instanceId, hiding = false) },
+        keyOf = { q -> ProjectSnapshots.Key("mod", q, BrowseSort.Relevance, emptySet(), destination.packId, hiding = false) },
         contentStamp = { stamp() },
     )
 
@@ -436,7 +425,7 @@ class ProjectSearchTest {
         clock.now = 20
         left.install("j3")
 
-        val key = ProjectSnapshots.Key("mod", "j", BrowseSort.Relevance, emptySet(), destination.instanceId, hiding = false)
+        val key = ProjectSnapshots.Key("mod", "j", BrowseSort.Relevance, emptySet(), destination.packId, hiding = false)
         assertEquals(31, session.get(key)?.results?.size, "the longer list the screen came back to is kept")
     }
 
@@ -453,7 +442,7 @@ class ProjectSearchTest {
             installInto = { landed(it) },
             presentProjects = { emptySet() },
             session = session,
-            keyOf = { q -> ProjectSnapshots.Key("mod", q, BrowseSort.Relevance, emptySet(), destination.instanceId, hiding = false) },
+            keyOf = { q -> ProjectSnapshots.Key("mod", q, BrowseSort.Relevance, emptySet(), destination.packId, hiding = false) },
             changed = { changes++ },
         )
         state.search("j")

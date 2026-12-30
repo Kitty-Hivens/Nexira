@@ -119,7 +119,7 @@ It is a library and not a contract: there is nothing in it to implement, only co
 To use another module's API, for example the packs, the accounts, the catalogue or the language module, name it in the manifest beside the other attributes:
 
 ```kotlin
-"Nexira-Module-Requires" to "nexira.nx.ui=2.3, nexira.i18n=2.0, nexira.themes=3.0, nexira.packs=8.1, nexira.accounts=6.0, nexira.catalogue=7.1",
+"Nexira-Module-Requires" to "nexira.nx.ui=2.3, nexira.i18n=2.0, nexira.themes=3.0, nexira.packs=8.2, nexira.accounts=6.0, nexira.catalogue=7.1",
 ```
 
 | API id                     | Artifact                        | Package                            | What it is for                                                                                                                                                    |
@@ -138,6 +138,7 @@ To use another module's API, for example the packs, the accounts, the catalogue 
 | `nexira.sessions`          | `:modules:sessions-api`         | `dev.hivens.sessions.api`          | The games running now                                                                                                                                             |
 | `nexira.diagnostics`       | `:modules:diagnostics-api`      | `dev.hivens.diagnostics.api`       | Making the bundle a person sends with a report, and writing a crash down                                                                                          |
 | `nexira.worlds`            | `:modules:worlds-api`           | `dev.hivens.worlds.api`            | The worlds and servers of each installed pack, who plays on a server, and the widget that shows them                                                              |
+| `nexira.pack.mods`         | `:modules:pack-mods-api`        | `dev.hivens.pack.mods.api`         | Which packs a project could go into, and putting it there.                                                                                                        |
 | `nexira.news`              | `:modules:news-api`             | `dev.hivens.news.api`              | The news channels with what is loaded of each, loading more, and bringing a channel of your own                                                                   |
 | `nexira.background`        | `:modules:background-api`       | `dev.hivens.background.api`        | The wallpaper, its settings, taking a picked one in, and bringing a background                                                                                    |
 | `nexira.notices`           | `:modules:notices-api`          | `dev.hivens.notices.api`           | Posting notices and their history                                                                                                                                 |
@@ -165,7 +166,7 @@ Each entry is an API id and the version you compiled against. An API you name is
 
 ```kotlin
 "Nexira-Module-Requires" to "nexira.catalogue=7.1",
-"Nexira-Module-Uses" to "nexira.packs=8.1",
+"Nexira-Module-Uses" to "nexira.packs=8.2",
 ```
 
 A module can also be required by its id. It offers itself by it where its manifest states a version of its own, `"Nexira-Module-Version" to "1.0"`, and there need be no API behind it.

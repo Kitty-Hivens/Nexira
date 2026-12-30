@@ -7,8 +7,8 @@ import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
 import dev.hivens.files.DirectoryLock
 import dev.hivens.files.deleteTree as deleteEntry
-import dev.hivens.launch.InstanceWorkRegistry
-import dev.hivens.launch.RunningPackSource
+import dev.hivens.packs.api.InstanceWorkRegistry
+import dev.hivens.packs.api.RunningPackSource
 import dev.hivens.packs.api.PackArt
 import dev.hivens.packs.sources.SourceCannotException
 import dev.hivens.packs.sources.SourceMissingException

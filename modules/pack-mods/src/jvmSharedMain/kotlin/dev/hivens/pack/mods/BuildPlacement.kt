@@ -1,7 +1,7 @@
-package dev.hivens.launcher.instance
+package dev.hivens.pack.mods
 
+import dev.hivens.launcher.instance.installable
 import dev.hivens.catalogue.api.BuildContent
-import dev.hivens.catalogue.api.BuildFile
 import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.VersionChannel
 import dev.hivens.catalogue.api.UpdateChannel
@@ -17,7 +17,7 @@ import dev.hivens.pack.content.ContentKind
  */
 
 /** Why a build has no place in a pack. */
-enum class PlacementRefusal {
+internal enum class PlacementRefusal {
     /** A mod for a loader the pack does not run, or any mod in a pack that runs none. */
     WrongLoader,
 
@@ -35,7 +35,7 @@ enum class PlacementRefusal {
 }
 
 /** Where a build goes: a content folder, or nowhere and why. */
-sealed interface Placement {
+internal sealed interface Placement {
     data class Into(val kind: ContentKind) : Placement
     data class Refused(val reason: PlacementRefusal) : Placement
 }
@@ -51,7 +51,7 @@ sealed interface Placement {
  * A modpack comes before all of it, since a source may list one under the loaders
  * its pack runs, and read by loaders alone a Fabric modpack is a Fabric mod.
  */
-fun ProjectBuild.placementIn(runs: List<String>): Placement {
+internal fun ProjectBuild.placementIn(runs: List<String>): Placement {
     val named = loaders.map { it.lowercase() }
     return when {
         BuildContent.Modpack in content -> Placement.Refused(PlacementRefusal.Modpack)
@@ -65,17 +65,6 @@ fun ProjectBuild.placementIn(runs: List<String>): Placement {
     }
 }
 
-/** The file of a build an install takes, with what fetches it and what proves it. */
-data class InstallableFile(val filename: String, val url: String, val sha1: String, val size: Long)
-
-/** [ProjectBuild.file] where its source says both where it is fetched and what its bytes have to be, else null. */
-val ProjectBuild.installable: InstallableFile? get() = file?.installable
-
-private val BuildFile.installable: InstallableFile?
-    get() {
-        return InstallableFile(filename, url ?: return null, sha1 ?: return null, size)
-    }
-
 /**
  * The build of a project a pack should take from [listing], or null when none
  * runs there.
@@ -87,7 +76,7 @@ private val BuildFile.installable: InstallableFile?
  * its newest beta. The listing's own order is not trusted, since no source
  * promises one.
  */
-fun chooseBuild(
+internal fun chooseBuild(
     listing: List<ProjectBuild>,
     mcVersion: String,
     runs: List<String>,

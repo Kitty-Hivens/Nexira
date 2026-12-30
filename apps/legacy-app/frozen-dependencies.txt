@@ -205,6 +205,8 @@
 :modules:source-mirror
 :modules:source-modrinth
 :modules:format-curseforge
+:modules:pack-mods
+:modules:pack-mods-api
 # The mod loaders, compiled in beside the catalogue's sources: the launch takes their contributions.
 :loaders:cleanroom
 :loaders:fabric

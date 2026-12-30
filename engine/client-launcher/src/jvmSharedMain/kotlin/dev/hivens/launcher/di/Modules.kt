@@ -1,5 +1,6 @@
 package dev.hivens.launcher.di
 
+import dev.hivens.launch.InstanceWorkMarks
 import dev.hivens.packs.api.PackWorks
 import dev.hivens.packs.api.InstanceFolders
 import dev.hivens.app.information.api.AppInformation
@@ -21,10 +22,10 @@ import dev.hivens.launcher.*
 import dev.hivens.launch.EarlyLoadingScreen
 import dev.hivens.launch.EnvironmentPreparer
 import dev.hivens.launch.GameCommandBuilder
-import dev.hivens.launch.InstanceWorkRegistry
+import dev.hivens.packs.api.InstanceWorkRegistry
 import dev.hivens.launch.LauncherController
 import dev.hivens.launch.GameHost
-import dev.hivens.launch.RunningPackSource
+import dev.hivens.packs.api.RunningPackSource
 import dev.hivens.launch.AgentExtractor
 import dev.hivens.launch.GameLogConfig
 import dev.hivens.launch.ProfilerProfileStore
@@ -41,14 +42,10 @@ import dev.hivens.launcher.cache.CacheFactory
 import dev.hivens.launcher.imports.LocalPackCreator
 import dev.hivens.launcher.cache.FileHashes
 import kotlinx.serialization.builtins.serializer
-import dev.hivens.launcher.instance.ContentInstaller
 import dev.hivens.pack.scan.ContentScanCache
-import dev.hivens.launcher.instance.InstalledIndex
-import dev.hivens.launcher.instance.InstallTargets
 import dev.hivens.pack.content.InstanceContentManager
 import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.InstanceContentUpdater
-import dev.hivens.launcher.instance.ModInstaller
 import dev.hivens.launcher.instance.ModAdvisory
 import dev.hivens.pack.content.ModRoster
 import dev.hivens.pack.apply.ApplyJournal
@@ -191,15 +188,6 @@ fun Declarations.packs() {
     single { InstanceContentUpdater(transfers = get(), manager = InstanceContentManager(), scope = get(), work = get()) }
     // Kept for a year on disk, since a file is itself for as long as its path, size and time are.
     single { FileHashes(get<CacheFactory>().create("file-sha1", String.serializer(), CacheConfig(ttlMs = 365 * 24 * 60 * 60_000L, maxEntries = 4096))) }
-    // What an instance holds by project of a source, so a folder that has not changed is not hashed again.
-    single { InstalledIndex(scanner = get(), hashOf = get<FileHashes>()::sha1) }
-    // Installing a mod means installing what it cannot run without: the browser
-    // used to fetch the one jar that was clicked and leave the player to meet the
-    // missing dependency on the loading screen.
-    single { ContentInstaller(transfers = get(), index = get(), manager = InstanceContentManager(), work = get(), running = get()) }
-    single { ModInstaller(core = get(), index = get(), repository = get(), dataDir = get(), keepsMods = { find<PackWorks>()?.work(it)?.keepsModsToTheBuild == true }, buildsFor = get<LoaderRegistry>()::buildsFor) }
-    // Which packs a project found outside any pack could go into, for the install that asks.
-    single { InstallTargets(index = get(), repository = get(), dataDir = get(), keepsMods = { find<PackWorks>()?.work(it)?.keepsModsToTheBuild == true }, buildsFor = get<LoaderRegistry>()::buildsFor) }
 
     // What a source lists, a pack's page and its builds are the source modules' own,
     // which the catalogue module takes as contributions. Nothing here lists them.
@@ -211,7 +199,7 @@ fun Declarations.packs() {
     single { PackSnapshotService(dataDir = get(), json = get()) }
     // What each instance is busy with, for the launch controls and the controller
     // that must not start a game over files being rewritten.
-    single { InstanceWorkRegistry() }
+    single<InstanceWorkRegistry> { InstanceWorkMarks() }
     single { ApplyJournal(dataDir = get(), json = get()) }
     // What a pack may have in `mods/`: one rule for the sync, the launch and a reattach, whatever the source.
     single { ModRoster() }

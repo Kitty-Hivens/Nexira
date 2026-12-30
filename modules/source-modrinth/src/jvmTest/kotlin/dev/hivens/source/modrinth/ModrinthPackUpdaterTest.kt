@@ -1,17 +1,17 @@
 package dev.hivens.source.modrinth
 
+import dev.hivens.launch.InstanceWorkMarks
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
 import dev.hivens.files.DirectoryLock
-import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.packs.api.CompatChange
 import dev.hivens.packs.api.UpdateOutcome
 import dev.hivens.packs.instance.InstanceSizeService
 import dev.hivens.packs.instance.PackInstanceService
-import dev.hivens.launch.RunningPackSource
+import dev.hivens.packs.api.RunningPackSource
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.pack.content.ModRoster
@@ -212,7 +212,7 @@ class ModrinthPackUpdaterTest {
             running = object : RunningPackSource {
                 override val runningPackInstanceId: StateFlow<String?> = MutableStateFlow(null)
             },
-            work = InstanceWorkRegistry(),
+            work = InstanceWorkMarks(),
             snapshots = snapshots,
             journal = journal,
             sizes = InstanceSizeService(dataDir, CoroutineScope(Dispatchers.Unconfined)),

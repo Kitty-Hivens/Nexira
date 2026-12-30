@@ -1,11 +1,12 @@
 package dev.hivens.packs
 
+import dev.hivens.launch.InstanceWorkMarks
 import dev.hivens.packs.api.InstanceWork
 import dev.hivens.packs.api.OperationStatus
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOperationKind
 import dev.hivens.packs.api.PackReference
-import dev.hivens.launch.InstanceWorkRegistry
+import dev.hivens.packs.api.InstanceWorkRegistry
 import dev.hivens.packs.instance.InstanceSizeService
 import dev.hivens.launcher.sources.EngineSources
 import kotlinx.coroutines.CompletableDeferred
@@ -152,7 +153,7 @@ class PackOperationServiceTest {
     @Test
     fun `the instance is measured again once the operation is done`() = runTest {
         val sizes = sizes()
-        val service = PackOperationService(scope = this, sizes = sizes, work = InstanceWorkRegistry())
+        val service = PackOperationService(scope = this, sizes = sizes, work = InstanceWorkMarks())
 
         service.start(instance, PackOperationKind.Repair) { OperationStatus.Repaired(1, 0) }
         advanceUntilIdle()
@@ -168,7 +169,7 @@ class PackOperationServiceTest {
 
     @Test
     fun `other work on the instance refuses an operation`() = runTest {
-        val work = InstanceWorkRegistry()
+        val work = InstanceWorkMarks()
         val release = CompletableDeferred<Unit>()
         val install = launch { work.during(instance.id, InstanceWork.ContentInstall) { release.await() } }
         advanceUntilIdle()
@@ -189,7 +190,7 @@ class PackOperationServiceTest {
 
     @Test
     fun `the instance is marked when the operation is accepted, not when its job first runs`() = runTest {
-        val work = InstanceWorkRegistry()
+        val work = InstanceWorkMarks()
         val service = service(work)
 
         service.start(instance, PackOperationKind.Repair) { OperationStatus.Repaired(1, 0) }
@@ -199,6 +200,6 @@ class PackOperationServiceTest {
         assertNull(work.workOn(instance.id))
     }
 
-    private fun TestScope.service(work: InstanceWorkRegistry = InstanceWorkRegistry()) =
+    private fun TestScope.service(work: InstanceWorkRegistry = InstanceWorkMarks()) =
         PackOperationService(scope = this, sizes = sizes(), work = work)
 }
