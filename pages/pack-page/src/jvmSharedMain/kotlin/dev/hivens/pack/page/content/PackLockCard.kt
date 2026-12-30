@@ -1,5 +1,6 @@
 package dev.hivens.pack.page.content
 
+import dev.hivens.pack.mods.api.PackFile
 import dev.hivens.pack.page.PackPageModule
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -29,8 +29,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.hivens.catalogue.api.ProjectDetails
-import dev.hivens.pack.scan.InstalledContent
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
@@ -68,13 +66,11 @@ internal enum class RowLock {
  */
 @Composable
 internal fun PackLockCard(
-    content: InstalledContent,
-    name: String,
-    /** What the pack says of the file, for one that says nothing itself. */
-    about: String?,
+    file: PackFile,
     lock: RowLock,
     mark: @Composable () -> Unit,
-    resolveProject: suspend () -> ProjectDetails?,
+    /** Looks up the address of the project the file is of. */
+    findPage: () -> Unit,
     onDetails: () -> Unit,
     onOpenPackSettings: () -> Unit,
     dismiss: () -> Unit,
@@ -83,30 +79,25 @@ internal fun PackLockCard(
     val follow = rememberLinkFollower()
     // The same resolution the menu makes: the declared homepage, else the catalogue
     // page found by the file's hash, and no button while neither is known.
-    var page by remember(content.fileName) { mutableStateOf(content.homepageUrl) }
-    if (page == null) {
-        LaunchedEffect(content.fileName) {
-            page = runCatching { resolveProject() }.getOrNull()?.pageUrl
-        }
-    }
+    if (file.page == null) LaunchedEffect(file.ref) { findPage() }
 
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         mark()
         Column(Modifier.weight(1f)) {
             NxText(
-                text       = name,
-                fontFamily = familyForText(name),
+                text       = file.title,
+                fontFamily = familyForText(file.title),
                 style      = NxType.bodyMedium,
                 color      = NxInk.main,
                 fontWeight = FontWeight.SemiBold,
                 maxLines   = 1,
                 overflow   = TextOverflow.Ellipsis,
             )
-            content.version?.let {
+            file.version?.let {
                 NxText(it, style = NxType.labelSmall, color = NxInk.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        page?.let { url ->
+        file.page?.let { url ->
             NxIconButton(
                 icon               = NxIcon.OpenInNew,
                 contentDescription = s.text("contentActionOpenPage"),
@@ -116,7 +107,7 @@ internal fun PackLockCard(
         }
     }
 
-    about?.let { NxText(it, style = NxType.bodySmall, color = NxInk.quiet, maxLines = 4, overflow = TextOverflow.Ellipsis) }
+    file.about?.let { NxText(it, style = NxType.bodySmall, color = NxInk.quiet, maxLines = 4, overflow = TextOverflow.Ellipsis) }
 
     Box(Modifier.fillMaxWidth().height(1.dp).background(NxInk.line))
 

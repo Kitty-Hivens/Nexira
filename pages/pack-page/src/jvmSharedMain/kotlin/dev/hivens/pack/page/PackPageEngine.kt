@@ -1,16 +1,12 @@
 package dev.hivens.pack.page
 
 import dev.hivens.pack.mods.api.OptionalChoices
-import dev.hivens.packs.api.RunningPackSource
 import java.nio.file.Path
 import dev.hivens.app.files.api.AppFiles
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackWorks
 import dev.hivens.catalogue.api.ProjectIcons
-import dev.hivens.catalogue.api.ProjectListing
-import dev.hivens.catalogue.api.ProjectSources
-import dev.hivens.pack.content.ContentKind
 import dev.hivens.packs.api.SourcePackWork
 import dev.hivens.packs.api.runsOnBy
 import androidx.compose.runtime.Composable
@@ -20,11 +16,7 @@ import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.packs.api.PackUpdater
 import dev.hivens.launch.ProfilerProfileStore
-import dev.hivens.pack.scan.InstanceContentScanner
-import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launch.runtime.loader.LoaderRegistry
-import dev.hivens.pack.page.content.ContentIconStore
-import dev.hivens.pack.page.content.toProjectKind
 import dev.hivens.services.LevelServices
 import dev.hivens.services.find
 import dev.hivens.services.get
@@ -43,7 +35,6 @@ import kotlinx.coroutines.CoroutineScope
 internal class PackPageEngine(private val services: LevelServices, val appScope: CoroutineScope) {
     val repo: PackRepository by lazy { services.get<PackRepository>() }
     val dataDir: Path by lazy { AppFiles.found.folder }
-    val running: RunningPackSource by lazy { services.get<RunningPackSource>() }
     /** Which of the mods a build leaves to the person are on. Null in a build with nothing that keeps it. */
     val optional: OptionalChoices? by lazy { services.find<OptionalChoices>() }
     val updater: PackUpdater by lazy { services.get<PackUpdater>() }
@@ -61,13 +52,6 @@ internal class PackPageEngine(private val services: LevelServices, val appScope:
 
     /** What [loader] makes of mods on [mcVersion], as it answers now. A build with no launch brings no loader in. */
     fun modsOf(loader: String?, mcVersion: String): LoaderMods = runtimes?.mods(loader, mcVersion) ?: LoaderRegistry().modsFor(loader, mcVersion)
-
-    val scanner: InstanceContentScanner by lazy { services.get<InstanceContentScanner>() }
-    val contentUpdater: InstanceContentUpdater by lazy { services.get<InstanceContentUpdater>() }
-    /** Where a file of [kind] is looked up and updated from: the source Browse finds that kind in, null where none is brought in. */
-    fun projectsOf(kind: ContentKind): ProjectListing? = services.find<ProjectSources>()?.searching(kind.toProjectKind().projectType)?.listing
-
-    val contentIcons: ContentIconStore = ContentIconStore()
 }
 
 /** The pack page's own key: what it is made from, read by its parts alone. In no API. */

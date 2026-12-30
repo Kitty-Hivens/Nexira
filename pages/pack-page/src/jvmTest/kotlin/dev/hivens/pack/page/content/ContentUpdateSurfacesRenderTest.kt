@@ -1,7 +1,9 @@
 package dev.hivens.pack.page.content
 
-import dev.hivens.pack.content.ContentKind
-import dev.hivens.pack.content.ContentRef
+import dev.hivens.pack.mods.api.PackFile
+import dev.hivens.pack.mods.api.FilesRun
+import dev.hivens.pack.mods.api.FileUpdate
+import dev.hivens.pack.mods.api.FilePicture
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -21,9 +23,6 @@ import androidx.compose.ui.unit.dp
 import dev.hivens.catalogue.api.BuildContent
 import dev.hivens.catalogue.api.BuildFile
 import dev.hivens.catalogue.api.ProjectBuild
-import dev.hivens.pack.scan.InstalledContent
-import dev.hivens.launcher.instance.InstanceContentUpdater
-import dev.hivens.launcher.instance.ModUpdate
 import dev.hivens.themes.Themes
 import dev.hivens.ui.theme.NxThemed
 import org.jetbrains.skia.EncodedImageFormat
@@ -54,41 +53,8 @@ class ContentUpdateSurfacesRenderTest {
 
     // -- fixtures ---------------------------------------------------------------
 
-    private fun content(
-        name: String,
-        file: String,
-        version: String?,
-        enabled: Boolean = true,
-    ) = InstalledContent(
-        kind        = ContentKind.Mod,
-        fileName    = file,
-        displayName = name,
-        version     = version,
-        description = null,
-        enabled     = enabled,
-        iconBytes   = null,
-        sizeBytes   = 4_200_000,
-    )
-
-    private fun rules(enabled: Boolean = true) = ContentRowRules(
-        effectiveEnabled = enabled,
-        showToggle       = true,
-        optional         = false,
-        canDelete        = true,
-    )
-
-    private fun update(file: String, to: String) = ModUpdate(
-        ref              = ContentRef(ContentKind.Mod, file),
-        installedVersion = "1.8.12",
-        projectId        = "YL57xq9U",
-        versionId        = "abc",
-        versionNumber    = to,
-        versionType      = "release",
-        fileName         = file,
-        url              = "https://example.invalid/$file",
-        sha1             = "0".repeat(40),
-        sizeBytes        = 4_200_000,
-    )
+    private fun row(name: String, file: String, version: String?, on: Boolean = true, update: String? = null) =
+        file(file, title = name).copy(version = version, on = on, picture = FilePicture.None, update = update?.let { FileUpdate(version, it) })
 
     private fun version(
         id: String,
@@ -142,8 +108,7 @@ class ContentUpdateSurfacesRenderTest {
                 Caption("тулбар: батч в полёте")
                 Toolbar(
                     updateCount = 7,
-                    run = InstanceContentUpdater.Run(
-                        title    = "RPG-Revanced",
+                    run = FilesRun(
                         total    = 52,
                         done     = 17,
                         current  = "sodium-neoforge-0.6.13.jar",
@@ -159,9 +124,9 @@ class ContentUpdateSurfacesRenderTest {
                 Toolbar(updateCount = 0)
 
                 Caption("строки списка")
-                Row(content("Iris Shaders", "iris.jar", "1.8.12"), update = update("iris.jar", "1.9.1"))
-                Row(content("Sodium", "sodium.jar", "0.6.13"))
-                Row(content("Distant Horizons", "dh.jar", "2.3.2-b", enabled = false), enabled = false)
+                Row(row("Iris Shaders", "iris.jar", "1.8.12", update = "1.9.1"))
+                Row(row("Sodium", "sodium.jar", "0.6.13"))
+                Row(row("Distant Horizons", "dh.jar", "2.3.2-b", on = false))
             }
         }
         assertDrawn(image)
@@ -211,7 +176,7 @@ class ContentUpdateSurfacesRenderTest {
     }
 
     @Composable
-    private fun Toolbar(updateCount: Int, checkFailed: Boolean = false, run: InstanceContentUpdater.Run? = null) {
+    private fun Toolbar(updateCount: Int, checkFailed: Boolean = false, run: FilesRun? = null) {
         Toolbar(
             query           = "",
             onQuery         = {},
@@ -237,19 +202,16 @@ class ContentUpdateSurfacesRenderTest {
     }
 
     @Composable
-    private fun Row(item: InstalledContent, update: ModUpdate? = null, enabled: Boolean = true) {
+    private fun Row(file: PackFile) {
         ContentRow(
-            content        = item,
-            iconState      = ContentIconState.None,
-            rules          = rules(enabled),
-            selected       = false,
-            onToggle       = {},
-            onDelete       = {},
-            onDetails      = {},
-            resolveProject = { null },
-            update         = update,
-            onUpdate       = {},
-            onVersions     = {},
+            file       = file,
+            selected   = false,
+            onToggle   = {},
+            onDelete   = {},
+            onDetails  = {},
+            findPage   = {},
+            onUpdate   = {},
+            onVersions = {},
         )
     }
 
@@ -257,7 +219,8 @@ class ContentUpdateSurfacesRenderTest {
     private fun VersionsWindow() {
         Box(Modifier.fillMaxSize().background(NxColor.page)) {
             ModVersionsWindow(
-                content       = content("Iris Shaders", "iris-neoforge-1.8.12.jar", "1.8.12"),
+                fileName      = "iris-neoforge-1.8.12.jar",
+                name          = "Iris Shaders",
                 versions      = irisVersions,
                 failed        = false,
                 unknown       = false,

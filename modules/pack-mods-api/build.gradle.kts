@@ -43,6 +43,9 @@ kotlin {
                 api(project(":modules:catalogue-api"))
                 // The record of a pack and what its build holds.
                 api(project(":modules:packs-api"))
+                // A file the person picked, which is copied into a pack.
+                api(project(":modules:file-picker-api"))
+                api(project(":kernel:scope"))
                 api(libs.kotlinx.coroutines.core)
             }
         }

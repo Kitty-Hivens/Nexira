@@ -3,7 +3,6 @@ package dev.hivens.pack.ui.kit
 import java.nio.file.Path
 import dev.hivens.app.files.api.AppFiles
 import androidx.compose.runtime.Composable
-import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launch.LauncherController
 import dev.hivens.packs.api.RunningPackSource
 import dev.hivens.launch.api.RuntimeChoices
@@ -27,7 +26,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal class PackKit(private val services: LevelServices) {
     val dataDir: Path by lazy { AppFiles.found.folder }
     val controller: LauncherController by lazy { services.get<LauncherController>() }
-    val contentUpdater: InstanceContentUpdater by lazy { services.get<InstanceContentUpdater>() }
     val running: RunningPackSource by lazy { services.get<RunningPackSource>() }
 
     /** What a pack can be made to run on, null where the launch is not brought in. */

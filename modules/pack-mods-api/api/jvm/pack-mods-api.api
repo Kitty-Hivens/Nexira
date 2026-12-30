@@ -1,3 +1,235 @@
+public final class dev/hivens/pack/mods/api/FileBuilds {
+	public fun <init> (Ldev/hivens/pack/mods/api/FileRef;Ljava/util/List;Ljava/lang/String;ZZLjava/lang/String;)V
+	public synthetic fun <init> (Ldev/hivens/pack/mods/api/FileRef;Ljava/util/List;Ljava/lang/String;ZZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/hivens/pack/mods/api/FileRef;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ldev/hivens/pack/mods/api/FileRef;Ljava/util/List;Ljava/lang/String;ZZLjava/lang/String;)Ldev/hivens/pack/mods/api/FileBuilds;
+	public static synthetic fun copy$default (Ldev/hivens/pack/mods/api/FileBuilds;Ldev/hivens/pack/mods/api/FileRef;Ljava/util/List;Ljava/lang/String;ZZLjava/lang/String;ILjava/lang/Object;)Ldev/hivens/pack/mods/api/FileBuilds;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBuilds ()Ljava/util/List;
+	public final fun getFailed ()Z
+	public final fun getFile ()Ldev/hivens/pack/mods/api/FileRef;
+	public final fun getInstalledId ()Ljava/lang/String;
+	public final fun getSwappingTo ()Ljava/lang/String;
+	public final fun getUnknown ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/pack/mods/api/FileOwner : java/lang/Enum {
+	public static final field Pack Ldev/hivens/pack/mods/api/FileOwner;
+	public static final field Person Ldev/hivens/pack/mods/api/FileOwner;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/pack/mods/api/FileOwner;
+	public static fun values ()[Ldev/hivens/pack/mods/api/FileOwner;
+}
+
+public final class dev/hivens/pack/mods/api/FilePick {
+	public fun <init> (Ljava/lang/String;Ldev/hivens/pack/mods/api/FileRef;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/pack/mods/api/FileRef;
+	public final fun copy (Ljava/lang/String;Ldev/hivens/pack/mods/api/FileRef;)Ldev/hivens/pack/mods/api/FilePick;
+	public static synthetic fun copy$default (Ldev/hivens/pack/mods/api/FilePick;Ljava/lang/String;Ldev/hivens/pack/mods/api/FileRef;ILjava/lang/Object;)Ldev/hivens/pack/mods/api/FilePick;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFile ()Ldev/hivens/pack/mods/api/FileRef;
+	public final fun getPackId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/pack/mods/api/FilePicture {
+}
+
+public final class dev/hivens/pack/mods/api/FilePicture$Address : dev/hivens/pack/mods/api/FilePicture {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/hivens/pack/mods/api/FilePicture$Address;
+	public static synthetic fun copy$default (Ldev/hivens/pack/mods/api/FilePicture$Address;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/pack/mods/api/FilePicture$Address;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/pack/mods/api/FilePicture$Bytes : dev/hivens/pack/mods/api/FilePicture {
+	public fun <init> ([B)V
+	public final fun getData ()[B
+}
+
+public final class dev/hivens/pack/mods/api/FilePicture$None : dev/hivens/pack/mods/api/FilePicture {
+	public static final field INSTANCE Ldev/hivens/pack/mods/api/FilePicture$None;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/pack/mods/api/FileRef {
+	public fun <init> (Ldev/hivens/catalogue/api/ProjectKind;Ljava/lang/String;)V
+	public final fun component1 ()Ldev/hivens/catalogue/api/ProjectKind;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ldev/hivens/catalogue/api/ProjectKind;Ljava/lang/String;)Ldev/hivens/pack/mods/api/FileRef;
+	public static synthetic fun copy$default (Ldev/hivens/pack/mods/api/FileRef;Ldev/hivens/catalogue/api/ProjectKind;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/pack/mods/api/FileRef;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKind ()Ldev/hivens/catalogue/api/ProjectKind;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/pack/mods/api/FileSwap {
+	public fun <init> (Ljava/lang/String;Ldev/hivens/pack/mods/api/FileRef;Ldev/hivens/catalogue/api/ProjectBuild;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/pack/mods/api/FileRef;
+	public final fun component3 ()Ldev/hivens/catalogue/api/ProjectBuild;
+	public final fun copy (Ljava/lang/String;Ldev/hivens/pack/mods/api/FileRef;Ldev/hivens/catalogue/api/ProjectBuild;)Ldev/hivens/pack/mods/api/FileSwap;
+	public static synthetic fun copy$default (Ldev/hivens/pack/mods/api/FileSwap;Ljava/lang/String;Ldev/hivens/pack/mods/api/FileRef;Ldev/hivens/catalogue/api/ProjectBuild;ILjava/lang/Object;)Ldev/hivens/pack/mods/api/FileSwap;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBuild ()Ldev/hivens/catalogue/api/ProjectBuild;
+	public final fun getFile ()Ldev/hivens/pack/mods/api/FileRef;
+	public final fun getPackId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/pack/mods/api/FileUpdate {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/pack/mods/api/FileUpdate;
+	public static synthetic fun copy$default (Ldev/hivens/pack/mods/api/FileUpdate;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/pack/mods/api/FileUpdate;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFrom ()Ljava/lang/String;
+	public final fun getTo ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/pack/mods/api/FileWarning {
+}
+
+public final class dev/hivens/pack/mods/api/FileWarning$Behind : dev/hivens/pack/mods/api/FileWarning {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/pack/mods/api/FileWarning$Behind;
+	public static synthetic fun copy$default (Ldev/hivens/pack/mods/api/FileWarning$Behind;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/pack/mods/api/FileWarning$Behind;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNeededBy ()Ljava/lang/String;
+	public final fun getVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/pack/mods/api/FileWarning$Missing : dev/hivens/pack/mods/api/FileWarning {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/hivens/pack/mods/api/FileWarning$Missing;
+	public static synthetic fun copy$default (Ldev/hivens/pack/mods/api/FileWarning$Missing;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/pack/mods/api/FileWarning$Missing;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/pack/mods/api/FileWarning$NotSwitched : dev/hivens/pack/mods/api/FileWarning {
+	public static final field INSTANCE Ldev/hivens/pack/mods/api/FileWarning$NotSwitched;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/pack/mods/api/FileWarning$Rule : dev/hivens/pack/mods/api/FileWarning {
+	public fun <init> (Ldev/hivens/packs/api/EntryProblem;)V
+	public final fun component1 ()Ldev/hivens/packs/api/EntryProblem;
+	public final fun copy (Ldev/hivens/packs/api/EntryProblem;)Ldev/hivens/pack/mods/api/FileWarning$Rule;
+	public static synthetic fun copy$default (Ldev/hivens/pack/mods/api/FileWarning$Rule;Ldev/hivens/packs/api/EntryProblem;ILjava/lang/Object;)Ldev/hivens/pack/mods/api/FileWarning$Rule;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getProblem ()Ldev/hivens/packs/api/EntryProblem;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/pack/mods/api/FileWarning$WrongVersion : dev/hivens/pack/mods/api/FileWarning {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/util/List;)Ldev/hivens/pack/mods/api/FileWarning$WrongVersion;
+	public static synthetic fun copy$default (Ldev/hivens/pack/mods/api/FileWarning$WrongVersion;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/pack/mods/api/FileWarning$WrongVersion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInstalled ()Ljava/util/List;
+	public final fun getMod ()Ljava/lang/String;
+	public final fun getWanted ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/pack/mods/api/FilesAdd {
+	public fun <init> (Ljava/lang/String;Ldev/hivens/catalogue/api/ProjectKind;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/catalogue/api/ProjectKind;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ldev/hivens/catalogue/api/ProjectKind;Ljava/util/List;)Ldev/hivens/pack/mods/api/FilesAdd;
+	public static synthetic fun copy$default (Ldev/hivens/pack/mods/api/FilesAdd;Ljava/lang/String;Ldev/hivens/catalogue/api/ProjectKind;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/pack/mods/api/FilesAdd;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFiles ()Ljava/util/List;
+	public final fun getKind ()Ldev/hivens/catalogue/api/ProjectKind;
+	public final fun getPackId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/pack/mods/api/FilesPick {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;)Ldev/hivens/pack/mods/api/FilesPick;
+	public static synthetic fun copy$default (Ldev/hivens/pack/mods/api/FilesPick;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/pack/mods/api/FilesPick;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFiles ()Ljava/util/List;
+	public final fun getPackId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/pack/mods/api/FilesRun {
+	public fun <init> (IILjava/lang/String;Ljava/util/List;Z)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Z
+	public final fun copy (IILjava/lang/String;Ljava/util/List;Z)Ldev/hivens/pack/mods/api/FilesRun;
+	public static synthetic fun copy$default (Ldev/hivens/pack/mods/api/FilesRun;IILjava/lang/String;Ljava/util/List;ZILjava/lang/Object;)Ldev/hivens/pack/mods/api/FilesRun;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCurrent ()Ljava/lang/String;
+	public final fun getDone ()I
+	public final fun getFailed ()Ljava/util/List;
+	public final fun getFinished ()Z
+	public final fun getTotal ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/pack/mods/api/FilesSwitch {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Z)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Z)Ldev/hivens/pack/mods/api/FilesSwitch;
+	public static synthetic fun copy$default (Ldev/hivens/pack/mods/api/FilesSwitch;Ljava/lang/String;Ljava/util/List;ZILjava/lang/Object;)Ldev/hivens/pack/mods/api/FilesSwitch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFiles ()Ljava/util/List;
+	public final fun getOn ()Z
+	public final fun getPackId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/hivens/pack/mods/api/LeftOutProject {
 	public fun <init> (Ljava/lang/String;Ldev/hivens/catalogue/api/SkipReason;)V
 	public final fun component1 ()Ljava/lang/String;
@@ -31,6 +263,67 @@ public final class dev/hivens/pack/mods/api/PackCandidate {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/hivens/pack/mods/api/PackFile {
+	public fun <init> (Ldev/hivens/pack/mods/api/FileRef;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLdev/hivens/pack/mods/api/FileOwner;ZZZLdev/hivens/pack/mods/api/FilePicture;Ljava/lang/String;Ldev/hivens/pack/mods/api/FileUpdate;Ldev/hivens/pack/mods/api/FileWarning;)V
+	public final fun component1 ()Ldev/hivens/pack/mods/api/FileRef;
+	public final fun component10 ()Ldev/hivens/pack/mods/api/FilePicture;
+	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()Ldev/hivens/pack/mods/api/FileUpdate;
+	public final fun component13 ()Ldev/hivens/pack/mods/api/FileWarning;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Z
+	public final fun component6 ()Ldev/hivens/pack/mods/api/FileOwner;
+	public final fun component7 ()Z
+	public final fun component8 ()Z
+	public final fun component9 ()Z
+	public final fun copy (Ldev/hivens/pack/mods/api/FileRef;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLdev/hivens/pack/mods/api/FileOwner;ZZZLdev/hivens/pack/mods/api/FilePicture;Ljava/lang/String;Ldev/hivens/pack/mods/api/FileUpdate;Ldev/hivens/pack/mods/api/FileWarning;)Ldev/hivens/pack/mods/api/PackFile;
+	public static synthetic fun copy$default (Ldev/hivens/pack/mods/api/PackFile;Ldev/hivens/pack/mods/api/FileRef;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLdev/hivens/pack/mods/api/FileOwner;ZZZLdev/hivens/pack/mods/api/FilePicture;Ljava/lang/String;Ldev/hivens/pack/mods/api/FileUpdate;Ldev/hivens/pack/mods/api/FileWarning;ILjava/lang/Object;)Ldev/hivens/pack/mods/api/PackFile;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAbout ()Ljava/lang/String;
+	public final fun getCanDelete ()Z
+	public final fun getCanSwitch ()Z
+	public final fun getLocked ()Z
+	public final fun getOn ()Z
+	public final fun getOptional ()Z
+	public final fun getOwner ()Ldev/hivens/pack/mods/api/FileOwner;
+	public final fun getPage ()Ljava/lang/String;
+	public final fun getPicture ()Ldev/hivens/pack/mods/api/FilePicture;
+	public final fun getRef ()Ldev/hivens/pack/mods/api/FileRef;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getUpdate ()Ldev/hivens/pack/mods/api/FileUpdate;
+	public final fun getVersion ()Ljava/lang/String;
+	public final fun getWarning ()Ldev/hivens/pack/mods/api/FileWarning;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/pack/mods/api/PackFilesView {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Ljava/util/Set;ZLjava/lang/String;Ljava/util/List;ZLdev/hivens/pack/mods/api/FileBuilds;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/Set;ZLjava/lang/String;Ljava/util/List;ZLdev/hivens/pack/mods/api/FileBuilds;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/Set;
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Z
+	public final fun component7 ()Ldev/hivens/pack/mods/api/FileBuilds;
+	public final fun copy (Ljava/util/List;Ljava/util/Set;ZLjava/lang/String;Ljava/util/List;ZLdev/hivens/pack/mods/api/FileBuilds;)Ldev/hivens/pack/mods/api/PackFilesView;
+	public static synthetic fun copy$default (Ldev/hivens/pack/mods/api/PackFilesView;Ljava/util/List;Ljava/util/Set;ZLjava/lang/String;Ljava/util/List;ZLdev/hivens/pack/mods/api/FileBuilds;ILjava/lang/Object;)Ldev/hivens/pack/mods/api/PackFilesView;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBuilds ()Ldev/hivens/pack/mods/api/FileBuilds;
+	public final fun getCheckFailed ()Z
+	public final fun getFiles ()Ljava/util/List;
+	public final fun getKeepsMods ()Z
+	public final fun getMcVersion ()Ljava/lang/String;
+	public final fun getRuns ()Ljava/util/List;
+	public final fun getTakes ()Ljava/util/Set;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract interface class dev/hivens/pack/mods/api/PackInstalls {
 	public abstract fun candidates (Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun install (Ldev/hivens/pack/mods/api/PackTarget;Ldev/hivens/catalogue/api/ProjectBuilds;Ldev/hivens/catalogue/api/ProjectBuild;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -44,6 +337,36 @@ public final class dev/hivens/pack/mods/api/PackModsApi {
 	public static final field ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/pack/mods/api/PackModsApi;
 	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
+}
+
+public final class dev/hivens/pack/mods/api/PackModsKeys {
+	public static final field ADD_ID Ljava/lang/String;
+	public static final field CHECK_ID Ljava/lang/String;
+	public static final field DELETE_ID Ljava/lang/String;
+	public static final field FIND_PAGE_ID Ljava/lang/String;
+	public static final field HIDE_BUILDS_ID Ljava/lang/String;
+	public static final field HIDE_ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/pack/mods/api/PackModsKeys;
+	public static final field PACKS_ID Ljava/lang/String;
+	public static final field RUNS_ID Ljava/lang/String;
+	public static final field SHOW_BUILDS_ID Ljava/lang/String;
+	public static final field SHOW_ID Ljava/lang/String;
+	public static final field SWAP_ID Ljava/lang/String;
+	public static final field SWITCH_ID Ljava/lang/String;
+	public static final field UPDATE_ID Ljava/lang/String;
+	public final fun getAdd ()Ldev/hivens/scope/CommandKey;
+	public final fun getCheck ()Ldev/hivens/scope/CommandKey;
+	public final fun getDelete ()Ldev/hivens/scope/CommandKey;
+	public final fun getFindPage ()Ldev/hivens/scope/CommandKey;
+	public final fun getHide ()Ldev/hivens/scope/CommandKey;
+	public final fun getHideBuilds ()Ldev/hivens/scope/CommandKey;
+	public final fun getPacks ()Ldev/hivens/scope/SourceKey;
+	public final fun getRuns ()Ldev/hivens/scope/SourceKey;
+	public final fun getShow ()Ldev/hivens/scope/CommandKey;
+	public final fun getShowBuilds ()Ldev/hivens/scope/CommandKey;
+	public final fun getSwap ()Ldev/hivens/scope/CommandKey;
+	public final fun getSwitch ()Ldev/hivens/scope/CommandKey;
+	public final fun getUpdate ()Ldev/hivens/scope/CommandKey;
 }
 
 public final class dev/hivens/pack/mods/api/PackTarget {
@@ -63,6 +386,19 @@ public final class dev/hivens/pack/mods/api/PackTarget {
 	public final fun getName ()Ljava/lang/String;
 	public final fun getPackId ()Ljava/lang/String;
 	public final fun getRuns ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/pack/mods/api/PackViewer {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/pack/mods/api/PackViewer;
+	public static synthetic fun copy$default (Ldev/hivens/pack/mods/api/PackViewer;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/pack/mods/api/PackViewer;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPackId ()Ljava/lang/String;
+	public final fun getViewer ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

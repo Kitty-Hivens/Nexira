@@ -43,9 +43,7 @@ import dev.hivens.launcher.imports.LocalPackCreator
 import dev.hivens.launcher.cache.FileHashes
 import kotlinx.serialization.builtins.serializer
 import dev.hivens.pack.scan.ContentScanCache
-import dev.hivens.pack.content.InstanceContentManager
 import dev.hivens.pack.scan.InstanceContentScanner
-import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.ModAdvisory
 import dev.hivens.pack.content.ModRoster
 import dev.hivens.pack.apply.ApplyJournal
@@ -182,10 +180,6 @@ fun Declarations.cache() {
  * The packs: their installers and importers, their files and what is busy with them, and the digests of files.
  */
 fun Declarations.packs() {
-    // Per-file updates for an instance's own folders: asks the source it is handed by hash and
-    // swaps jars in place. App-scoped, so a batch of forty survives leaving the tab
-    // that started it.
-    single { InstanceContentUpdater(transfers = get(), manager = InstanceContentManager(), scope = get(), work = get()) }
     // Kept for a year on disk, since a file is itself for as long as its path, size and time are.
     single { FileHashes(get<CacheFactory>().create("file-sha1", String.serializer(), CacheConfig(ttlMs = 365 * 24 * 60 * 60_000L, maxEntries = 4096))) }
 

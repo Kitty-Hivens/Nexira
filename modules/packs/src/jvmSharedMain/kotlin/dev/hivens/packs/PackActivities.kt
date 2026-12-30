@@ -7,7 +7,6 @@ import dev.hivens.activity.api.ActivityPhase
 import dev.hivens.activity.api.ActivityReport
 import dev.hivens.activity.api.ActivitySource
 import dev.hivens.launch.api.LaunchView
-import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.packs.api.OperationStatus
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackKeys
@@ -38,8 +37,6 @@ internal class PackWork(
     val operations: StateFlow<Map<String, PackOperationView>>,
     /** What the background updater last did to each pack, by pack id. */
     val updates: StateFlow<Map<String, PackUpdateView>>,
-    /** Batches of updates to a pack's own files, by the pack's folder. */
-    val content: StateFlow<Map<String, InstanceContentUpdater.Run>>,
     /** Where the launch of each pack stands, by pack id. */
     val launches: StateFlow<Map<String, PackLaunch>>,
     /** The one launch under way, which says how far its files are. */
@@ -55,7 +52,6 @@ internal fun packActivities(work: PackWork, scope: CoroutineScope): StateFlow<Li
         work.installs.map { all -> all.values.map(::installed) },
         combine(work.operations, work.packs) { all, packs -> all.mapNotNull { (id, operation) -> operated(id, operation, packs, work.iconOf) } },
         combine(work.updates, work.packs) { all, packs -> all.mapNotNull { (id, status) -> updated(id, status, packs, work.iconOf) } },
-        work.content.map { all -> all.map { (folder, run) -> contentUpdated(folder, run) } },
         combine(work.launches, work.launch, work.packs) { all, launch, packs -> all.mapNotNull { (id, at) -> launched(id, at, launch, packs, work.iconOf) } },
     )
     return combine(parts) { lists -> lists.flatMap { it } }.stateIn(scope, SharingStarted.Eagerly, emptyList())
@@ -105,18 +101,6 @@ private fun updated(id: String, status: PackUpdateView, packs: List<PackInstance
     }
     return packs.report("update", id, ActivityKind.Update, phase, iconOf).copy(lasting = false)
 }
-
-/** A batch that lost a file did not succeed, however many landed. */
-private fun contentUpdated(folder: String, run: InstanceContentUpdater.Run): ActivityReport = ActivityReport(
-    key = "content:$folder",
-    kind = ActivityKind.Update,
-    title = run.title,
-    phase = when {
-        !run.finished -> ActivityPhase.Running(run.done.toLong(), run.total.toLong(), run.current)
-        run.failed.isEmpty() -> ActivityPhase.Succeeded
-        else -> ActivityPhase.Failed(run.failed.joinToString())
-    },
-)
 
 /** Null once the game is up: the launch is over then, and a running game has places of its own. */
 private fun launched(

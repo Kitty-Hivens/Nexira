@@ -108,7 +108,7 @@ fun PackDetailScreen(
     // Owned here rather than inside the tab, because one thing it holds -- the
     // version picker -- is a modal over the whole screen, and a modal drawn
     // inside a tab body is sized and clipped by that body.
-    val contentState = rememberContentTabState(installed)
+    val contentState = rememberContentTabState(installed.id)
     // A tab body is disposed when another is selected, so an expanded file
     // tree, a selected file and every scroll position in it were gone by the
     // time the reader came back one click later.
@@ -156,7 +156,7 @@ fun PackDetailScreen(
     }
 
     // Above the tabs: it covers the screen.
-    ContentVersionsOverlay(instance = installed, state = contentState)
+    ContentVersionsOverlay(contentState)
 
     // A sheet over the whole window, so it is mounted here only for its state: where
     // it draws is not this screen's bounds.

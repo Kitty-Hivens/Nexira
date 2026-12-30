@@ -1,5 +1,6 @@
 package dev.hivens.pack.ui.kit
 
+import dev.hivens.pack.mods.api.PackModsKeys
 import dev.hivens.packs.api.InstanceFolders
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -99,7 +100,6 @@ fun rememberLaunchControl(
     val providers = rememberScopedSource(AccountKeys.Providers).valueOrNull().orEmpty()
     val playedWith = pack.playedBy?.let { providers.toPlayWith(it.provider) }
     val dataDir = kit.dataDir
-    val contentUpdater = kit.contentUpdater
     // Play and Stop are the pack commands, so a press does here what it does from
     // any other widget: Play runs as the composition's session, or offline.
     val launchPack = rememberScopedCommand(PackKeys.LaunchPack)
@@ -141,7 +141,7 @@ fun rememberLaunchControl(
     }
 
     val operation = rememberScopedSource(PackKeys.Operations).valueOrNull()?.get(pack.id)
-    val contentRuns by contentUpdater.runs.collectAsState()
+    val filesRun = rememberScopedSource(PackModsKeys.Runs).valueOrNull()?.get(pack.id)
 
     val mode = indication.controlMode(heldAtSignIn)
     val block = if (mode != LaunchControlMode.Play) {
@@ -167,7 +167,7 @@ fun rememberLaunchControl(
             (operation?.status as? OperationStatus.Running)
                 ?.takeIf { it.total > 0 }?.let { it.done.toFloat() / it.total }
         InstanceWork.ContentUpdate ->
-            contentRuns[contentUpdater.keyOf(InstanceFolders.of(dataDir, pack.folder))]
+            filesRun
                 ?.takeIf { it.total > 0 }?.let { it.done.toFloat() / it.total }
         else -> null
     }

@@ -1,4 +1,4 @@
-package dev.hivens.launcher.instance
+package dev.hivens.pack.mods
 
 import dev.hivens.catalogue.api.effectiveChannel
 import dev.hivens.pack.scan.pathIn
@@ -18,7 +18,6 @@ import dev.hivens.packs.api.InstanceWorkRegistry
 import dev.hivens.catalogue.api.BuildRuntime
 import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.ProjectBuilds
-import dev.hivens.catalogue.api.ProjectKind
 import dev.hivens.catalogue.api.UpdateChannel
 import dev.hivens.catalogue.api.comparePublished
 import kotlinx.coroutines.CancellationException
@@ -60,7 +59,7 @@ import java.util.concurrent.ConcurrentHashMap
  * named, because "nothing updated" is a much worse answer than "thirty eight of
  * forty updated, these two did not".
  */
-class InstanceContentUpdater(
+internal class InstanceContentUpdater(
     private val transfers: TransferEngine,
     private val manager: InstanceContentManager,
     private val scope: CoroutineScope,
@@ -118,14 +117,15 @@ class InstanceContentUpdater(
     }
 
     private val _runs = MutableStateFlow<Map<String, Run>>(emptyMap())
+
+    /** By the pack. One batch per pack, and it outlives any screen. */
     val runs: StateFlow<Map<String, Run>> = _runs
 
     private val jobs = ConcurrentHashMap<String, Job>()
 
     private val cached = ConcurrentHashMap<String, Checked>()
 
-    /** Runs are keyed by instance folder: one batch per instance, and it outlives any screen. */
-    fun keyOf(instanceDir: Path): String = instanceDir.normalize().toString()
+    private fun keyOf(instanceDir: Path): String = instanceDir.normalize().toString()
 
     /**
      * Ask the sources what is newer, for everything in [items] they recognise. [sourceOf]
@@ -208,7 +208,7 @@ class InstanceContentUpdater(
         )) {
             val (kind, askChannel) = group
             val source = sourceOf(kind) ?: continue
-            val runtime = BuildRuntime(kind.projectKind, mcVersion, if (kind == ContentKind.Mod) runs else emptyList())
+            val runtime = BuildRuntime(kind.toProjectKind(), mcVersion, if (kind == ContentKind.Mod) runs else emptyList())
             if (kind == ContentKind.Mod && runtime.modLoaders.isEmpty()) continue
             var remaining = hashes.distinct()
             for (channels in askChannel.rungs) {
@@ -349,7 +349,7 @@ class InstanceContentUpdater(
         onChanged: suspend () -> Unit = {},
     ): Boolean {
         if (targets.isEmpty()) return false
-        val key = keyOf(instanceDir)
+        val key = instanceId
         jobs[key]?.let { if (it.isActive) return false }
         // Marked here, as one step with the check, rather than once the job runs on
         // another thread: a catalogue install claiming the pack in between went on
@@ -423,12 +423,6 @@ class InstanceContentUpdater(
         }
         mark(key) { it.copy(current = null, finished = true) }
         val _ = runCatching { onChanged() }
-    }
-
-    /** Drop a finished run once the screen has shown its outcome. */
-    fun dismiss(instanceDir: Path) {
-        val key = keyOf(instanceDir)
-        _runs.update { it - key }
     }
 
     /**
@@ -523,7 +517,7 @@ internal suspend fun swapIn(
  * scanner ignores them, so nobody would ever see them and nothing else would ever
  * remove them. Callers make sure no download of their own is in flight there.
  */
-suspend fun sweepContentScratch(instanceDir: Path, kinds: List<ContentKind>) = withContext(Dispatchers.IO) {
+internal suspend fun sweepContentScratch(instanceDir: Path, kinds: List<ContentKind>) = withContext(Dispatchers.IO) {
     for (kind in kinds) {
         val dir = instanceDir.resolve(kind.folderName())
         val _ = runCatching {
@@ -541,7 +535,7 @@ suspend fun sweepContentScratch(instanceDir: Path, kinds: List<ContentKind>) = w
  * it verifies. Named so the scanner does not read it as content and
  * [sweepContentScratch] clears it if the download never finishes.
  */
-suspend fun newContentScratch(dir: Path): Path = withContext(Dispatchers.IO) {
+internal suspend fun newContentScratch(dir: Path): Path = withContext(Dispatchers.IO) {
     Files.createDirectories(dir)
     Files.createTempFile(dir, InstanceContentUpdater.SCRATCH_PREFIX, InstanceContentUpdater.SCRATCH_SUFFIX).also {
         // The transfer skips a target that already exists, and createTempFile has
@@ -550,10 +544,10 @@ suspend fun newContentScratch(dir: Path): Path = withContext(Dispatchers.IO) {
     }
 }
 
-private val swapLog = LoggerFactory.getLogger("dev.hivens.launcher.instance.Swap")
+private val swapLog = LoggerFactory.getLogger("dev.hivens.pack.mods.Swap")
 
 /** Fetches a build's file to [scratch], held to the [sha1] its source published for it. */
-suspend fun TransferEngine.fetchContent(url: String, scratch: Path, sha1: String): Unit = withContext(Dispatchers.IO) {
+internal suspend fun TransferEngine.fetchContent(url: String, scratch: Path, sha1: String): Unit = withContext(Dispatchers.IO) {
     fetch(
         Transfer(
             url = url,
@@ -566,11 +560,3 @@ suspend fun TransferEngine.fetchContent(url: String, scratch: Path, sha1: String
 }
 
 private const val USER_AGENT = "Nexira-content"
-
-/** The same kind as a source files its projects by. */
-private val ContentKind.projectKind: ProjectKind
-    get() = when (this) {
-        ContentKind.Mod -> ProjectKind.Mod
-        ContentKind.ResourcePack -> ProjectKind.ResourcePack
-        ContentKind.ShaderPack -> ProjectKind.ShaderPack
-    }

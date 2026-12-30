@@ -1,4 +1,4 @@
-package dev.hivens.launcher.instance
+package dev.hivens.pack.mods
 
 import dev.hivens.catalogue.api.effectiveChannel
 import dev.hivens.pack.content.InstanceContentManager

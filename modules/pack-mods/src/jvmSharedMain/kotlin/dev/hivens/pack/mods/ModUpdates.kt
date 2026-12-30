@@ -1,4 +1,4 @@
-package dev.hivens.launcher.instance
+package dev.hivens.pack.mods
 
 import dev.hivens.catalogue.api.BuildFile
 import dev.hivens.pack.content.ContentRef
@@ -8,7 +8,7 @@ import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.comparePublished
 
 /** An available newer file for something already installed. */
-data class ModUpdate(
+internal data class ModUpdate(
     val ref: ContentRef,
     /** What the archive itself declared, for the "from" half of the label. */
     val installedVersion: String?,
@@ -49,7 +49,7 @@ data class ModUpdate(
  * A build with no file to fetch is skipped rather than crashing the check: one
  * malformed project must not cost the other ninety-nine their answer.
  */
-fun updateFrom(
+internal fun updateFrom(
     ref: ContentRef,
     installedSha1: String,
     installedVersion: String?,
@@ -87,7 +87,7 @@ fun updateFrom(
  * a second install path with its own idea of what a successful swap looks like.
  * Older, newer and the same number all work: the picker offers rollbacks too.
  */
-fun ProjectBuild.swapFor(ref: ContentRef, installedVersion: String?): ModUpdate? {
+internal fun ProjectBuild.swapFor(ref: ContentRef, installedVersion: String?): ModUpdate? {
     val file = installable ?: return null
     return ModUpdate(
         ref              = ref,
@@ -118,7 +118,7 @@ fun ProjectBuild.swapFor(ref: ContentRef, installedVersion: String?): ModUpdate?
  * Iris. One the author pinned to a build newer than the installed one is a
  * different case, and [pinnedRequirements] with [isBehind] is how it is caught.
  */
-fun requiredDependencies(
+internal fun requiredDependencies(
     version: ProjectBuild,
     present: Set<String>,
 ): List<BuildDependency> = version.dependencies.filter { dep ->
@@ -134,7 +134,7 @@ fun requiredDependencies(
  * build of a dependency theirs was made against, so it is the only thing a
  * dependency already installed can be held to.
  */
-fun pinnedRequirements(dependencies: List<BuildDependency>): List<BuildDependency> =
+internal fun pinnedRequirements(dependencies: List<BuildDependency>): List<BuildDependency> =
     dependencies.filter { it.kind == DependencyKind.Required && it.projectId != null && it.buildId != null }
 
 /**
@@ -142,14 +142,14 @@ fun pinnedRequirements(dependencies: List<BuildDependency>): List<BuildDependenc
  * made against. Newer is left alone: a mod built against 4.0 runs on 4.1, and
  * stepping a dependency backwards would break whatever else needed the newer one.
  */
-fun isBehind(installed: ProjectBuild, pinned: ProjectBuild): Boolean =
+internal fun isBehind(installed: ProjectBuild, pinned: ProjectBuild): Boolean =
     installed.id != pinned.id && comparePublished(installed.datePublished, pinned.datePublished) < 0
 
 /** The file of a build an install takes, with what fetches it and what proves it. */
-data class InstallableFile(val filename: String, val url: String, val sha1: String, val size: Long)
+internal data class InstallableFile(val filename: String, val url: String, val sha1: String, val size: Long)
 
 /** [ProjectBuild.file] where its source says both where it is fetched and what its bytes have to be, else null. */
-val ProjectBuild.installable: InstallableFile? get() = file?.installable
+internal val ProjectBuild.installable: InstallableFile? get() = file?.installable
 
 private val BuildFile.installable: InstallableFile?
     get() {

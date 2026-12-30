@@ -35,6 +35,7 @@ kotlin {
                 api(project(":modules:pack-mods-api"))
                 implementation(project(":modules:packs-api"))
                 implementation(project(":modules:app-files-api"))
+                implementation(project(":modules:activity-api"))
                 implementation(project(":kernel:module-api"))
                 implementation(project(":kernel:scope"))
                 implementation(project(":kernel:services"))
@@ -46,7 +47,7 @@ kotlin {
                 implementation(project(":engine:launch-api"))
                 implementation(project(":engine:pack-content"))
                 implementation(project(":engine:pack-scan"))
-                // The digests of files, and the download beside a folder the updates of a pack's files share.
+                // The digests of files.
                 implementation(project(":engine:client-launcher"))
                 implementation(libs.slf4j.api)
             }

@@ -24,7 +24,6 @@ import dev.hivens.launch.api.LaunchApi
 import dev.hivens.launch.api.LaunchKeys
 import dev.hivens.launch.api.LaunchView
 import dev.hivens.launch.runtime.RuntimeProvisioner
-import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.module.ApiVersion
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.HostGates
@@ -214,7 +213,6 @@ object PackKeysContribution : KeyContribution {
                         installs = services.get<PackInstallService>().installs,
                         operations = services.get<PackOperationService>().operations,
                         updates = services.get<PackUpdateStatusHub>().statuses,
-                        content = services.get<InstanceContentUpdater>().runs,
                         launches = services.get<PackLaunches>().all,
                         launch = app.find(LaunchKeys.Launch)?.state ?: flowOf(LaunchView.Idle),
                         packs = services.get<PackRepository>().observe(),

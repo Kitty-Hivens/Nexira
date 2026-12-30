@@ -10,4 +10,4 @@ Bring `PackModsModule` in beside `PacksModule`. It makes its installer itself. F
 
 - **What a pack takes is its source's to say.** A pack of the person's own takes anything. Where `SourcePackWork.keepsModsToTheBuild` is set no mod goes in, and any other pack takes files only while it keeps a record of its own.
 - **`mods/` is not touched while the pack's game runs.** Resource packs and shaders are.
-- **The updates of files a pack already has are not here yet.** They are still `InstanceContentUpdater` of the engine.
+- **An update is held to the digest its source published,** and one file that fails does not stop the rest.

@@ -1,6 +1,5 @@
 package dev.hivens.pack.mods
 
-import dev.hivens.launcher.instance.installable
 import dev.hivens.catalogue.api.BuildContent
 import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.VersionChannel

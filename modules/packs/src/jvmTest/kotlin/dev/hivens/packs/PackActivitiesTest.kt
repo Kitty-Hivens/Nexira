@@ -6,7 +6,6 @@ import dev.hivens.activity.api.ActivityKind
 import dev.hivens.activity.api.ActivityPhase
 import dev.hivens.activity.api.ActivityReport
 import dev.hivens.launch.api.LaunchView
-import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.packs.api.InstanceWork
 import dev.hivens.packs.api.OperationStatus
 import dev.hivens.packs.api.PackInstance
@@ -34,7 +33,6 @@ class PackActivitiesTest {
     private val installs = MutableStateFlow<Map<String, InstallSnapshot>>(emptyMap())
     private val operations = MutableStateFlow<Map<String, PackOperationView>>(emptyMap())
     private val updates = MutableStateFlow<Map<String, PackUpdateView>>(emptyMap())
-    private val content = MutableStateFlow<Map<String, InstanceContentUpdater.Run>>(emptyMap())
     private val launches = MutableStateFlow<Map<String, PackLaunch>>(emptyMap())
     private val launch = MutableStateFlow<LaunchView>(LaunchView.Idle)
     private val packs = MutableStateFlow(
@@ -42,7 +40,7 @@ class PackActivitiesTest {
     )
 
     private fun TestScope.told(): () -> List<ActivityReport> {
-        val list = packActivities(PackWork(installs, operations, updates, content, launches, launch, packs), backgroundScope)
+        val list = packActivities(PackWork(installs, operations, updates, launches, launch, packs), backgroundScope)
         return { runCurrent(); list.value }
     }
 
@@ -95,19 +93,6 @@ class PackActivitiesTest {
 
         updates.value = mapOf("p" to PackUpdateView.UpToDate)
         assertTrue(told().isEmpty())
-    }
-
-    @Test
-    fun `a batch of content updates that lost a file did not succeed`() = runTest {
-        fun run(done: Int, failed: List<String>, finished: Boolean) = mapOf(
-            "dir" to InstanceContentUpdater.Run(title = "Industrial", total = 4, done = done, current = "sodium.jar", failed = failed, finished = finished),
-        )
-        val told = told()
-        content.value = run(1, emptyList(), finished = false)
-        assertEquals(ActivityPhase.Running(1, 4, "sodium.jar"), told().single().phase)
-
-        content.value = run(4, listOf("iris.jar"), finished = true)
-        assertEquals(ActivityPhase.Failed("iris.jar"), told().single().phase)
     }
 
     @Test

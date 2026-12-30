@@ -1,4 +1,4 @@
-package dev.hivens.launcher.instance
+package dev.hivens.pack.mods
 
 import dev.hivens.launch.InstanceWorkMarks
 import dev.hivens.pack.scan.InstanceContentScanner
@@ -84,7 +84,7 @@ class InstanceContentUpdaterTest {
         )
 
         assertTrue(updater.start("instance", dir, "Pack", listOf(InstanceContentUpdater.Target(update, enabled = true))))
-        val run = updater.runs.first { it[updater.keyOf(dir)]?.finished == true }.getValue(updater.keyOf(dir))
+        val run = updater.runs.first { all -> all.values.any { it.finished } }.values.single()
 
         assertEquals(emptyList(), run.failed)
         assertEquals(2, served)
@@ -179,7 +179,7 @@ class InstanceContentUpdaterTest {
         val update = modV2.swapFor(ContentRef(ContentKind.Mod, "mod-1.jar"), "mod-1")!!
 
         assertTrue(updater.start("instance", dir, "Pack", listOf(InstanceContentUpdater.Target(update, enabled = true))))
-        val run = updater.runs.first { it[updater.keyOf(dir)]?.finished == true }.getValue(updater.keyOf(dir))
+        val run = updater.runs.first { all -> all.values.any { it.finished } }.values.single()
         assertEquals(1, run.total, "the library is not added to the batch")
         assertContentEquals(oldLib, Files.readAllBytes(dir.resolve("mods/lib-1.jar")), "the library is left as it was")
 

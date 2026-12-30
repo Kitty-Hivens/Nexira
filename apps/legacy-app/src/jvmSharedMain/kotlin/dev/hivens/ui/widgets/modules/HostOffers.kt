@@ -13,7 +13,6 @@ import dev.hivens.launcher.cache.CacheFactory
 import dev.hivens.launcher.cache.FileHashes
 import dev.hivens.launcher.imports.LocalPackCreator
 import dev.hivens.pack.scan.InstanceContentScanner
-import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launch.LaunchStates
 import dev.hivens.launch.LauncherController
 import dev.hivens.packs.api.RunningPackSource
@@ -81,7 +80,6 @@ internal val HostOffers: List<KClass<*>> = listOf(
     ApplyJournal::class,
     ModRoster::class,
     InstanceContentScanner::class,
-    InstanceContentUpdater::class,
     InstanceWorkRegistry::class,
     RunningPackSource::class,
     RuntimeProvisioner::class,

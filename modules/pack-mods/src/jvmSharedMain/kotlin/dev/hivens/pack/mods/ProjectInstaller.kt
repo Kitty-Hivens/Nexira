@@ -86,12 +86,6 @@ internal fun contentStampOf(instanceDir: Path): String? = runCatching {
     }
 }.getOrNull()
 
-private fun ContentKind.toProjectKind(): ProjectKind = when (this) {
-    ContentKind.Mod -> ProjectKind.Mod
-    ContentKind.ResourcePack -> ProjectKind.ResourcePack
-    ContentKind.ShaderPack -> ProjectKind.ShaderPack
-}
-
 private fun InstallTargets.Verdict.toView(): CandidateVerdict = when (this) {
     is InstallTargets.Verdict.Fits -> CandidateVerdict.Fits
     is InstallTargets.Verdict.Present -> CandidateVerdict.Present

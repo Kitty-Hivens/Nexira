@@ -1,11 +1,5 @@
 package dev.hivens.pack.mods
 
-import dev.hivens.launcher.instance.sweepContentScratch
-import dev.hivens.launcher.instance.newContentScratch
-import dev.hivens.launcher.instance.fetchContent
-import dev.hivens.launcher.instance.requiredDependencies
-import dev.hivens.launcher.instance.installable
-import dev.hivens.launcher.instance.InstallableFile
 import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.pack.content.isBareFileName
 import dev.hivens.pack.content.InstanceContentManager

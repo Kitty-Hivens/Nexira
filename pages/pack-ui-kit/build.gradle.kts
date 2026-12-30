@@ -53,6 +53,7 @@ kotlin {
                 implementation(project(":engine:launch"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":modules:app-files-api"))
+                implementation(project(":modules:pack-mods-api"))
                 implementation(project(":engine:client-launcher"))
                 implementation(project(":ui:nx-ui"))
                 implementation(libs.compose.foundation)
