@@ -20,10 +20,7 @@ import dev.hivens.launcher.imports.ModrinthAppSource
 import dev.hivens.launcher.imports.PrismLauncherSource
 import dev.hivens.launch.GameHost
 import dev.hivens.launch.ProcessGameHost
-import dev.hivens.launcher.legacy.RetiredClientAdopter
-import dev.hivens.launcher.legacy.RetiredClientScanner
 import dev.hivens.launcher.platform.PlatformPaths
-import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.api.loader.InstallerRunner
 import dev.hivens.launch.runtime.loader.ProcessInstallerRunner
 import dev.hivens.services.Declarations
@@ -90,8 +87,7 @@ fun Declarations.desktopHost() {
 }
 
 /**
- * Reading what other launchers left behind, and adopting the clients the retired
- * SmartyCraft server path wrote. Both look in directories that exist on a desktop.
+ * Reading what other launchers keep, in directories that exist on a desktop.
  */
 fun Declarations.desktopImport() {
     // Foreign-launcher import (phase 1: discovery). Candidate-root locator spans
@@ -115,22 +111,6 @@ fun Declarations.desktopImport() {
             javaManager = get(),
             repository = get(),
             dataDir = get(),
-        )
-    }
-
-    // What the retired SmartyCraft server path left under clients/. The scanner
-    // reads it, the adopter turns one tree into a Local pack by hardlinking its
-    // content, and the sweeper removes what the player chose to let go. None of
-    // the three runs on its own; the surface above them asks first.
-    single { RetiredClientScanner(get<PlatformPaths>().clientsDir) }
-    single {
-        val provisioner: RuntimeProvisioner = get()
-        RetiredClientAdopter(
-            ensureRuntime = { mc, loader, progress -> provisioner.ensureRuntime(mc, loader, "", progress).loaderVersion },
-            javaManager = get(),
-            repository = get(),
-            dataDir = get(),
-            assetsDir = get<PlatformPaths>().assetsDir,
         )
     }
 }

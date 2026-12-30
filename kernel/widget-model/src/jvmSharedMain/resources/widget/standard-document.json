@@ -1024,10 +1024,6 @@
                         "instance_id": "update-manager-default"
                     },
                     {
-                        "kind": "legacy.retired.clients",
-                        "instance_id": "legacy-retired-clients-default"
-                    },
-                    {
                         "kind": "media.fullscreen",
                         "instance_id": "media-fullscreen-default"
                     }

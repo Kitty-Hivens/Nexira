@@ -4,8 +4,6 @@
 package dev.hivens.ui
 
 import dev.hivens.window.input.api.WindowInputs
-import dev.hivens.notices.api.NotifAction
-import dev.hivens.notices.api.NoticeCall
 import dev.hivens.notices.api.NoticesKeys
 import dev.hivens.ui.host.hostService
 import dev.hivens.ui.host.HostGraph
@@ -14,7 +12,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import coil3.disk.directory
 import dev.hivens.app.information.api.AppInformation
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
@@ -30,7 +27,6 @@ import dev.hivens.i18n.api.LocalTranslator
 import dev.hivens.i18n.api.Strings
 import dev.hivens.launcher.bootstrap.LauncherBootstrap
 import dev.hivens.launch.LauncherController
-import dev.hivens.launcher.legacy.RetiredClientScanner
 import dev.hivens.launcher.platform.AppRelauncher
 import dev.hivens.app.instance.SingleInstance
 import dev.hivens.tray.TrayController
@@ -41,7 +37,6 @@ import dev.hivens.ui.bootstrap.StartupPolicy
 import dev.hivens.ui.chrome.EscapeAsBack
 import dev.hivens.ui.chrome.inputEventOf
 import dev.hivens.ui.chrome.unclaimedPresses
-import dev.hivens.ui.chrome.allows
 import dev.hivens.ui.chrome.minimum
 import dev.hivens.ui.chrome.size
 import dev.hivens.ui.components.QuitGate
@@ -449,31 +444,6 @@ private fun ShellContent(
                 body      = s.text("moduleCrashedBody", notice.failure),
             )
             widgetModules.consumeCrashNotice()
-        }
-
-        // What the retired SmartyCraft server path left under clients/. Announced
-        // once per session and only while it is there: the files are the player's,
-        // so the launcher says what it found and offers to help, and touches
-        // nothing until asked. The check lists one directory and stops at the first
-        // entry -- measuring gigabytes is the surface's job, when it is opened.
-        val retiredClients: RetiredClientScanner = hostService()
-        LaunchedEffect(Unit) {
-            val count = withContext(Dispatchers.IO) {
-                if (retiredClients.anyLeftBehind()) retiredClients.count() else 0
-            }
-            if (count == 0) return@LaunchedEffect
-            notices?.push(
-                sourceKey = "retired-clients",
-                sender    = AppInformation.found.name,
-                iconUrl   = null,
-                severity  = Severity.Info,
-                kind      = Kind.Sticky,
-                title     = s.text("retiredTitle"),
-                body      = s.text("retiredNoticeBody", count),
-                actions   = listOf(
-                    NotifAction(s.text("retiredNoticeAction"), NoticeCall(ShowRetiredClients.id)),
-                ),
-            )
         }
 
         // Localized tray labels, derived from the active locale's strings.

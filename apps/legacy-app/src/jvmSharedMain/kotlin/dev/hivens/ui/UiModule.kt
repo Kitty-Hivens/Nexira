@@ -87,7 +87,6 @@ import dev.hivens.widget.model.Config
 import dev.hivens.widget.model.ConfigId
 import dev.hivens.widget.model.StandardDocument
 import dev.hivens.widget.model.instanceIdsIn
-import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.reflect.KClass
@@ -108,9 +107,8 @@ import dev.hivens.launcher.SettingsService
  * The host's services the interface is made of, whatever the host, declared into [graph] beside the engine's.
  *
  * What differs between hosts comes in as arguments: the registry of widgets compiled into
- * the build (generated per target), how modules are loaded from the widgets directory, any
- * commands only that host can run, and how many windows it can show. Everything else a
- * host binds on its own.
+ * the build (generated per target), how modules are loaded from the widgets directory, and
+ * how many windows it can show. Everything else a host binds on its own.
  *
  * [compiled] is every module compiled into the build, and all of them run, beside the jars
  * switched on in the widgets directory: see [moduleKeys].
@@ -119,9 +117,6 @@ fun Declarations.uiCore(
     graph: LauncherGraph,
     builtIn: WidgetRegistry,
     moduleHost: (widgetsDir: Path, dataDir: Path) -> WidgetModuleHost,
-    platformCommands: Maker.(CommandRegistry) -> Unit = {},
-    /** The keys only the platform answers, registered beside the launcher's own. */
-    platformSources: (SourceRegistry) -> Unit = {},
     /** What of its own the platform offers every module beside [HostOffers], a phone's application context say. */
     platformOffers: List<KClass<*>> = emptyList(),
     windowPolicy: WindowPolicy = WindowPolicy.Unlimited,
@@ -290,13 +285,12 @@ fun Declarations.uiCore(
         val keys = HostKeys(
             sources = uiDataRegistry(
                 restarts         = get<InterfaceRestartLog>().restarts,
-            ).apply(platformSources),
+            ),
             // Reactive write side: commands widgets fire via rememberCommand /
-            // rememberAction without injecting the backing service. What only some
-            // hosts can do is added by the host.
+            // rememberAction without injecting the backing service.
             commands = uiCommandRegistry(
                 toggleDebugOverlay = get<DebugOverlayState>().takeIf { it.available }?.let { overlay -> overlay::toggle },
-            ).apply { host.platformCommands(this) },
+            ),
             services = graph.services.apply {
                 // What the host offers the modules, and what each sees, by what it declared it depends on.
                 val taken: HostTakenContributions = host.get()

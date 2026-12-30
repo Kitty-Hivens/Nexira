@@ -20,8 +20,6 @@ import dev.hivens.window.api.Window
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.diagnostics.api.CrashReport
 import dev.hivens.diagnostics.api.CrashReports
-import dev.hivens.launcher.legacy.RetiredDataSweeper
-import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.tray.LibTrayController
 import dev.hivens.tray.TrayController
 import dev.hivens.ui.bootstrap.GuiBootstrap
@@ -36,8 +34,6 @@ import dev.hivens.ui.diag.UiRecoverySignal
 import dev.hivens.ui.host.CompositionWindows
 import dev.hivens.ui.host.screensSeen
 import dev.hivens.ui.host.InterfaceRestartLog
-import dev.hivens.wardrobe.StandardSkins
-import dev.hivens.ui.legacy.RetiredClientsGate
 import dev.hivens.ui.platform.DesktopHostActions
 import dev.hivens.system.api.HostActions
 import dev.hivens.ui.threshold.BootOutcome
@@ -53,17 +49,14 @@ import dev.hivens.update.api.UpdateKeys
 import dev.hivens.ui.update.StartupUpdate
 import dev.hivens.scope.LevelScope
 import kotlinx.coroutines.runBlocking
-import dev.hivens.scope.command
 import dev.hivens.widget.generated.GeneratedWidgetRegistry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.services.Declarations
-import dev.hivens.services.Maker
 import org.slf4j.LoggerFactory
 import java.lang.management.ManagementFactory
 import java.nio.file.Path
@@ -103,44 +96,10 @@ fun Declarations.ui(
                     contributionKinds = offeredContributionKinds(),
                 )
             },
-            platformSources = ::registerDesktopSources,
-            platformCommands = { commands ->
-                val host: Maker = this
-                commands.register(ShowRetiredClients, command { host.get<RetiredClientsGate>().show() })
-            },
     )
-    // What the retired clients' reminder is made from, its composition root, which it reads through the desktop's key.
-    single {
-        val host: Maker = this
-        RetiredParts { type -> host.get(type) }
-    }
-
     // System tray (client-tray seam): one libtray-backed impl. A plain single, so
     // libtray's natives load only when something injects the tray.
     single<TrayController> { LibTrayController() }
-    // The leftover-clients chore. The gate is what the reminder's action opens;
-    // the sweeper is registered here rather than beside the scanner because its
-    // one hook belongs to a app type: the default skins are read out of a
-    // client jar, and on an upgraded install the retired tree is the only place
-    // one lives until a pack is installed. Listing them extracts and caches the
-    // PNGs for good -- nine off a modern client, the Steve and Alex pair off a
-    // 1.12.2 one -- so the sweep does it once before the first deletion.
-    // Otherwise somebody who cleared the folders first would find the wardrobe's
-    // defaults gone for a reason they could not act on.
-    single { RetiredClientsGate() }
-    single {
-        // The host still names a module's class to warm its cache, which is the thing to undo properly.
-        val paths: PlatformPaths = get()
-        val skins = StandardSkins(
-            librariesDir = paths.librariesDir,
-            cacheDir = paths.skinCacheDir.resolve("defaults"),
-            legacyClientsDir = paths.clientsDir,
-        )
-        RetiredDataSweeper(
-            dataDir = get<Path>(),
-            beforeFirstDelete = { withContext(Dispatchers.IO) { skins.list() } },
-        )
-    }
     // The desktop's own place in the system: the menu entry of a Linux AppImage, which the button in Advanced installs
     // and the launcher points back at itself where it was moved. Unsupported off Linux.
     single { DesktopIntegration() }
