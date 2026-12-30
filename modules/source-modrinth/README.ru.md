@@ -4,10 +4,11 @@ Modrinth как источник [каталога](../catalogue-api/README.ru.m
 
 ## Как добавить в сборку
 
-Подключите `ModrinthSourceModule` рядом с `CatalogueModule`. Из сервисов ему для списка нужны `ModrinthClient` и `CacheFactory`, а для установки и обновления `MrpackInstaller`, `PackRepository`, `PackSnapshotService`, `ApplyJournal`, `PlatformPaths` и `ModStraySweep`. Нужны все сразу, потому что обе половины делает один сервис.
+Подключите `ModrinthSourceModule` рядом с `CatalogueModule`. Клиента, установщик и обновление он строит сам. Из сервисов берёт сеть (`HttpClientProvider`, `TransferEngine`), место на диске (`PlatformPaths`, `CacheFactory`) и то, чем работают с любой сборкой (`PackRepository`, `RuntimeProvisioner`, `ModRoster`, `PackSnapshotService`, `ApplyJournal`). Нужны они все.
 
 ## Что важно знать
 
+- **`.mrpack` это не только источник, но и формат.** Такой файл импортируется через `PackKeys.ImportPack`, и сборка из него получается локальной.
 - **Сборки ищутся как проекты**, поэтому к ним применимы фильтры, порядок и теги поиска проектов.
 - **Список сборок хранится пять минут**, только в памяти. Потом старый ответ показывается сразу, а свежий приходит следом.
 - **Сборку можно поставить, обновить и привязать заново, но не починить.** Modrinth не публикует список файлов билда, с которым её можно сверить.

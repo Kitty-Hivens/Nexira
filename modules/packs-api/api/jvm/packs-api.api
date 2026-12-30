@@ -831,6 +831,29 @@ public final class dev/hivens/packs/api/PackBuildKt {
 	public static final fun latest (Ljava/util/List;)Ldev/hivens/packs/api/PackBuild;
 }
 
+public abstract interface class dev/hivens/packs/api/PackFormat {
+	public abstract fun holds (Ljava/nio/file/Path;)Z
+	public abstract fun install (Ljava/nio/file/Path;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun install$default (Ldev/hivens/packs/api/PackFormat;Ljava/nio/file/Path;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class dev/hivens/packs/api/PackFormat$DefaultImpls {
+	public static synthetic fun install$default (Ldev/hivens/packs/api/PackFormat;Ljava/nio/file/Path;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public abstract interface class dev/hivens/packs/api/PackFormatContribution : dev/hivens/module/api/ModuleContribution {
+	public abstract fun getEndings ()Ljava/util/List;
+	public abstract fun open (Ldev/hivens/services/LevelServices;)Ldev/hivens/packs/api/PackFormat;
+}
+
+public final class dev/hivens/packs/api/PackFormatContribution$DefaultImpls {
+	public static fun getSettings (Ldev/hivens/packs/api/PackFormatContribution;)Ljava/util/List;
+}
+
+public final class dev/hivens/packs/api/PackFormatKt {
+	public static final fun readingArchive (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+}
+
 public final class dev/hivens/packs/api/PackIdentity {
 	public static final field INSTANCE Ldev/hivens/packs/api/PackIdentity;
 	public final fun isValid (Ldev/hivens/packs/api/PackInstance;)Z
@@ -912,6 +935,7 @@ public final class dev/hivens/packs/api/PackKeys {
 	public static final field DETACH_PACK_ID Ljava/lang/String;
 	public static final field DISMISS_INSTALL_ID Ljava/lang/String;
 	public static final field DISMISS_OPERATION_ID Ljava/lang/String;
+	public static final field FILE_ENDINGS_ID Ljava/lang/String;
 	public static final field FORGET_REATTACH_PREVIEW_ID Ljava/lang/String;
 	public static final field IMPORT_PACK_ID Ljava/lang/String;
 	public static final field INSTALLS_ID Ljava/lang/String;
@@ -948,6 +972,7 @@ public final class dev/hivens/packs/api/PackKeys {
 	public final fun getDetachPack ()Ldev/hivens/scope/CommandKey;
 	public final fun getDismissInstall ()Ldev/hivens/scope/CommandKey;
 	public final fun getDismissOperation ()Ldev/hivens/scope/CommandKey;
+	public final fun getFileEndings ()Ldev/hivens/scope/SourceKey;
 	public final fun getForgetReattachPreview ()Ldev/hivens/scope/CommandKey;
 	public final fun getImportPack ()Ldev/hivens/scope/CommandKey;
 	public final fun getInstallPack ()Ldev/hivens/scope/CommandKey;

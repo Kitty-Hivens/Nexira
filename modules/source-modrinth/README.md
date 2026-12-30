@@ -4,10 +4,11 @@ Modrinth as a source of the [catalogue](../catalogue-api/README.md), twice over:
 
 ## Putting it into an assembly
 
-Bring `ModrinthSourceModule` in beside `CatalogueModule`. From the services it takes `ModrinthClient` and `CacheFactory` to list, and to install and update `MrpackInstaller`, `PackRepository`, `PackSnapshotService`, `ApplyJournal`, `PlatformPaths` and `ModStraySweep`. All of them are required, since one service makes both halves.
+Bring `ModrinthSourceModule` in beside `CatalogueModule`. It makes its client, its installer and its updater itself. From the services it takes the network (`HttpClientProvider`, `TransferEngine`), the folder (`PlatformPaths`, `CacheFactory`) and what any pack is worked on with (`PackRepository`, `RuntimeProvisioner`, `ModRoster`, `PackSnapshotService`, `ApplyJournal`). All of them are required.
 
 ## What to know
 
+- **`.mrpack` is a format as well as a source.** A file of it imports with `PackKeys.ImportPack`, and the pack it makes is a local one.
 - **Modpacks are searched as projects**, so the filters, orders and tags of the project search apply to them.
 - **A pack listing is kept for five minutes**, in memory alone. After that the old answer is shown at once and the fresh one follows.
 - **A pack is installed, updated and reattached, never repaired.** Modrinth publishes no list of a build's files to measure it against.

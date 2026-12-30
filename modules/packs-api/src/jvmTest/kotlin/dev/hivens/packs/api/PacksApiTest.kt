@@ -29,6 +29,7 @@ class PacksApiTest {
             PackKeys.SIZES_ID to PackKeys.Sizes,
             PackKeys.ABILITIES_ID to PackKeys.Abilities,
             PackKeys.LAUNCH_TARGETS_ID to PackKeys.LaunchTargets,
+            PackKeys.FILE_ENDINGS_ID to PackKeys.FileEndings,
             PackKeys.LAUNCH_PACK_ID to PackKeys.LaunchPack,
             PackKeys.LAUNCH_INTO_ID to PackKeys.LaunchInto,
             PackKeys.PLAY_OFFLINE_ID to PackKeys.PlayOffline,

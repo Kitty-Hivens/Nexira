@@ -85,7 +85,7 @@ kotlin {
                 implementation(project(":modules:packs-api"))
                 // The mirror's filter of who built a pack, and the catalogue's game versions as the fixtures carry them.
                 implementation(project(":modules:source-mirror"))
-                implementation(project(":engine:client-core"))
+                implementation(project(":modules:source-modrinth"))
                 implementation(libs.kotlinx.serialization.json)
                 implementation(compose.desktop.currentOs)
             }

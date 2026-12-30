@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.kmp.library)
 }
 
@@ -14,10 +15,9 @@ plugins {
 // handed to the host as a CompiledModule.
 //
 // It also brings what Modrinth does to the packs it installs, on what its pack source
-// opens: a build's .mrpack installed through the engine's archive installer, updates and
-// reattach through the engine's archive updater over Modrinth's version list, and the
-// project's cover. It reads Modrinth through the engine's client (client-launcher), which
-// the content tab and the project pages still share with it, and never knows the
+// opens: a build's .mrpack installed, updates and reattach over Modrinth's version list, and
+// the project's cover. The .mrpack is a format of a pack as well, so one is imported from a
+// file too. Its client, its installer and its updater are its own. It never knows the
 // catalogue module, app or another source. Nothing compiles against it, so it has
 // no API artifact of its own.
 kotlin {
@@ -48,6 +48,8 @@ kotlin {
                 implementation(project(":artifacts:http"))
                 implementation(project(":artifacts:files"))
                 implementation(project(":artifacts:cache"))
+                implementation(project(":artifacts:file-manifest"))
+                implementation(project(":modules:packs-api"))
                 implementation(project(":modules:catalogue-api"))
                 implementation(project(":kernel:module-api"))
                 implementation(project(":kernel:module-model"))
@@ -58,6 +60,8 @@ kotlin {
                 implementation(project(":engine:client-launcher"))
                 implementation(project(":engine:pack-apply"))
                 implementation(project(":engine:pack-content"))
+                implementation(libs.ktor.client.core)
+                implementation(libs.kotlinx.serialization.json)
                 implementation(libs.slf4j.api)
             }
         }

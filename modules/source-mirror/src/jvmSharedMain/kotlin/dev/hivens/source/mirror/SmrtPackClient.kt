@@ -26,7 +26,7 @@ import java.io.IOException
 
 /**
  * Thin HTTP wrapper for the smrt mirror's `/v1/...` endpoints. Modrinth
- * reads live in [dev.hivens.launcher.modrinth.ModrinthClient].
+ * reads live in [dev.hivens.source.modrinth.ModrinthClient].
  */
 class SmrtPackClient(
     private val httpProvider: HttpClientProvider,

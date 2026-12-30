@@ -74,6 +74,8 @@ kotlin {
                 // A runtime the tests ask for leaves its libc at the default, which names the type.
                 implementation(project(":artifacts:machine"))
                 implementation(project(":engine:client-core-testing"))
+                // A source of the test's own that publishes archives installs them by Modrinth's format.
+                implementation(project(":modules:source-modrinth"))
                 // What installs and updates a source's packs, run over the source under test.
                 implementation(project(":modules:packs"))
             }

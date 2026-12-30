@@ -220,6 +220,7 @@ kotlin {
                 runtimeOnly(project(":modules:sound"))
                 runtimeOnly(project(":modules:source-mirror"))
                 runtimeOnly(project(":modules:source-modrinth"))
+                runtimeOnly(project(":modules:format-curseforge"))
                 runtimeOnly(project(":modules:system-info"))
                 runtimeOnly(project(":modules:title-bar"))
                 runtimeOnly(project(":modules:update"))

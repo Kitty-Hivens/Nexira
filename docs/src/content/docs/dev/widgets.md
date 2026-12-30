@@ -119,7 +119,7 @@ It is a library and not a contract: there is nothing in it to implement, only co
 To use another module's API, for example the packs, the accounts, the catalogue or the language module, name it in the manifest beside the other attributes:
 
 ```kotlin
-"Nexira-Module-Requires" to "nexira.nx.ui=2.3, nexira.i18n=2.0, nexira.themes=3.0, nexira.packs=8.0, nexira.accounts=6.0, nexira.catalogue=7.0",
+"Nexira-Module-Requires" to "nexira.nx.ui=2.3, nexira.i18n=2.0, nexira.themes=3.0, nexira.packs=8.1, nexira.accounts=6.0, nexira.catalogue=7.0",
 ```
 
 | API id                     | Artifact                        | Package                            | What it is for                                                                                                                                                    |
@@ -165,7 +165,7 @@ Each entry is an API id and the version you compiled against. An API you name is
 
 ```kotlin
 "Nexira-Module-Requires" to "nexira.catalogue=7.0",
-"Nexira-Module-Uses" to "nexira.packs=8.0",
+"Nexira-Module-Uses" to "nexira.packs=8.1",
 ```
 
 A module can also be required by its id. It offers itself by it where its manifest states a version of its own, `"Nexira-Module-Version" to "1.0"`, and there need be no API behind it.

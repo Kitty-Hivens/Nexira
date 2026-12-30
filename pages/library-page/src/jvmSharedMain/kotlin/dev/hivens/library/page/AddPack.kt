@@ -75,6 +75,7 @@ internal fun AddPackTile(width: Dp, height: Dp) {
     val pick = rememberScopedCommand(FilePickerKeys.Pick)
     val create = rememberScopedCommand(PackKeys.CreatePack)
     val import = rememberScopedCommand(PackKeys.ImportPack)
+    val endings = rememberScopedSource(PackKeys.FileEndings).valueOrNull().orEmpty()
     val installs by rememberUpdatedState(rememberScopedSource(PackKeys.Installs).valueOrNull().orEmpty())
     val scope = rememberCoroutineScope()
     var naming by remember { mutableStateOf(false) }
@@ -86,7 +87,7 @@ internal fun AddPackTile(width: Dp, height: Dp) {
     fun startImport() {
         val picker = pick ?: return
         scope.launch {
-            val request = FileRequest(title = s.text("browseImport"), extensions = listOf("mrpack", "zip"))
+            val request = FileRequest(title = s.text("browseImport"), extensions = endings)
             val picked = pickFiles(picker, request).getOrNull()?.firstOrNull() ?: return@launch
             // The whole path, so a file picked again while it is imported is that import, and two of one name are two. A
             // file with no path, a phone's, has nothing to know a second pick of it by.
@@ -103,7 +104,7 @@ internal fun AddPackTile(width: Dp, height: Dp) {
     ) {
         AddRow(NxIcon.Search, s.text("libraryFindInCatalogue"), Modifier.weight(1f)) { show(Show(BrowsePage.Screen)) }
         AddRow(NxIcon.Add, s.text("libraryNewLocalPack"), Modifier.weight(1f), creating) { naming = true }
-        AddRow(NxIcon.Download, s.text("libraryImportPack"), Modifier.weight(1f), importing, enabled = pick != null) { startImport() }
+        AddRow(NxIcon.Download, s.text("libraryImportPack"), Modifier.weight(1f), importing, enabled = pick != null && endings.isNotEmpty()) { startImport() }
     }
 
     if (naming) {

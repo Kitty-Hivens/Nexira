@@ -20,7 +20,7 @@ data class CreatePackRequest(
 /** A pack to install out of [archive]. [key] is as in [CreatePackRequest]. */
 class ImportPackRequest(val key: String, val archive: PackArchive)
 
-/** A file with a pack in it: a Modrinth `.mrpack` or a CurseForge export. */
+/** A file with a pack in it, of any format a module brings ([PackFormatContribution]). */
 interface PackArchive {
     val name: String
 

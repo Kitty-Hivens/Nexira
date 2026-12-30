@@ -23,8 +23,6 @@ import dev.hivens.launcher.di.desktop.desktopHost
 import dev.hivens.launcher.di.packs
 import dev.hivens.launcher.di.network
 import dev.hivens.launcher.di.runtime
-import dev.hivens.launcher.modrinth.ModrinthClient
-import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.pack.content.ModRoster
 import dev.hivens.pack.apply.ApplyJournal
@@ -69,11 +67,11 @@ fun backend(): BroughtUp {
         claimable = setOf("skins", "skin-cache", "server-config.json", "msa-config.json", "credentials.json", NoticesModule.HISTORY_FILE, I18nModule.TRANSLATIONS_DIR),
         offered = listOf(
             ISettingsService::class, WardrobeHost::class, TakenWords::class,
-            // What the catalogue and its sources stand on: the client of Modrinth, the packs there are, and the work a source does to its own.
-            PlatformPaths::class, CacheFactory::class, PackRepository::class, ModrinthClient::class,
+            // What the catalogue and its sources stand on: the packs there are, and the work a source does to its own.
+            PlatformPaths::class, CacheFactory::class, PackRepository::class,
             // Whether a game is up, which nobody asks about the session of.
             LaunchStates::class,
-            HttpClientProvider::class, TransferEngine::class, RuntimeProvisioner::class, MrpackInstaller::class, PackSnapshotService::class, ApplyJournal::class, ModRoster::class,
+            HttpClientProvider::class, TransferEngine::class, RuntimeProvisioner::class, PackSnapshotService::class, ApplyJournal::class, ModRoster::class,
         ),
         underGates = mapOf(
             HostGates.SECRETS to listOf(

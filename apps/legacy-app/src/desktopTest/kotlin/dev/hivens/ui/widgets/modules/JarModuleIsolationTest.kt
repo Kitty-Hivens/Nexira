@@ -1,24 +1,13 @@
 package dev.hivens.ui.widgets.modules
 
 import androidx.compose.runtime.Composer
-import com.materialkolor.hct.Hct
 import dev.hivens.skinema.player.VideoPlayer
-import dev.hivens.accounts.AccountsModule
 import dev.hivens.accounts.SessionStore
 import dev.hivens.accounts.api.AccountKeys
-import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.accounts.AccountStore
-import dev.hivens.catalogue.BrowseState
-import dev.hivens.catalogue.CatalogueModule
-import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.catalogue.api.CatalogueKeys
-import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.packs.api.PackKeys
-import dev.hivens.packs.api.PacksApi
-import dev.hivens.themes.ThemeManager
 import dev.hivens.themes.api.ThemeContribution
-import dev.hivens.themes.api.ThemesApi
-import dev.hivens.ui.theme.NxInk
 import dev.hivens.scope.LevelScope
 import dev.hivens.widget.loader.LoadedWidgetModule
 import dev.hivens.widget.loader.WidgetModuleLoader
@@ -39,8 +28,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 

@@ -179,6 +179,9 @@ class RuntimeProvisioner(
         )
     }
 
+    /** The Java [mcVersion] takes by its number alone, for a pack whose file names none. What a launch takes is [knownJavaMajor]'s to say. */
+    fun javaByNumber(mcVersion: String): Int = IJavaManager.forLaunch(mcVersion, loader = null, author = null, mojang = null)
+
     /** How [mcVersion] is told where to go as it starts. Asks the network for a version that was never read. */
     suspend fun targetArguments(mcVersion: String): TargetArguments = withContext(Dispatchers.IO) { TargetArguments.of(loadOrFetchVersion(mcVersion)) }
 

@@ -11,12 +11,12 @@ import dev.hivens.catalogue.api.ProjectDetails
 import dev.hivens.catalogue.api.ProjectHit
 import dev.hivens.catalogue.api.ProjectLink
 import dev.hivens.catalogue.api.ProjectLinkKind
-import dev.hivens.core.api.dto.modrinth.ModrinthDisclosure
-import dev.hivens.core.api.dto.modrinth.ModrinthGalleryImage
-import dev.hivens.core.api.dto.modrinth.ModrinthGameVersion
-import dev.hivens.core.api.dto.modrinth.ModrinthProject
-import dev.hivens.core.api.dto.modrinth.ModrinthSearchHit
-import dev.hivens.core.api.dto.modrinth.ModrinthVersion
+import dev.hivens.source.modrinth.wire.ModrinthDisclosure
+import dev.hivens.source.modrinth.wire.ModrinthGalleryImage
+import dev.hivens.source.modrinth.wire.ModrinthGameVersion
+import dev.hivens.source.modrinth.wire.ModrinthProject
+import dev.hivens.source.modrinth.wire.ModrinthSearchHit
+import dev.hivens.source.modrinth.wire.ModrinthVersion
 
 // The catalogue's own answers, read from the fixtures, as the catalogue API carries
 // them. The same mapping the source module makes, kept here because the module's

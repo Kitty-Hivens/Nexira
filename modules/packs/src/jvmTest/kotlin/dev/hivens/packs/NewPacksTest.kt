@@ -1,6 +1,5 @@
 package dev.hivens.packs
 
-import dev.hivens.launcher.PackImportService
 import dev.hivens.launcher.imports.LocalPackCreator
 import dev.hivens.packs.api.CreatePackRequest
 import dev.hivens.packs.api.ImportPackRequest
@@ -35,7 +34,7 @@ class NewPacksTest {
 
     private val made = PackInstance(id = "made", packRef = PackReference(PackOrigin.Local, "made"), displayName = "Made", instanceDirName = "made", createdAtEpoch = 0)
 
-    private fun CoroutineScope.actions(creator: LocalPackCreator = mockk(), imports: PackImportService = mockk()) = LauncherPackActions(
+    private fun CoroutineScope.actions(creator: LocalPackCreator = mockk(), imports: PackArchives = mockk()) = LauncherPackActions(
         controller = mockk(),
         installService = PackInstallService({ _, _, _ -> error("not a catalogue install") }, this),
         operations = mockk(),
@@ -66,7 +65,7 @@ class NewPacksTest {
     @Test
     fun `a file with no path is copied for its import and the copy goes after it`() = runBlocking {
         var read: Path? = null
-        val imports = mockk<PackImportService>()
+        val imports = mockk<PackArchives>()
         coEvery { imports.import(any(), any(), any()) } answers {
             read = firstArg<Path>().also { assertEquals("content", Files.readString(it)) }
             made

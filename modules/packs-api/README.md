@@ -22,19 +22,20 @@ val launch = rememberScopedCommand(PackKeys.LaunchPack)
 packs.forEach { pack -> PackCard(pack, onPlay = { launch?.invoke(pack.id) }) }
 ```
 
-| Key                | What it carries                                                                                     |
-|--------------------|-----------------------------------------------------------------------------------------------------|
-| `Library`          | Every pack installed, as `PackView`.                                                                |
-| `Launches`         | Where the launch of each pack stands.                                                               |
-| `Installs`         | Every install, running or finished and not yet dismissed.                                           |
-| `Updates`          | What the launcher last learned about a newer build of each pack.                                    |
-| `Operations`       | The last thing done to each pack: `PackOperationView`, its kind and where it stands.                |
-| `ReattachPreviews` | What putting a detached pack back on its source would do to its files.                              |
-| `Work`             | What holds each pack now, whoever started it. A free pack is absent.                                |
-| `Sizes`            | What each pack takes on the disk, in bytes, once `MeasurePack` has asked.                           |
-| `Abilities`        | What the sources of each pack let be done to it: a repair, a reattach, a detach that can be undone. |
-| `LaunchTargets`    | What the game of each pack can be started into: a server, a world. See `LaunchInto`.                |
-| `Settings`         | What the person chose about packs updating by themselves, `PackUpdateSettings`.                     |
+| Key                | What it carries                                                                                        |
+|--------------------|--------------------------------------------------------------------------------------------------------|
+| `Library`          | Every pack installed, as `PackView`.                                                                   |
+| `Launches`         | Where the launch of each pack stands.                                                                  |
+| `Installs`         | Every install, running or finished and not yet dismissed.                                              |
+| `Updates`          | What the launcher last learned about a newer build of each pack.                                       |
+| `Operations`       | The last thing done to each pack: `PackOperationView`, its kind and where it stands.                   |
+| `ReattachPreviews` | What putting a detached pack back on its source would do to its files.                                 |
+| `Work`             | What holds each pack now, whoever started it. A free pack is absent.                                   |
+| `Sizes`            | What each pack takes on the disk, in bytes, once `MeasurePack` has asked.                              |
+| `Abilities`        | What the sources of each pack let be done to it: a repair, a reattach, a detach that can be undone.    |
+| `LaunchTargets`    | What the game of each pack can be started into: a server, a world. See `LaunchInto`.                   |
+| `FileEndings`      | What the files `ImportPack` takes end in, by the formats the modules bring. Empty where there is none. |
+| `Settings`         | What the person chose about packs updating by themselves, `PackUpdateSettings`.                        |
 
 Commands give no answer of their own. What came of one is read from the source the table names.
 
@@ -53,6 +54,19 @@ val installs = rememberScopedSource(PackKeys.Installs).valueOrNull().orEmpty()
 create?.invoke(CreatePackRequest(key, name, gameVersion = "1.20.1", loader = "fabric"))
 when (val at = installs[key]?.status) { /* running, succeeded, failed, cancelled */ }
 ```
+
+A format a pack is kept in as a file is brought by a module, and the packs module names none:
+
+```kotlin
+object MyFormat : PackFormatContribution {
+    override val id = "my-format"
+    override val label = "my.format.name"
+    override val endings = listOf("mypack")
+    override fun open(services: LevelServices): PackFormat = MyReader(services.get<PackRepository>())
+}
+```
+
+`PackFormat.holds` tells a file by what is inside, never by its name, and throws `PackArchiveRefused` for a damaged one. `PackFormat.install` makes the pack, puts its record into the store and answers it. A jar lists the contribution in `META-INF/services/dev.hivens.packs.api.PackFormatContribution`.
 
 Three commands start a game, and all three are followed in `Launches`:
 
@@ -159,4 +173,4 @@ An entry is followed from build to build by its `key`, since a path mostly carri
 
 ## What answers it
 
-The [`packs`](../packs/README.md) module answers the keys, and offers two services to a module that names this API: `PackUpdater` lists the builds of any pack, whatever its source, and `PackWorks` finds what the source of a pack does to it. `PackRepository.found` is the store the assembly carries, [`pack-store-xodus`](../pack-store-xodus/README.md) in the launcher, and it throws where the assembly brings none. A module outside this tree names the API in its manifest as `nexira.packs=8.0`.
+The [`packs`](../packs/README.md) module answers the keys, and offers two services to a module that names this API: `PackUpdater` lists the builds of any pack, whatever its source, and `PackWorks` finds what the source of a pack does to it. `PackRepository.found` is the store the assembly carries, [`pack-store-xodus`](../pack-store-xodus/README.md) in the launcher, and it throws where the assembly brings none. A module outside this tree names the API in its manifest as `nexira.packs=8.1`.

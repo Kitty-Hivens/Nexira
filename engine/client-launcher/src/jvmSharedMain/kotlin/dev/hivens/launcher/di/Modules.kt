@@ -25,7 +25,6 @@ import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launch.LauncherController
 import dev.hivens.launch.GameHost
 import dev.hivens.launch.RunningPackSource
-import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launch.AgentExtractor
 import dev.hivens.launch.GameLogConfig
 import dev.hivens.launch.ProfilerProfileStore
@@ -34,19 +33,12 @@ import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LauncherLoaderSetups
 import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launch.runtime.loader.LoaderSetups
-import dev.hivens.core.api.dto.modrinth.ModrinthProject
-import dev.hivens.core.api.dto.modrinth.ModrinthSearchResponse
-import dev.hivens.core.api.dto.modrinth.ModrinthVersion
 import dev.hivens.cache.CacheConfig
 import dev.hivens.cache.read
-import dev.hivens.cache.StaleMode
 import dev.hivens.clock.Clock
 import dev.hivens.clock.SystemClock
 import dev.hivens.launcher.cache.CacheFactory
-import dev.hivens.launcher.PackImportService
 import dev.hivens.launcher.imports.LocalPackCreator
-import dev.hivens.launcher.curseforge.CurseForgeZipInstaller
-import dev.hivens.launcher.cache.ModrinthCaches
 import dev.hivens.launcher.cache.FileHashes
 import kotlinx.serialization.builtins.serializer
 import dev.hivens.launcher.instance.ContentInstaller
@@ -58,7 +50,6 @@ import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.ModInstaller
 import dev.hivens.launcher.instance.ModAdvisory
-import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.pack.content.ModRoster
 import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.pack.apply.PackSnapshotService
@@ -75,7 +66,6 @@ import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import okhttp3.Protocol as HttpProtocol
 import dev.hivens.services.Declarations
-import dev.hivens.services.Maker
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -189,14 +179,12 @@ fun Declarations.cache() {
     }
     // The scanner bounds icons through the raster codec it finds itself, and an assembly without one keeps them as they are.
     single { InstanceContentScanner(get()) }
-    single { modrinthCaches() }
 }
 
 /**
  * The packs: their installers and importers, their files and what is busy with them, and the digests of files.
  */
 fun Declarations.packs() {
-    single { ModrinthClient(get<HttpClientProvider>(), get(), caches = get()) }
     // Per-file updates for an instance's own folders: asks the source it is handed by hash and
     // swaps jars in place. App-scoped, so a batch of forty survives leaving the tab
     // that started it.
@@ -216,16 +204,6 @@ fun Declarations.packs() {
     // What a source lists, a pack's page and its builds are the source modules' own,
     // which the catalogue module takes as contributions. Nothing here lists them.
 
-    single {
-        CurseForgeZipInstaller(
-            json = get(),
-            javaManager = get(),
-            runtimeProvisioner = get(),
-            repository = get(),
-            dataDir = get(),
-        )
-    }
-    single { PackImportService(mrpackInstaller = get(), cfInstaller = get()) }
     // Create an empty local pack from scratch (name + MC + loader); the Content
     // tab's Modrinth browser + local-jar add fill it in.
     single { LocalPackCreator(runtimeProvisioner = get(), javaManager = get(), repository = get(), dataDir = get()) }
@@ -237,16 +215,6 @@ fun Declarations.packs() {
     single { ApplyJournal(dataDir = get(), json = get()) }
     // What a pack may have in `mods/`: one rule for the sync, the launch and a reattach, whatever the source.
     single { ModRoster() }
-    single {
-        MrpackInstaller(
-            transfers = get(),
-            json = get(),
-            javaManager = get(),
-            runtimeProvisioner = get(),
-            repository = get(),
-            dataDir = get(),
-        )
-    }
 }
 
 /**
@@ -428,53 +396,6 @@ fun appScope(): CoroutineScope {
 class EarlyScreenRestore(val job: Job)
 
 // ── Module factories ────────────────────────────────────────────────────────
-
-/**
- * Modrinth metadata caches, with the two kinds told apart.
- *
- * A PUBLISHED VERSION is immutable: its id names one set of files and those files
- * never change, so it is cached for a month and asked for again only when it falls
- * out. The catalogue's own launcher says the same thing about the same records and
- * keeps them effectively forever.
- *
- * A PROJECT is not. Its download count, its updated date and its description are
- * read as current, and this used to hand back an hour-old entry and then anything
- * up to a week old while a refresh ran behind it. A caller reads once, so the week
- * old numbers were what the page showed for the whole visit: a mod with two
- * hundred million downloads reported zero, because the entry predated the field.
- * Thirty minutes is the catalogue launcher's own figure for the same record. The
- * long window stays as a fallback for a machine with no network, which is the one
- * case where an old answer beats no answer.
- */
-private fun Maker.modrinthCaches(): ModrinthCaches {
-    val f: CacheFactory = get()
-    val min = 60_000L
-    val hour = 60 * min
-    val day = 24 * hour
-    return ModrinthCaches(
-        project = f.create(
-            "modrinth-project",
-            ModrinthProject.serializer(),
-            CacheConfig(ttlMs = 30 * min, staleTtlMs = 7 * day, staleMode = StaleMode.FallbackOnFailure),
-        ),
-        version = f.create(
-            "modrinth-version",
-            ModrinthVersion.serializer(),
-            CacheConfig(ttlMs = 30 * day, staleTtlMs = 90 * day),
-        ),
-        // A page is current for minutes: counts and order move, and a search the
-        // reader repeats later should see that. Within them it is the same page,
-        // and offline the last one beats an error.
-        search = f.create(
-            "modrinth-search",
-            ModrinthSearchResponse.serializer(),
-            CacheConfig(ttlMs = 5 * min, staleTtlMs = day, staleMode = StaleMode.FallbackOnFailure, maxEntries = 128),
-            // A page per query, filter set and offset: never served past the day, and
-            // gone from disk after it.
-            maxDiskAgeMs = day,
-        ),
-    )
-}
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 

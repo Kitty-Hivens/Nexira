@@ -9,11 +9,10 @@ import dev.hivens.catalogue.api.LoaderTag
 import dev.hivens.catalogue.api.ProjectHit
 import dev.hivens.catalogue.api.ProjectListing
 import dev.hivens.catalogue.api.SearchFilter
-import dev.hivens.core.api.dto.modrinth.ModrinthCategoryTag
-import dev.hivens.core.api.dto.modrinth.ModrinthGameVersion
-import dev.hivens.core.api.dto.modrinth.ModrinthLoaderTag
-import dev.hivens.core.api.dto.modrinth.ModrinthSearchHit
-import dev.hivens.launcher.modrinth.ModrinthClient
+import dev.hivens.source.modrinth.wire.ModrinthCategoryTag
+import dev.hivens.source.modrinth.wire.ModrinthGameVersion
+import dev.hivens.source.modrinth.wire.ModrinthLoaderTag
+import dev.hivens.source.modrinth.wire.ModrinthSearchHit
 import dev.hivens.catalogue.api.BuildRuntime
 import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.ProjectBuilds
@@ -26,8 +25,8 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import dev.hivens.launcher.modrinth.FilterField as ClientField
-import dev.hivens.launcher.modrinth.SearchFilter as ClientFilter
+import dev.hivens.source.modrinth.FilterField as ClientField
+import dev.hivens.source.modrinth.SearchFilter as ClientFilter
 
 /**
  * What Modrinth answers as a project source: its search, narrowed by the catalogue's

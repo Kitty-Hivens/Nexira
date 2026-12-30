@@ -58,7 +58,7 @@ import dev.hivens.i18n.I18nSettingsDomain
 import dev.hivens.i18n.api.I18nKeys
 import dev.hivens.packs.InstallSnapshot
 import dev.hivens.packs.instance.PackInstanceService.DeleteOutcome
-import dev.hivens.launcher.modrinth.ModrinthClient
+import dev.hivens.source.modrinth.ModrinthClient
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.packs.api.ReattachConfirmation
 import dev.hivens.packs.api.ReattachPreview

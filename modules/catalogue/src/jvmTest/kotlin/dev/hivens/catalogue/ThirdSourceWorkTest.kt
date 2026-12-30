@@ -9,7 +9,6 @@ import dev.hivens.catalogue.api.PackSourceContribution
 import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.SourceAbility
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.launch.IJavaManager
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
@@ -27,8 +26,8 @@ import dev.hivens.packs.PackInstallCoordinator
 import dev.hivens.packs.instance.InstanceSizeService
 import dev.hivens.packs.instance.PackInstanceService
 import dev.hivens.launch.RunningPackSource
-import dev.hivens.launcher.mrpack.MrpackInstaller
-import dev.hivens.launcher.mrpack.MrpackSource
+import dev.hivens.source.modrinth.MrpackInstaller
+import dev.hivens.source.modrinth.MrpackSource
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderRegistry
@@ -41,10 +40,10 @@ import dev.hivens.packs.sources.SourceMissingException
 import dev.hivens.packs.api.SourcePackWork
 import dev.hivens.packs.sources.SourceWorks
 import dev.hivens.pack.apply.ApplyJournal
-import dev.hivens.launcher.update.ArchiveBuild
-import dev.hivens.launcher.update.ArchiveFeed
-import dev.hivens.launcher.update.ArchiveFile
-import dev.hivens.launcher.update.ArchivePackUpdater
+import dev.hivens.source.modrinth.ArchiveBuild
+import dev.hivens.source.modrinth.ArchiveFeed
+import dev.hivens.source.modrinth.ArchiveFile
+import dev.hivens.source.modrinth.ArchivePackUpdater
 import dev.hivens.packs.api.PackReattacher
 import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.packs.api.ReattachConfirmation
@@ -138,10 +137,6 @@ class ThirdSourceWorkTest {
             map.remove(id)
             flow.value = map.values.toList()
         }
-    }
-
-    private val java = object : IJavaManager {
-        override suspend fun getJavaPathForMajor(javaMajor: Int, onProgress: (String) -> Unit): Path = Path.of("/bin/java")
     }
 
     private val tool1 = "TOOL-1".toByteArray()
@@ -292,7 +287,7 @@ class ThirdSourceWorkTest {
             PackRepository::class to repo,
             PlatformPaths::class to PlatformPaths(dataDir),
             TransferEngine::class to transfers,
-            MrpackInstaller::class to MrpackInstaller(transfers, json, java, provisioner, repo, dataDir),
+            MrpackInstaller::class to MrpackInstaller(transfers, json, provisioner, repo, dataDir),
             PackSnapshotService::class to snapshots,
             ApplyJournal::class to journal,
             ModRoster::class to ModRoster(),

@@ -9,7 +9,6 @@ import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.core.api.interfaces.ReadingLanguage
-import dev.hivens.launcher.PackImportService
 import dev.hivens.launch.ProfilerProfileStore
 import dev.hivens.launcher.cache.CacheFactory
 import dev.hivens.launcher.cache.FileHashes
@@ -21,8 +20,6 @@ import dev.hivens.launcher.instance.ModInstaller
 import dev.hivens.launch.LaunchStates
 import dev.hivens.launch.LauncherController
 import dev.hivens.launch.RunningPackSource
-import dev.hivens.launcher.modrinth.ModrinthClient
-import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderSetups
@@ -85,10 +82,8 @@ internal val HostOffers: List<KClass<*>> = listOf(
     // What a mod loader a module brings is opened with, which the launch hands each of them.
     LoaderSetups::class,
     PackRepository::class,
-    PackImportService::class,
     PackSnapshotService::class,
     ApplyJournal::class,
-    MrpackInstaller::class,
     ModRoster::class,
     ModInstaller::class,
     InstallTargets::class,
@@ -98,7 +93,6 @@ internal val HostOffers: List<KClass<*>> = listOf(
     RunningPackSource::class,
     RuntimeProvisioner::class,
     LocalPackCreator::class,
-    ModrinthClient::class,
     // The digests of files, which the catalogue looks for the project of an installed file by.
     FileHashes::class,
     ProfilerProfileStore::class,

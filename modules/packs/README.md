@@ -24,4 +24,4 @@ The module needs nothing of the application around it. It posts through `notices
 - **A source is asked for at every question**, so a source module brought in while the launcher runs is found by the next one.
 - **Work on a pack is one at a time.** It is claimed in `InstanceWorkRegistry`, which the launch asks too.
 - **An install that is cancelled or fails removes the folder it made**, and keeps the finished downloads for the next attempt.
-- **Installing the archives themselves is not here**: the sources bring their installers, and the import of a file is still in `client-launcher`.
+- **Installing the archives themselves is not here**: the sources bring their installers, and a file is imported by the format that holds it, a `PackFormatContribution` of whatever module.

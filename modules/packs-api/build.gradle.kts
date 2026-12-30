@@ -60,6 +60,8 @@ kotlin {
                 // api, not implementation: a record carries the baseline an install laid down, so a caller
                 // of the work contracts sees the type.
                 api(project(":artifacts:file-manifest"))
+                // api: a format of a pack is a contribution.
+                api(project(":kernel:module-api"))
                 implementation(libs.kotlinx.serialization.json)
             }
         }

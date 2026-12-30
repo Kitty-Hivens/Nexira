@@ -9,7 +9,6 @@ import dev.hivens.launch.LaunchStates
 import dev.hivens.launch.LauncherController
 import dev.hivens.launch.RunningPackSource
 import dev.hivens.launch.runtime.loader.LoaderShelf
-import dev.hivens.launcher.PackImportService
 import dev.hivens.launcher.imports.LocalPackCreator
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.pack.apply.ApplyJournal
@@ -40,7 +39,12 @@ import dev.hivens.services.LevelServices
 import dev.hivens.services.ScopeLevel
 import dev.hivens.services.SettingsStores
 import dev.hivens.services.find
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.TakenContribution
+import dev.hivens.module.api.TakenContributions
 import dev.hivens.services.get
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import dev.hivens.transfer.KeptDownloads
 import dev.hivens.filepicker.api.PickedCopies
 import java.nio.file.Path
@@ -191,7 +195,7 @@ internal fun declareServices(keys: ModuleKeys) {
             packs = services.get<PackRepository>(),
             sources = services.get<SourceWorks>(),
             creator = services.get<LocalPackCreator>(),
-            imports = services.get<PackImportService>(),
+            imports = PackArchives(services.taken),
             launched = services.get<PackLaunches>()::follow,
             copies = PickedCopies.scratch(services.dataDir),
         )
@@ -227,3 +231,7 @@ internal fun declareServices(keys: ModuleKeys) {
         PackOutcomes(context.services.get<PackOperationService>().operations, context.coroutineScope)
     }
 }
+
+/** What the modules contribute to this one, as they come and go. Nothing in a build that hands no contributions out. */
+internal val LevelServices.taken: StateFlow<List<TakenContribution<ModuleContribution>>>
+    get() = find<TakenContributions>()?.all ?: MutableStateFlow(emptyList())

@@ -1,6 +1,6 @@
 package dev.hivens.source.modrinth
 
-import dev.hivens.core.api.dto.modrinth.ModrinthVersion
+import dev.hivens.source.modrinth.wire.ModrinthVersion
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

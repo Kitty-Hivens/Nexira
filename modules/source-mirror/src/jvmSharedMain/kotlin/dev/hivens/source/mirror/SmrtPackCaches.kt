@@ -16,7 +16,7 @@ import kotlinx.serialization.builtins.ListSerializer
  * The per-endpoint caches the [dev.hivens.source.mirror.SmrtPackClient] reads through.
  * Built by [from] with the policy each namespace keeps; [passthrough] gives a no-op
  * set for tests and any construction that doesn't wire caching. Modrinth caches moved to
- * [ModrinthCaches] alongside [dev.hivens.launcher.modrinth.ModrinthClient].
+ * [ModrinthCaches] alongside [dev.hivens.source.modrinth.ModrinthClient].
  */
 class SmrtPackCaches(
     val listing: Cache<SmrtPackListing>,

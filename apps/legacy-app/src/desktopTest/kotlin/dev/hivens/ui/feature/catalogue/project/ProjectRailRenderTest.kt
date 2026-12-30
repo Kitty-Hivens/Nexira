@@ -29,9 +29,9 @@ import dev.hivens.catalogue.api.OpenProject
 import dev.hivens.catalogue.api.ProjectCreator
 import dev.hivens.catalogue.api.foldGameVersions
 import dev.hivens.catalogue.api.groupGameVersions
-import dev.hivens.core.api.dto.modrinth.ModrinthDisclosures
-import dev.hivens.core.api.dto.modrinth.ModrinthGameVersion
-import dev.hivens.core.api.dto.modrinth.ModrinthProject
+import dev.hivens.source.modrinth.wire.ModrinthDisclosures
+import dev.hivens.source.modrinth.wire.ModrinthGameVersion
+import dev.hivens.source.modrinth.wire.ModrinthProject
 import dev.hivens.themes.Themes
 import dev.hivens.ui.feature.catalogue.links
 import dev.hivens.ui.feature.catalogue.toTags

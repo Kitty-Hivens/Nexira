@@ -80,6 +80,9 @@ object PacksApi {
      * which named two, and [PackView.playedBy] tells a widget. [PackKeys.LaunchInto] starts a game right on a server or in a world, a [LaunchTarget],
      * [PackKeys.LaunchTargets] says which of them its version can be started into, and [InstanceRuntime.server] is the
      * server a pack always goes to.
+     *
+     * 8.1: a format a pack is kept in as a file is brought by a module, [PackFormatContribution], and
+     * [PackKeys.FileEndings] says which files those are.
      */
-    val VERSION: ApiVersion = ApiVersion(8, 0)
+    val VERSION: ApiVersion = ApiVersion(8, 1)
 }

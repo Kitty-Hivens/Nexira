@@ -5,7 +5,6 @@ import dev.hivens.packs.api.InstanceRuntime
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
-import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.packs.api.PackArt
 import dev.hivens.packs.sources.PackArtMemory

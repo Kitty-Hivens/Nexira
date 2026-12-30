@@ -14,12 +14,12 @@ import dev.hivens.catalogue.api.ProjectDetails
 import dev.hivens.catalogue.api.ProjectKind
 import dev.hivens.catalogue.api.ProjectLink
 import dev.hivens.catalogue.api.ProjectLinkKind
-import dev.hivens.core.api.dto.modrinth.ModrinthDependency
-import dev.hivens.core.api.dto.modrinth.ModrinthDisclosure
-import dev.hivens.core.api.dto.modrinth.ModrinthGalleryImage
-import dev.hivens.core.api.dto.modrinth.ModrinthProject
-import dev.hivens.core.api.dto.modrinth.ModrinthTeamMember
-import dev.hivens.core.api.dto.modrinth.ModrinthVersion
+import dev.hivens.source.modrinth.wire.ModrinthDependency
+import dev.hivens.source.modrinth.wire.ModrinthDisclosure
+import dev.hivens.source.modrinth.wire.ModrinthGalleryImage
+import dev.hivens.source.modrinth.wire.ModrinthProject
+import dev.hivens.source.modrinth.wire.ModrinthTeamMember
+import dev.hivens.source.modrinth.wire.ModrinthVersion
 
 // Modrinth's records as the catalogue API carries them, for its projects and its packs alike.
 

@@ -1,5 +1,10 @@
 package dev.hivens.source.modrinth
 
+import kotlinx.serialization.json.Json
+import dev.hivens.launch.runtime.RuntimeProvisioner
+import dev.hivens.launch.api.LaunchApi
+import dev.hivens.transfer.TransferEngine
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.packs.api.PacksApi
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.catalogue.api.CatalogueCard
@@ -13,14 +18,11 @@ import dev.hivens.packs.api.PackRepository
 import dev.hivens.cache.CacheConfig
 import dev.hivens.cache.StaleMode
 import dev.hivens.launcher.cache.CacheFactory
-import dev.hivens.launcher.modrinth.ModrinthClient
-import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.pack.content.ModRoster
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.packs.api.SourcePackWork
 import dev.hivens.pack.apply.ApplyJournal
-import dev.hivens.launcher.update.ArchivePackUpdater
 import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.scope.KeyContribution
@@ -46,15 +48,16 @@ object ModrinthSourceModule : CompiledModule {
     override val requires: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION)
 
     // The record every operation on one of its packs takes, which the packs API publishes.
-    override val uses: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION)
-    override val contributions: List<ModuleContribution> = listOf(ModrinthSourceKeys, ModrinthPackSource, ModrinthProjectSource)
+    // A pack names its loader, which is found among those the launch has.
+    override val uses: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION, LaunchApi.ID to LaunchApi.VERSION)
+    override val contributions: List<ModuleContribution> = listOf(ModrinthSourceKeys, ModrinthPackSource, ModrinthProjectSource, MrpackFormat)
 
     private const val NAME = "modrinth.name"
 }
 
 /**
  * The pack listing, through a search cache for the app, which is also what Modrinth does
- * to the packs it installs, and the project search, all read through the engine's client.
+ * to the packs it installs, and the project search.
  */
 private class ModrinthAnswers(val packs: ModrinthPacks, val projects: ProjectListing)
 
@@ -62,17 +65,25 @@ private class ModrinthAnswers(val packs: ModrinthPacks, val projects: ProjectLis
 private class ModrinthPacks(listing: PackListing, work: SourcePackWork) : PackListing by listing, SourcePackWork by work
 
 /**
- * Makes what answers for Modrinth, once for the app, over the engine's Modrinth client,
- * its archive installer and the update machinery, which the host offers every module alike. The two
- * sources hand the catalogue that, and the pack source hands the engine its work.
+ * Makes what answers for Modrinth, once for the app: its client, what installs and updates a pack from its archives, and
+ * the listings over them. From the host come the network, the folder and what any pack is worked on with. The two
+ * sources hand the catalogue the listings, and the pack source hands the packs its work.
  */
 object ModrinthSourceKeys : KeyContribution {
+    /** An index that has more than is read here, or less, is still read. */
+    private val json = Json { ignoreUnknownKeys = true; isLenient = true; encodeDefaults = true; coerceInputValues = true }
+
     override val id: String = "modrinth.source"
     override val label: String = "Modrinth"
 
     override fun declare(keys: ModuleKeys) {
         keys.service(ScopeLevel.App) { context ->
-            val client = context.services.get<ModrinthClient>()
+            val host = context.services
+            MrpackInstaller(host.get<TransferEngine>(), json, host.get<RuntimeProvisioner>(), host.get<PackRepository>(), host.get<PlatformPaths>().dataDir)
+        }
+        keys.service(ScopeLevel.App) { context ->
+            val http = context.services.get<HttpClientProvider>()
+            val client = ModrinthClient(http, context.services.get<TransferEngine>(), caches = ModrinthCaches.from(context.services.get<CacheFactory>()))
             // Single-flight, current for five minutes, keyed by source, page and query.
             // Past that a one-shot search asks again and keeps the old page only when
             // asking fails, since a card carries the pack's latest version and the old

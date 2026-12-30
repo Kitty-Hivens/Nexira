@@ -7,7 +7,6 @@ import dev.hivens.catalogue.api.PackDetails
 import dev.hivens.catalogue.api.PackListing
 import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.VersionChannel
-import dev.hivens.launcher.modrinth.ModrinthClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope

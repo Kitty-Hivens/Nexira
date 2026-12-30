@@ -28,6 +28,7 @@ object PackKeys {
     const val ABILITIES_ID: String = "packs.abilities"
     const val LAUNCH_TARGETS_ID: String = "packs.launch.targets"
     const val SETTINGS_ID: String = "packs.settings"
+    const val FILE_ENDINGS_ID: String = "packs.file.endings"
 
     const val LAUNCH_PACK_ID: String = "pack.launch"
     const val LAUNCH_INTO_ID: String = "pack.launch.into"
@@ -108,6 +109,12 @@ object PackKeys {
      * oldest versions take.
      */
     val LaunchTargets: SourceKey<Map<String, LaunchTargets>> = SourceKey(LAUNCH_TARGETS_ID)
+
+    /**
+     * What the names of the files [ImportPack] takes end in, without the dot, by the formats the modules bring
+     * ([PackFormatContribution]). Empty where none is brought, and then no file is worth asking for.
+     */
+    val FileEndings: SourceKey<List<String>> = SourceKey(FILE_ENDINGS_ID)
 
     /** What the person chose about packs updating by themselves. Changed through [UpdateSettings]. */
     val Settings: SourceKey<PackUpdateSettings> = SourceKey(SETTINGS_ID)

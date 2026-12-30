@@ -3,7 +3,7 @@ package dev.hivens.browse.page
 import dev.hivens.catalogue.api.FilterField
 import dev.hivens.catalogue.api.GameVersionTag
 import dev.hivens.catalogue.api.SearchFilter
-import dev.hivens.core.api.dto.modrinth.ModrinthGameVersion
+import dev.hivens.source.modrinth.wire.ModrinthGameVersion
 import dev.hivens.pack.ui.kit.LoaderNames
 import kotlinx.serialization.json.Json
 import kotlin.test.Test

@@ -1,7 +1,6 @@
 package dev.hivens.source.modrinth
 
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.launch.IJavaManager
 import dev.hivens.packs.api.BuildDownload
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
@@ -11,8 +10,6 @@ import dev.hivens.packs.PackInstallCoordinator
 import dev.hivens.packs.instance.InstanceSizeService
 import dev.hivens.packs.instance.PackInstanceService
 import dev.hivens.launch.RunningPackSource
-import dev.hivens.launcher.modrinth.ModrinthClient
-import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.pack.content.ModRoster
@@ -20,7 +17,6 @@ import dev.hivens.packs.sources.PackArtResolver
 import dev.hivens.packs.sources.RoutingPackUpdater
 import dev.hivens.packs.sources.SourceWorks
 import dev.hivens.pack.apply.ApplyJournal
-import dev.hivens.launcher.update.ArchivePackUpdater
 import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.packs.api.ReattachPreview
 import dev.hivens.packs.api.SourceBuild
@@ -81,10 +77,6 @@ class ModrinthPackWorkTest {
             map.remove(id)
             flow.value = map.values.toList()
         }
-    }
-
-    private val java = object : IJavaManager {
-        override suspend fun getJavaPathForMajor(javaMajor: Int, onProgress: (String) -> Unit): Path = Path.of("/bin/java")
     }
 
     private val cool1 = "COOL-1".toByteArray()
@@ -150,7 +142,7 @@ class ModrinthPackWorkTest {
         private val modrinth = ModrinthClient(provider, transfers, json)
         private val snapshots = PackSnapshotService(dataDir, json)
         private val journal = ApplyJournal(dataDir, json)
-        private val mrpack = MrpackInstaller(transfers, json, java, provisioner, repo, dataDir)
+        private val mrpack = MrpackInstaller(transfers, json, provisioner, repo, dataDir)
         private val archives = ArchivePackUpdater(ModrinthArchiveFeed(modrinth), mrpack, repo, snapshots, journal, dataDir, ModRoster())
         val sources = SourceWorks.of(PackOrigin(ModrinthPackSource.ID) to ModrinthPackWork(modrinth, mrpack, archives))
         val installs = PackInstallCoordinator(sources)

@@ -468,6 +468,7 @@ include(":modules:editor")
 // source contract, which a third party implements the same way.
 include(":modules:source-mirror")
 include(":modules:source-modrinth")
+include(":modules:format-curseforge")
 // The mod loaders, one module per family: what each knows of its own upstream, what it needs on disk and how the
 // game starts with it, brought as a contribution of the launch API's loader contract. A build with none
 // of them starts vanilla and nothing else, and a third party adds a loader the same way.

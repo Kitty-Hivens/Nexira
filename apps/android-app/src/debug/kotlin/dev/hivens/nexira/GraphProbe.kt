@@ -34,7 +34,6 @@ object GraphProbe {
         probe("vault") { graph.get<SecretVault>().also { Log.i(TAG, "graph vault=${it.tier}") } }
         probe("game host") { graph.get<GameHost>() }
         probe("java manager") { graph.get<IJavaManager>() }
-        probe("library") { graph.get<dev.hivens.launcher.PackImportService>() }
         val repo = graph.get<PackRepository>()
         Log.i(TAG, "graph pack registry lists ${repo.list().size} instance(s)")
         Log.i(TAG, "graph java manager bound: ${graph.find<IJavaManager>() != null} (the shipped runtime)")

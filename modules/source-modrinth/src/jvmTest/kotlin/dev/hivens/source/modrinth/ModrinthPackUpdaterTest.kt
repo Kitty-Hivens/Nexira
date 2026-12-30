@@ -1,7 +1,6 @@
 package dev.hivens.source.modrinth
 
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.launch.IJavaManager
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
@@ -13,9 +12,6 @@ import dev.hivens.packs.api.UpdateOutcome
 import dev.hivens.packs.instance.InstanceSizeService
 import dev.hivens.packs.instance.PackInstanceService
 import dev.hivens.launch.RunningPackSource
-import dev.hivens.launcher.modrinth.ModrinthClient
-import dev.hivens.launcher.mrpack.MrpackInstaller
-import dev.hivens.launcher.mrpack.MrpackSource
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.pack.content.ModRoster
@@ -23,7 +19,6 @@ import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.packs.api.SourcePackWork
 import dev.hivens.packs.sources.SourceWorks
 import dev.hivens.pack.apply.ApplyJournal
-import dev.hivens.launcher.update.ArchivePackUpdater
 import dev.hivens.pack.apply.InstanceRemovedException
 import dev.hivens.packs.api.PackReattacher
 import dev.hivens.pack.apply.PackSnapshotService
@@ -107,10 +102,6 @@ class ModrinthPackUpdaterTest {
             }
         }
         override suspend fun delete(id: String) { map.remove(id) }
-    }
-
-    private val fakeJava = object : IJavaManager {
-        override suspend fun getJavaPathForMajor(javaMajor: Int, onProgress: (String) -> Unit): Path = Path.of("/bin/java")
     }
 
     private val clientBytes = "VANILLA-CLIENT".toByteArray()
@@ -208,7 +199,7 @@ class ModrinthPackUpdaterTest {
             loaderRegistry = LoaderRegistry(), osName = "Linux",
             versionManifestUrl = MC_MANIFEST_URL, resourcesBaseUrl = RES_BASE,
         )
-        val installer = MrpackInstaller(transfers, json, fakeJava, provisioner, repo, dataDir)
+        val installer = MrpackInstaller(transfers, json, provisioner, repo, dataDir)
         val snapshots = PackSnapshotService(dataDir, json)
         val journal = ApplyJournal(dataDir, json)
         private val modrinth = ModrinthClient(provider, transfers, json)

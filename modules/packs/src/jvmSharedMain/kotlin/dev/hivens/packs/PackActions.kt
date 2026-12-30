@@ -3,7 +3,6 @@ package dev.hivens.packs
 import dev.hivens.accounts.api.ProviderView
 import dev.hivens.accounts.api.toPlayWith
 import dev.hivens.accounts.sessions.api.LaunchIdentity
-import dev.hivens.launcher.PackImportService
 import dev.hivens.launcher.imports.LocalPackCreator
 import dev.hivens.packs.instance.GameRunningException
 import dev.hivens.packs.instance.InstanceBusyException
@@ -128,7 +127,7 @@ class LauncherPackActions(
     private val packs: PackRepository,
     private val sources: SourceWorks,
     private val creator: LocalPackCreator,
-    private val imports: PackImportService,
+    private val imports: PackArchives,
     /** Hears of each launch that was taken. */
     private val launched: (PackInstance) -> Unit,
     /** Where a file without a path is copied for its import. */

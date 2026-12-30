@@ -36,10 +36,10 @@ import dev.hivens.catalogue.api.ProjectPageView
 import dev.hivens.catalogue.api.ProjectRef
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.catalogue.api.groupGameVersions
-import dev.hivens.core.api.dto.modrinth.ModrinthDisclosures
-import dev.hivens.core.api.dto.modrinth.ModrinthGameVersion
-import dev.hivens.core.api.dto.modrinth.ModrinthProject
-import dev.hivens.core.api.dto.modrinth.ModrinthVersion
+import dev.hivens.source.modrinth.wire.ModrinthDisclosures
+import dev.hivens.source.modrinth.wire.ModrinthGameVersion
+import dev.hivens.source.modrinth.wire.ModrinthProject
+import dev.hivens.source.modrinth.wire.ModrinthVersion
 import dev.hivens.themes.Themes
 import dev.hivens.content.kit.ImageGallery
 import dev.hivens.content.kit.galleryMedia

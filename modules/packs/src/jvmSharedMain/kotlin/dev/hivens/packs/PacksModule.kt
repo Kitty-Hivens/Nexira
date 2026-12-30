@@ -1,5 +1,6 @@
 package dev.hivens.packs
 
+import dev.hivens.packs.api.PackFormatContribution
 import dev.hivens.system.api.SystemApi
 import dev.hivens.accounts.sessions.api.AccountSessionsApi
 import dev.hivens.accounts.sessions.api.LaunchIdentity
@@ -118,6 +119,7 @@ object PacksModule : CompiledModule {
         FilePickerApi.ID to FilePickerApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
     )
+    override val contributionKinds: List<Class<out ModuleContribution>> = listOf(PackFormatContribution::class.java)
     override val contributions: List<ModuleContribution> = listOf(PackKeysContribution, PackActivitySource)
 
     private const val NAME = "packs.name"
@@ -158,6 +160,10 @@ object PackKeysContribution : KeyContribution {
                 combine(packs, covers.resolved) { all, _ -> views(all) }
                     .stateIn(app.coroutineScope, SharingStarted.Eagerly, views(packs.value)),
             )
+        }
+        keys.source(PackKeys.FileEndings, sample = { listOf("mrpack", "zip") }) { app ->
+            val taken = app.services.taken
+            flowSource(taken.map(PackArchives::endingsOf).stateIn(app.coroutineScope, SharingStarted.Eagerly, PackArchives.endingsOf(taken.value)))
         }
         keys.source(PackKeys.Launches, sample = { emptyMap() }) { app ->
             flowSource(app.packs.get<PackLaunches>().all)
