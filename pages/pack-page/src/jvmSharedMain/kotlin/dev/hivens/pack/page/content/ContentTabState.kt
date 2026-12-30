@@ -1,5 +1,7 @@
 package dev.hivens.pack.page.content
 
+import dev.hivens.pack.mods.api.OptionalChoices
+import dev.hivens.packs.api.RunningPackSource
 import dev.hivens.packs.api.BuildContents
 import dev.hivens.packs.api.BuildEntry
 import dev.hivens.packs.api.EntryProblem
@@ -43,7 +45,6 @@ import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.ModUpdate
 import dev.hivens.pack.scan.pathIn
 import dev.hivens.launcher.instance.swapFor
-import dev.hivens.launch.LauncherController
 import dev.hivens.filepicker.api.PickedCopies
 import dev.hivens.filepicker.api.FilePick
 import dev.hivens.filepicker.api.FileRequest
@@ -118,7 +119,9 @@ internal class ContentTabState(
     private val manager: InstanceContentManager,
     /** What the source of a pack does to its packs, asked as the tab opens and as the record is rewritten. */
     private val workOf: (PackInstance) -> SourcePackWork?,
-    private val controller: LauncherController,
+    private val running: RunningPackSource,
+    /** Which of the mods a build leaves to the person are on, null where nothing keeps it. */
+    private val optional: OptionalChoices?,
     /** The pictures of files whose archive has none, from the sources of their projects. Null where there is no catalogue. */
     private val projectIcons: ProjectIcons?,
     /** Where a file of a kind is looked up and updated from, null where no source of projects is brought in. */
@@ -424,7 +427,7 @@ internal class ContentTabState(
         launch { readContents() }
         rescan()
         // Not under the game, which holds the packs it has selected and writes its options as it exits.
-        if (controller.runningPackInstanceId.value == instance.id) return@coroutineScope
+        if (running.runningPackInstanceId.value == instance.id) return@coroutineScope
         if (withContext(NonCancellable) { OffPacks.putBackIfFree(instanceDir) }.isNotEmpty()) rescan()
     }
 
@@ -653,9 +656,9 @@ internal class ContentTabState(
     private fun choose(rows: List<InstalledContent>, on: Boolean) {
         val build = contents ?: return
         switches = rows.fold(switches) { now, row -> build.switched(now, row.packPath(), on) }
-        val written = controller.setOptionalModsAsync(instance, build, build.toggles(switches))
+        val written = optional?.choose(instance, build, build.toggles(switches))
         scope.launch {
-            if (written.await()) {
+            if (written?.await() == true) {
                 unswitched = emptySet()
             } else {
                 unswitched = unswitched + rows.map { it.packPath() }
@@ -996,7 +999,6 @@ internal fun rememberContentTabState(instance: PackInstance): ContentTabState {
     val dataDir = packPageEngine().dataDir
     val scanner = packPageEngine().scanner
     val engine = packPageEngine()
-    val controller = packPageEngine().controller
     val updater = packPageEngine().contentUpdater
     val icons = packPageEngine().contentIcons
     val scope = rememberCoroutineScope()
@@ -1008,7 +1010,8 @@ internal fun rememberContentTabState(instance: PackInstance): ContentTabState {
             scanner      = scanner,
             manager      = InstanceContentManager(),
             workOf       = engine::workOf,
-            controller   = controller,
+            running      = engine.running,
+            optional     = engine.optional,
             projectIcons = engine.projectIcons,
             projectsOf   = engine::projectsOf,
             modsOf       = engine::modsOf,

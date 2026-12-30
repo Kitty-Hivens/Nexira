@@ -53,7 +53,6 @@ import kotlinx.coroutines.launch
 internal fun PackContentSection(pack: PackInstance, adopt: (PackEdit) -> Unit) {
     val s = strings(PackPageModule.ID)
     val engine = packPageEngine()
-    val controller = packPageEngine().controller
     val version = pack.installedVersion
 
     var contents by remember(pack.id) { mutableStateOf<BuildContents?>(null) }
@@ -96,8 +95,8 @@ internal fun PackContentSection(pack: PackInstance, adopt: (PackEdit) -> Unit) {
         // launcher's and lands behind it, and a pair of flips made inside that
         // window must not both start from the record.
         adopt { it.copy(optionalContent = toggles) }
-        val written = controller.setOptionalModsAsync(pack, build, toggles)
-        scope.launch { unswitched = if (written.await()) emptySet() else unswitched + path }
+        val written = engine.optional?.choose(pack, build, toggles)
+        scope.launch { unswitched = if (written?.await() == true) emptySet() else unswitched + path }
     }
     val problems = remember(contents, state) { contents?.problems(state).orEmpty() }
 

@@ -1,5 +1,6 @@
 package dev.hivens.pack.page
 
+import dev.hivens.packs.api.PackKeys
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -33,12 +34,12 @@ internal sealed interface PackResolution {
  * State holder for [PackDetailScreen]: following the instance record and the
  * launch intents.
  *
- * The screen used to reach the launcher directly -- repository, controller,
- * launch driver -- and run the launch in click lambdas. A composable that owns
+ * The screen used to reach the launcher directly -- repository, launch,
+ * file manager -- and run the launch in click lambdas. A composable that owns
  * IO also cannot be tested without a composition, so the resolve path had no
  * coverage at all.
  *
- * Stopping arrives as an [abort] lambda rather than the controller itself, so
+ * Stopping arrives as an [abort] lambda rather than the command itself, so
  * the holder stays constructible in a test without one. Starting a launch is
  * not here: the launch control decides whether and how, for this page and the
  * home widgets alike (see [dev.hivens.pack.ui.kit.rememberLaunchControl]).
@@ -113,15 +114,15 @@ internal class PackDetailState(
 internal fun rememberPackDetailState(instanceId: String): PackDetailState {
     val repo = packPageEngine().repo
     val dataDir = packPageEngine().dataDir
-    val controller = packPageEngine().controller
+    val stop by rememberUpdatedState(rememberScopedCommand(PackKeys.StopPack))
     val writeScope = packPageEngine().appScope
     val openFolder by rememberUpdatedState(rememberScopedCommand(SystemKeys.OpenFolder))
-    return remember(instanceId, repo, dataDir, controller, writeScope) {
+    return remember(instanceId, repo, dataDir, writeScope) {
         PackDetailState(
             instanceId = instanceId,
             repo       = repo,
             dataDir    = dataDir,
-            abort      = { controller.abort(instanceId) },
+            abort      = { stop?.invoke(instanceId) },
             openInFileManager = { dir -> openFolder?.invoke(dir.toString()) },
             writeScope = writeScope,
         )

@@ -40,6 +40,8 @@ kotlin {
                 implementation(project(":kernel:services"))
                 implementation(project(":artifacts:transfers"))
                 implementation(project(":artifacts:file-manifest"))
+                implementation(project(":artifacts:files"))
+                implementation(project(":artifacts:action-ring"))
                 implementation(project(":engine:launch"))
                 implementation(project(":engine:launch-api"))
                 implementation(project(":engine:pack-content"))

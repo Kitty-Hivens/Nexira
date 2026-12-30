@@ -11,6 +11,10 @@ public final class dev/hivens/pack/mods/api/LeftOutProject {
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class dev/hivens/pack/mods/api/OptionalChoices {
+	public abstract fun choose (Ldev/hivens/packs/api/PackInstance;Ldev/hivens/packs/api/BuildContents;Ljava/util/List;)Lkotlinx/coroutines/Deferred;
+}
+
 public final class dev/hivens/pack/mods/api/PackCandidate {
 	public fun <init> (Ldev/hivens/pack/mods/api/PackTarget;Ldev/hivens/catalogue/api/CandidateVerdict;Ldev/hivens/catalogue/api/ProjectBuild;)V
 	public synthetic fun <init> (Ldev/hivens/pack/mods/api/PackTarget;Ldev/hivens/catalogue/api/CandidateVerdict;Ldev/hivens/catalogue/api/ProjectBuild;ILkotlin/jvm/internal/DefaultConstructorMarker;)V

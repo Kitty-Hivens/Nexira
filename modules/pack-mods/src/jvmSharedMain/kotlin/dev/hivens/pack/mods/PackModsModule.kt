@@ -1,5 +1,6 @@
 package dev.hivens.pack.mods
 
+import dev.hivens.pack.mods.api.OptionalChoices
 import dev.hivens.app.files.api.AppFiles
 import dev.hivens.app.files.api.AppFilesApi
 import dev.hivens.catalogue.api.CatalogueApi
@@ -53,6 +54,10 @@ internal object PackModsKeys : KeyContribution {
     override val label: String = "Pack mods"
 
     override fun declare(keys: ModuleKeys) {
+        keys.service<OptionalChoices>(ScopeLevel.App) { context ->
+            val services = context.services
+            OptionalWriter(services.get<PackRepository>(), PackWorks { origin -> services.find<PackWorks>()?.work(origin) }, AppFiles.found.folder, context.coroutineScope)
+        }
         keys.service<PackInstalls>(ScopeLevel.App) { context ->
             val services = context.services
             val packs = services.get<PackRepository>()

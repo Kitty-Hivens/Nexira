@@ -30,6 +30,18 @@ val outcome = installs.install(target, builds, build)
 | Whether anything in its folders changed | `stampOf`, compared with the one before        |
 | Where a project could go at all         | `candidates`, every pack with its answer       |
 
+## The mods a build leaves to the person
+
+`OptionalChoices.choose` keeps the choice on the pack's record and switches the files. Give it the whole choice every time:
+
+```kotlin
+val next = contents.switched(switches, entry.path, on = true)
+val written = choices.choose(pack, contents, contents.toggles(next))
+if (!written.await()) showThatItWentBack()
+```
+
+It goes on when the screen that asked is gone.
+
 ## What to know
 
 - **`landed` is about the build you asked for.** `missing` names the dependencies that did not come with it, and the game refuses the mod until they are there. Show it.

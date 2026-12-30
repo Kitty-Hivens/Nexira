@@ -1,5 +1,7 @@
 package dev.hivens.pack.page
 
+import dev.hivens.pack.mods.api.OptionalChoices
+import dev.hivens.packs.api.RunningPackSource
 import java.nio.file.Path
 import dev.hivens.app.files.api.AppFiles
 import dev.hivens.packs.api.CachedManifestSnapshot
@@ -20,7 +22,6 @@ import dev.hivens.packs.api.PackUpdater
 import dev.hivens.launch.ProfilerProfileStore
 import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.InstanceContentUpdater
-import dev.hivens.launch.LauncherController
 import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.pack.page.content.ContentIconStore
 import dev.hivens.pack.page.content.toProjectKind
@@ -42,7 +43,9 @@ import kotlinx.coroutines.CoroutineScope
 internal class PackPageEngine(private val services: LevelServices, val appScope: CoroutineScope) {
     val repo: PackRepository by lazy { services.get<PackRepository>() }
     val dataDir: Path by lazy { AppFiles.found.folder }
-    val controller: LauncherController by lazy { services.get<LauncherController>() }
+    val running: RunningPackSource by lazy { services.get<RunningPackSource>() }
+    /** Which of the mods a build leaves to the person are on. Null in a build with nothing that keeps it. */
+    val optional: OptionalChoices? by lazy { services.find<OptionalChoices>() }
     val updater: PackUpdater by lazy { services.get<PackUpdater>() }
     /** What the source of [pack] does to its packs, or null where the pack has none or it is not loaded. */
     fun workOf(pack: PackInstance): SourcePackWork? = services.find<PackWorks>()?.work(pack.packRef.origin)

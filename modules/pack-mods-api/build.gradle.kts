@@ -41,6 +41,9 @@ kotlin {
                 api(project(":kernel:module-model"))
                 // The builds of a source's projects, and why an install left one out.
                 api(project(":modules:catalogue-api"))
+                // The record of a pack and what its build holds.
+                api(project(":modules:packs-api"))
+                api(libs.kotlinx.coroutines.core)
             }
         }
 

@@ -30,6 +30,18 @@ val outcome = installs.install(target, builds, build)
 | Менялось ли что-нибудь в её папках   | `stampOf`, сравнить с прошлым                 |
 | Куда проект вообще можно поставить   | `candidates`, все сборки с ответом            |
 
+## Моды, которые сборка оставляет на выбор
+
+`OptionalChoices.choose` записывает выбор в сборку и переключает файлы. Каждый раз передавайте выбор целиком:
+
+```kotlin
+val next = contents.switched(switches, entry.path, on = true)
+val written = choices.choose(pack, contents, contents.toggles(next))
+if (!written.await()) showThatItWentBack()
+```
+
+Запись доходит до диска, даже если экран уже закрыли.
+
 ## Что нужно знать
 
 - **`landed` говорит о той версии, которую вы просили.** В `missing` перечислены зависимости, которые с ней не пришли, и без них игра мод не примет. Покажите это.

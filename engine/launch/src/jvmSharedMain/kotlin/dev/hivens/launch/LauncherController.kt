@@ -2,12 +2,9 @@ package dev.hivens.launch
 
 import dev.hivens.packs.api.RunningPackSource
 import dev.hivens.pack.content.CarriedLibraries
-import dev.hivens.packs.api.BuildContents
 import dev.hivens.packs.api.PackWorks
 import dev.hivens.packs.api.carried
 import dev.hivens.packs.api.runsOnBy
-import dev.hivens.packs.api.switches
-import dev.hivens.pack.content.Switched
 import java.io.IOException
 import dev.hivens.pack.content.ModRoster
 import dev.hivens.pack.content.OffName
@@ -18,7 +15,6 @@ import dev.hivens.core.api.interfaces.*
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.launch.api.LaunchDefaults
 import dev.hivens.packs.api.CachedManifestSnapshot
-import dev.hivens.packs.api.ContentToggle
 import dev.hivens.packs.api.LaunchTarget
 import dev.hivens.launch.LauncherLogType
 import dev.hivens.accounts.provider.api.NameUuid
@@ -29,7 +25,6 @@ import dev.hivens.accounts.sessions.api.SessionAnswer
 import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.manifest.flatten
 import dev.hivens.actions.ActionRing
-import dev.hivens.files.DirectoryLock
 import dev.hivens.packs.api.InstanceWorkRegistry
 import dev.hivens.launch.LaunchError
 import dev.hivens.launch.LaunchHandle
@@ -52,11 +47,7 @@ import java.time.Instant
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicLong
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.slf4j.MDCContext
 
 /**
@@ -99,108 +90,6 @@ class LauncherController(
 ) : RunningPackSource {
 
     private val logger = LoggerFactory.getLogger(LauncherController::class.java)
-
-    /**
-     * Persists a pack instance's optional-content [toggles] and switches the
-     * files on disk to match, with no network ([Switched]). [contents] is what the installed build
-     * holds, which the caller has read already. Returns the updated instance for the UI to adopt.
-     * Where the files could not be switched the record gets the choice it had back, and the failure is thrown.
-     */
-    suspend fun setOptionalMods(
-        instance: PackInstance,
-        contents: BuildContents,
-        toggles: List<ContentToggle>,
-    ): PackInstance {
-        // The one field this owns, set on the record as it stands. The record the
-        // caller holds was captured when the tab rendered, and an apply committing in
-        // between moves the pinned version, the installed manifest and the cached one.
-        // Writing the captured copy back whole restores all three to the build the
-        // update had just left, so a checkbox would silently undo an update. The other
-        // writers in this file do the same for the same reason.
-        var before: List<ContentToggle>? = null
-        val updated = packRepository.update(instance.id) {
-            before = it.optionalContent
-            it.copy(optionalContent = toggles)
-        } ?: instance.copy(optionalContent = toggles)
-        val clientDir = updated.folderIn(dataDirectory)
-        val deferred = withContext(Dispatchers.IO) {
-            DirectoryLock.withLock(clientDir) {
-                try {
-                    val _ = OffPacks.putBack(clientDir)
-                    // An update that held the lock until now may have brought another build, whose files have other names.
-                    val build = buildSince(instance)
-                    Switched(clientDir).apply(if (build == null) contents.switches(toggles) else build.switches(build.carried(toggles)))
-                } catch (e: Exception) {
-                    before?.let { kept ->
-                        val _ = runCatching { Switched(clientDir).apply(contents.switches(kept)) }
-                        val _ = packRepository.update(instance.id) { it.copy(optionalContent = kept) }
-                    }
-                    throw e
-                }
-            }
-        }
-        if (deferred.isEmpty()) {
-            ActionRing.record("Optional content updated: ${instance.displayName}")
-        } else {
-            // The selection is saved; only the on-disk flip could not land now (a
-            // live holder keeps the jar -- the running game on Windows). It applies
-            // on the next launch's sync, so tell the user rather than imply it took.
-            ActionRing.record("${instance.displayName}: ${deferred.size} content change(s) apply after the game restarts")
-        }
-        return updated
-    }
-
-    /** What the build [seen] is on by now holds, or null where it is the one it was seen on. */
-    private suspend fun buildSince(seen: PackInstance): BuildContents? {
-        val now = packRepository.get(seen.id)?.takeIf { it.installedVersion != seen.installedVersion } ?: return null
-        return works.work(now.packRef.origin)?.contents?.read(now.packRef.id, now.installedVersion)
-    }
-
-    /**
-     * Fire-and-forget variant that runs the toggle persistence on the
-     * shared [appScope] instead of the caller's. The Content tab's
-     * `rememberCoroutineScope` is tied to the composable lifecycle, so
-     * a user clicking a checkbox and immediately navigating away
-     * cancelled the persistence mid-flight and the toggle silently
-     * reverted on next load. The launcher-side scope outlives the UI
-     * so the write always reaches disk.
-     *
-     * Each call carries the WHOLE selection, so a second flip made before the
-     * first has landed supersedes it rather than adding to it. The scope is
-     * multi-threaded, so without the sequence below the two could land in either
-     * order and the older selection could be the one left on disk -- a toggle
-     * the user flipped last, silently undone. Superseded calls are dropped, and
-     * what is left runs one at a time per instance.
-     *
-     * Answers false where the choice could not be written, and the record is then as it was. A superseded
-     * call answers true: how the choice ends is the later call's to say.
-     */
-    fun setOptionalModsAsync(
-        instance: PackInstance,
-        contents: BuildContents,
-        toggles: List<ContentToggle>,
-    ): Deferred<Boolean> {
-        val latest = optionalWriteSeq.computeIfAbsent(instance.id) { AtomicLong() }.incrementAndGet()
-        return appScope.async {
-            optionalWriteLocks.computeIfAbsent(instance.id) { Mutex() }.withLock {
-                if (optionalWriteSeq[instance.id]?.get() != latest) return@withLock true
-                try {
-                    val _ = setOptionalMods(instance, contents, toggles)
-                    true
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    logger.warn("The optional content of {} could not be switched", instance.displayName, e)
-                    ActionRing.record("${instance.displayName}: the optional content could not be switched")
-                    false
-                }
-            }
-        }
-    }
-
-    /** Per-instance ordering for [setOptionalModsAsync]; see its KDoc. */
-    private val optionalWriteSeq = ConcurrentHashMap<String, AtomicLong>()
-    private val optionalWriteLocks = ConcurrentHashMap<String, Mutex>()
 
     /**
      * The pack's own `mods/` baseline as filename -> sha1, from the installed
