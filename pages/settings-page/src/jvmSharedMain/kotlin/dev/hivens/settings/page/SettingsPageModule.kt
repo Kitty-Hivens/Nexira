@@ -1,5 +1,6 @@
 package dev.hivens.settings.page
 
+import dev.hivens.app.files.api.AppFilesApi
 import dev.hivens.update.api.UpdateApi
 import dev.hivens.app.information.api.AppInformationApi
 import dev.hivens.ui.nx.NxUi
@@ -57,6 +58,7 @@ object SettingsPageModule : CompiledModule {
     // The pages it leads to, the console's settings, the language, the addresses of the news, how the packs update, whether a game runs, the styles of a pack's page, the interface's sounds, the bundle a report is sent with, what the host can do and the look of the kit, read
     // where they are answered.
     override val uses: Map<String, ApiVersion> = mapOf(
+        AppFilesApi.ID to AppFilesApi.VERSION,
         AboutPageApi.ID to AboutPageApi.VERSION,
         BackgroundPageApi.ID to BackgroundPageApi.VERSION,
         ConsoleApi.ID to ConsoleApi.VERSION,

@@ -4,7 +4,7 @@ The export of a CurseForge pack, a `.zip` with a `manifest.json`, as a format a 
 
 ## Putting it into an assembly
 
-Bring `CurseForgeFormatModule` in beside `PacksModule`. From the services it takes `RuntimeProvisioner`, `PackRepository` and `PlatformPaths`.
+Bring `CurseForgeFormatModule` in beside `PacksModule`. From the services it takes `RuntimeProvisioner` and `PackRepository`. The folder is the one `AppFiles` answers.
 
 ## What to know
 

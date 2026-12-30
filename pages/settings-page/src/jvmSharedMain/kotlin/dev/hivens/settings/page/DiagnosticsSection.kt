@@ -1,5 +1,6 @@
 package dev.hivens.settings.page
 
+import java.nio.file.Path
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.*
@@ -9,7 +10,6 @@ import androidx.compose.ui.unit.dp
 import dev.hivens.app.information.api.AppInformation
 import dev.hivens.diagnostics.api.DiagnosticsKeys
 import dev.hivens.i18n.api.strings
-import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.nx.NxNavRow
@@ -30,7 +30,7 @@ import dev.hivens.ui.theme.Status
  */
 @Composable
 internal fun DiagnosticsSection(
-    paths: PlatformPaths,
+    dataDir: Path,
     onOpenAbout: () -> Unit,
 ) {
     val s = strings(SettingsPageModule.ID)
@@ -86,7 +86,7 @@ internal fun DiagnosticsSection(
         if (host.restartSupported) {
             NxButton(
                 label    = s.text("recoveryRestartInApp"),
-                onClick  = { host.restartIntoRecovery(paths.dataDir.toString()) },
+                onClick  = { host.restartIntoRecovery(dataDir.toString()) },
                 modifier = Modifier.fillMaxWidth(),
                 style    = NxButtonStyle.Secondary,
             )

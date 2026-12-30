@@ -4,7 +4,7 @@ Modrinth as a source of the [catalogue](../catalogue-api/README.md), twice over:
 
 ## Putting it into an assembly
 
-Bring `ModrinthSourceModule` in beside `CatalogueModule`. It makes its client, its installer and its updater itself. From the services it takes the network (`HttpClientProvider`, `TransferEngine`), the folder (`PlatformPaths`, `CacheFactory`) and what any pack is worked on with (`PackRepository`, `RuntimeProvisioner`, `ModRoster`, `PackSnapshotService`, `ApplyJournal`). All of them are required.
+Bring `ModrinthSourceModule` in beside `CatalogueModule`. It makes its client, its installer and its updater itself. The folder is the one `AppFiles` answers. From the services it takes the network (`HttpClientProvider`, `TransferEngine`), the caches (`CacheFactory`) and what any pack is worked on with (`PackRepository`, `RuntimeProvisioner`, `ModRoster`, `PackSnapshotService`, `ApplyJournal`). All of them are required.
 
 ## What to know
 

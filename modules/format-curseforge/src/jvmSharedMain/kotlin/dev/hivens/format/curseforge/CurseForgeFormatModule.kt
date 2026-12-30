@@ -1,8 +1,9 @@
 package dev.hivens.format.curseforge
 
+import dev.hivens.app.files.api.AppFilesApi
+import dev.hivens.app.files.api.AppFiles
 import dev.hivens.launch.api.LaunchApi
 import dev.hivens.launch.runtime.RuntimeProvisioner
-import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.module.ApiVersion
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
@@ -27,7 +28,7 @@ object CurseForgeFormatModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(CurseForgeFormatModule::class.java, id)
     override val requires: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION)
     // An export names its loader, which is found among those the launch has.
-    override val uses: Map<String, ApiVersion> = mapOf(LaunchApi.ID to LaunchApi.VERSION)
+    override val uses: Map<String, ApiVersion> = mapOf(AppFilesApi.ID to AppFilesApi.VERSION, LaunchApi.ID to LaunchApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(CurseForgeFormat)
 }
 
@@ -39,7 +40,7 @@ internal object CurseForgeFormat : PackFormatContribution {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true; coerceInputValues = true }
 
     override fun open(services: LevelServices): PackFormat = Reader(
-        CurseForgeZipInstaller(json, services.get<RuntimeProvisioner>(), services.get<PackRepository>(), services.get<PlatformPaths>().dataDir),
+        CurseForgeZipInstaller(json, services.get<RuntimeProvisioner>(), services.get<PackRepository>(), AppFiles.found.folder),
     )
 
     /** Many archives have a `manifest.json` in them. The one of a pack names a version of Minecraft. */

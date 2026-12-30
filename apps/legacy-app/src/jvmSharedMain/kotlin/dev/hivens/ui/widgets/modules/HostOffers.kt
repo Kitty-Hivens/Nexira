@@ -1,7 +1,6 @@
 package dev.hivens.ui.widgets.modules
 
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.launch.IJavaManager
 import dev.hivens.libvault.SecretVault
 import dev.hivens.transfer.KeptDownloads
 import dev.hivens.transfer.TransferEngine
@@ -20,7 +19,6 @@ import dev.hivens.launcher.instance.ModInstaller
 import dev.hivens.launch.LaunchStates
 import dev.hivens.launch.LauncherController
 import dev.hivens.launch.RunningPackSource
-import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderSetups
 import dev.hivens.pack.content.ModRoster
@@ -68,10 +66,9 @@ internal val HostOffers: List<KClass<*>> = listOf(
     TakenWords::class,
     BringIn::class,
 
-    // The launcher's own settings, the languages the person reads in, and where its folders are.
+    // The launcher's own settings and the languages the person reads in.
     ISettingsService::class,
     ReadingLanguage::class,
-    PlatformPaths::class,
 
     // The packs: their records, an instance's files, snapshots, what the sources install and update with, and the launch.
     // Where the clients of the game are, which the standard skins are read out of.
@@ -96,7 +93,6 @@ internal val HostOffers: List<KClass<*>> = listOf(
     // The digests of files, which the catalogue looks for the project of an installed file by.
     FileHashes::class,
     ProfilerProfileStore::class,
-    IJavaManager::class,
     CacheFactory::class,
     // The client everything goes out on, and the downloads over it, which the media module fetches what it plays with.
     HttpClientProvider::class,

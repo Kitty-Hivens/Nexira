@@ -1,5 +1,7 @@
 package dev.hivens.source.modrinth
 
+import dev.hivens.app.files.api.AppFilesApi
+import dev.hivens.app.files.api.AppFiles
 import kotlinx.serialization.json.Json
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.api.LaunchApi
@@ -18,7 +20,6 @@ import dev.hivens.packs.api.PackRepository
 import dev.hivens.cache.CacheConfig
 import dev.hivens.cache.StaleMode
 import dev.hivens.launcher.cache.CacheFactory
-import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.pack.content.ModRoster
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.packs.api.SourcePackWork
@@ -49,7 +50,7 @@ object ModrinthSourceModule : CompiledModule {
 
     // The record every operation on one of its packs takes, which the packs API publishes.
     // A pack names its loader, which is found among those the launch has.
-    override val uses: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION, LaunchApi.ID to LaunchApi.VERSION)
+    override val uses: Map<String, ApiVersion> = mapOf(AppFilesApi.ID to AppFilesApi.VERSION, PacksApi.ID to PacksApi.VERSION, LaunchApi.ID to LaunchApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(ModrinthSourceKeys, ModrinthPackSource, ModrinthProjectSource, MrpackFormat)
 
     private const val NAME = "modrinth.name"
@@ -79,7 +80,7 @@ object ModrinthSourceKeys : KeyContribution {
     override fun declare(keys: ModuleKeys) {
         keys.service(ScopeLevel.App) { context ->
             val host = context.services
-            MrpackInstaller(host.get<TransferEngine>(), json, host.get<RuntimeProvisioner>(), host.get<PackRepository>(), host.get<PlatformPaths>().dataDir)
+            MrpackInstaller(host.get<TransferEngine>(), json, host.get<RuntimeProvisioner>(), host.get<PackRepository>(), AppFiles.found.folder)
         }
         keys.service(ScopeLevel.App) { context ->
             val http = context.services.get<HttpClientProvider>()
@@ -111,7 +112,7 @@ object ModrinthSourceKeys : KeyContribution {
                 repository = host.get<PackRepository>(),
                 snapshotService = host.get<PackSnapshotService>(),
                 journal = host.get<ApplyJournal>(),
-                dataDir = host.get<PlatformPaths>().dataDir,
+                dataDir = AppFiles.found.folder,
                 roster = host.get<ModRoster>(),
             )
             ModrinthAnswers(

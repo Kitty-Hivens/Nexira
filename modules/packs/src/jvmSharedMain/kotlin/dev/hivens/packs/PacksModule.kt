@@ -1,5 +1,7 @@
 package dev.hivens.packs
 
+import dev.hivens.app.files.api.AppFilesApi
+import dev.hivens.app.files.api.AppFiles
 import dev.hivens.packs.api.PackFormatContribution
 import dev.hivens.system.api.SystemApi
 import dev.hivens.accounts.sessions.api.AccountSessionsApi
@@ -23,7 +25,6 @@ import dev.hivens.launch.api.LaunchKeys
 import dev.hivens.launch.api.LaunchView
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launcher.instance.InstanceContentUpdater
-import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.module.ApiVersion
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.HostGates
@@ -100,6 +101,7 @@ object PacksModule : CompiledModule {
     // What the launcher is doing is the activity module's list, which the work on packs is told to where it is brought in.
     // How an install or an update ended is posted where something keeps the notices, in the language the localization module answers.
     override val uses: Map<String, ApiVersion> = mapOf(
+        AppFilesApi.ID to AppFilesApi.VERSION,
         SystemApi.ID to SystemApi.VERSION,
         CatalogueApi.ID to CatalogueApi.VERSION,
         AccountsApi.ID to AccountsApi.VERSION,
@@ -310,7 +312,7 @@ object PackKeysContribution : KeyContribution {
         // Opened by the system the launcher runs on, which the host answers for every module.
         keys.command(PackKeys.OpenFolder) { app ->
             val packs = app.packs.get<PackRepository>()
-            val instances = InstanceFolders.under(app.packs.get<PlatformPaths>().dataDir)
+            val instances = InstanceFolders.under(AppFiles.found.folder)
             command { id ->
                 val pack = installed(id, packs) ?: return@command
                 app.findCommand(SystemKeys.OpenFolder)?.run(instances.resolve(pack.instanceDirName).toString())

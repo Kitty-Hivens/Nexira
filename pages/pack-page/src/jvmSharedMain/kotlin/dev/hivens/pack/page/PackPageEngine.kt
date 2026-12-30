@@ -1,5 +1,7 @@
 package dev.hivens.pack.page
 
+import java.nio.file.Path
+import dev.hivens.app.files.api.AppFiles
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackWorks
@@ -20,7 +22,6 @@ import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launch.LauncherController
 import dev.hivens.launch.runtime.loader.LoaderRegistry
-import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.pack.page.content.ContentIconStore
 import dev.hivens.pack.page.content.toProjectKind
 import dev.hivens.services.LevelServices
@@ -40,7 +41,7 @@ import kotlinx.coroutines.CoroutineScope
  */
 internal class PackPageEngine(private val services: LevelServices, val appScope: CoroutineScope) {
     val repo: PackRepository by lazy { services.get<PackRepository>() }
-    val paths: PlatformPaths by lazy { services.get<PlatformPaths>() }
+    val dataDir: Path by lazy { AppFiles.found.folder }
     val controller: LauncherController by lazy { services.get<LauncherController>() }
     val updater: PackUpdater by lazy { services.get<PackUpdater>() }
     /** What the source of [pack] does to its packs, or null where the pack has none or it is not loaded. */

@@ -47,7 +47,7 @@ kotlin {
                 // What `mem` prints, and since when the process runs where its runtime does not say.
                 implementation(project(":artifacts:process-memory"))
                 implementation(project(":artifacts:action-ring"))
-                implementation(project(":engine:client-launcher"))
+                implementation(project(":modules:app-files-api"))
                 // How the console draws, kept in a file.
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.slf4j.api)

@@ -993,7 +993,7 @@ internal class ContentTabState(
 
 @Composable
 internal fun rememberContentTabState(instance: PackInstance): ContentTabState {
-    val paths = packPageEngine().paths
+    val dataDir = packPageEngine().dataDir
     val scanner = packPageEngine().scanner
     val engine = packPageEngine()
     val controller = packPageEngine().controller
@@ -1004,7 +1004,7 @@ internal fun rememberContentTabState(instance: PackInstance): ContentTabState {
     val state = remember(instance.id) {
         ContentTabState(
             initialInstance = instance,
-            instanceDir  = instance.folderIn(paths.dataDir),
+            instanceDir  = instance.folderIn(dataDir),
             scanner      = scanner,
             manager      = InstanceContentManager(),
             workOf       = engine::workOf,
@@ -1017,7 +1017,7 @@ internal fun rememberContentTabState(instance: PackInstance): ContentTabState {
             icons        = icons,
             scope        = scope,
             writeScope   = writeScope,
-            copies       = PickedCopies.scratch(paths.dataDir),
+            copies       = PickedCopies.scratch(dataDir),
         )
     }
     // Keyed on the record, not on its id: the tab keeps its scan, its icons and

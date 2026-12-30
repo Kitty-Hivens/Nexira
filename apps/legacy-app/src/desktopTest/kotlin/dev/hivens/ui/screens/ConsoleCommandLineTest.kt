@@ -9,7 +9,6 @@ import dev.hivens.ui.testGraph
 import dev.hivens.ui.host.HostGraph
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.text.input.DeleteAllCommand
-import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.themes.Themes
 import dev.hivens.ui.TypingScene
 import dev.hivens.ui.i18n.ShippedLanguageProvider
@@ -34,8 +33,7 @@ class ConsoleCommandLineTest {
 
     private fun console(body: TypingScene.(sent: List<String>) -> Unit) {
         val dir = Files.createTempDirectory("console-line-")
-        val paths = PlatformPaths(dir)
-        val service = GameConsoleService(paths)
+        val service = GameConsoleService(dir.resolve("logs"))
         val sent = CopyOnWriteArrayList<String>()
         service.attachCommandSink { sent += it }
         val services = testGraph { graph ->

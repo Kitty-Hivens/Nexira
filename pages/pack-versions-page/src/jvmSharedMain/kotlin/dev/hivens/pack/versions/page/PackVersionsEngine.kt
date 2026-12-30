@@ -1,6 +1,7 @@
 package dev.hivens.pack.versions.page
 
-import dev.hivens.launcher.platform.PlatformPaths
+import java.nio.file.Path
+import dev.hivens.app.files.api.AppFiles
 import dev.hivens.pack.content.ModRoster
 import dev.hivens.packs.api.BuildReader
 import dev.hivens.packs.api.PackInstance
@@ -32,7 +33,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal class PackVersionsEngine(private val services: LevelServices) {
     val repo: PackRepository by lazy { services.get<PackRepository>() }
     val updater: PackUpdater by lazy { services.get<PackUpdater>() }
-    val paths: PlatformPaths by lazy { services.get<PlatformPaths>() }
+    val dataDir: Path by lazy { AppFiles.found.folder }
     val roster: ModRoster by lazy { services.get<ModRoster>() }
     /** What reads the builds of [pack], or null where its source says no more than which there are. */
     fun readerOf(pack: PackInstance): BuildReader? = services.find<PackWorks>()?.work(pack.packRef.origin)?.contents

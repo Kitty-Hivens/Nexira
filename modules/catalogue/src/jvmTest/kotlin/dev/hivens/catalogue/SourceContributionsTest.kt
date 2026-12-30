@@ -17,7 +17,6 @@ import dev.hivens.catalogue.api.SourceOptionSet
 import dev.hivens.catalogue.api.SourceView
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
-import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.HostApi
 import dev.hivens.scope.KeyContribution
@@ -183,7 +182,6 @@ class SourceContributionsTest {
             },
             PackRepository::class to NoPacks,
             SettingsStores::class to MemoryStores,
-            PlatformPaths::class to PlatformPaths(dir),
         )
         override val services = object : LevelServices {
             @Suppress("UNCHECKED_CAST")
@@ -211,7 +209,7 @@ class SourceContributionsTest {
     private fun app(): LevelScope {
         val sources = SourceRegistry()
         val commands = CommandRegistry()
-        val services = ContributedServices().apply { listOf(TakenContributions::class, PackRepository::class, PlatformPaths::class).forEach(::expose) }
+        val services = ContributedServices().apply { listOf(TakenContributions::class, PackRepository::class).forEach(::expose) }
         assertIs<ModuleKeysResult.Registered>(registerModuleKeys(CatalogueModule.id, CatalogueKeysContribution, sources, commands, services))
         assertIs<ModuleKeysResult.Registered>(registerModuleKeys(CatalogueModule.id, CatalogueSideKeys, sources, commands, services))
         assertIs<ModuleKeysResult.Registered>(registerModuleKeys(SHELF_MODULE, ShelfKeys, sources, commands, services))

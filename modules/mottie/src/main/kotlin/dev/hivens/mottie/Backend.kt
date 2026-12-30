@@ -68,7 +68,7 @@ fun backend(): BroughtUp {
         offered = listOf(
             ISettingsService::class, WardrobeHost::class, TakenWords::class,
             // What the catalogue and its sources stand on: the packs there are, and the work a source does to its own.
-            PlatformPaths::class, CacheFactory::class, PackRepository::class,
+            CacheFactory::class, PackRepository::class,
             // Whether a game is up, which nobody asks about the session of.
             LaunchStates::class,
             HttpClientProvider::class, TransferEngine::class, RuntimeProvisioner::class, PackSnapshotService::class, ApplyJournal::class, ModRoster::class,

@@ -4,7 +4,6 @@ import dev.hivens.console.api.ConsoleApi
 import dev.hivens.console.api.ConsoleCommand
 import dev.hivens.console.api.LogType
 import dev.hivens.i18n.api.Translator
-import dev.hivens.launcher.platform.PlatformPaths
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
 import kotlin.test.AfterTest
@@ -22,7 +21,7 @@ class BuiltInCommandsTest {
 
     private val dir = Files.createTempDirectory("console-commands-")
     private val console = GameConsoleService(
-        PlatformPaths(dir),
+        dir.resolve("logs"),
     )
     // Every word a command shows is read from the table, so the test sees the keys and the
     // localization check (scripts/check-localization.py) is what proves each of them is translated.

@@ -1,5 +1,7 @@
 package dev.hivens.source.mirror
 
+import dev.hivens.app.files.api.AppFilesApi
+import dev.hivens.app.files.api.AppFiles
 import dev.hivens.packs.api.PacksApi
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.catalogue.api.PackListing
@@ -17,7 +19,6 @@ import dev.hivens.core.api.interfaces.ReadingLanguage
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launcher.cache.CacheFactory
-import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.pack.content.ModRoster
@@ -50,7 +51,7 @@ object MirrorSourceModule : CompiledModule {
     override val requires: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION)
 
     // The record every operation on one of its packs takes, which the packs API publishes.
-    override val uses: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION)
+    override val uses: Map<String, ApiVersion> = mapOf(AppFilesApi.ID to AppFilesApi.VERSION, PacksApi.ID to PacksApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(MirrorSourceKeys, MirrorPackSource, MirrorProjectSource)
 
     private const val NAME = "mirror.name"
@@ -77,7 +78,7 @@ object MirrorSourceKeys : KeyContribution {
             val settings = host.get<ISettingsService>()
             val reading = host.find<ReadingLanguage>()
             val client = host.get<SmrtPackClient>()
-            val data = host.get<PlatformPaths>().dataDir
+            val data = AppFiles.found.folder
             val runtimes = host.get<RuntimeProvisioner>()
             val repository = host.get<PackRepository>()
             val roster = host.get<ModRoster>()

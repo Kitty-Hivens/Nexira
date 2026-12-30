@@ -1,5 +1,6 @@
 package dev.hivens.pack.versions.page
 
+import dev.hivens.app.files.api.AppFilesApi
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.packs.api.PacksApi
@@ -45,6 +46,7 @@ object PackVersionsPageModule : CompiledModule {
     // Each read where it is brought in: the pack page's value it is opened with, the way back, the words by the
     // language module and the look the kit reads.
     override val uses: Map<String, ApiVersion> = mapOf(
+        AppFilesApi.ID to AppFilesApi.VERSION,
         // The record it reads the installed build off, which the packs API publishes.
         PacksApi.ID to PacksApi.VERSION,
         // The release channel a build is labelled with, which is the catalogue's word.

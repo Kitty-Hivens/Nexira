@@ -62,8 +62,6 @@ kotlin {
                 // The launcher's name, which the line about its own update says.
                 implementation(project(":engine:launch"))
                 implementation(project(":engine:client-core"))
-                // The art the kit resolves for a pack.
-                implementation(project(":engine:client-launcher"))
                 implementation(project(":ui:nx-ui"))
                 implementation(libs.compose.foundation)
                 // The kit's buttons still name Material's types in their parameters.

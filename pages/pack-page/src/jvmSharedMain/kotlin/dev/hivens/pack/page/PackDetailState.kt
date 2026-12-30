@@ -112,15 +112,15 @@ internal class PackDetailState(
 @Composable
 internal fun rememberPackDetailState(instanceId: String): PackDetailState {
     val repo = packPageEngine().repo
-    val paths = packPageEngine().paths
+    val dataDir = packPageEngine().dataDir
     val controller = packPageEngine().controller
     val writeScope = packPageEngine().appScope
     val openFolder by rememberUpdatedState(rememberScopedCommand(SystemKeys.OpenFolder))
-    return remember(instanceId, repo, paths, controller, writeScope) {
+    return remember(instanceId, repo, dataDir, controller, writeScope) {
         PackDetailState(
             instanceId = instanceId,
             repo       = repo,
-            dataDir    = paths.dataDir,
+            dataDir    = dataDir,
             abort      = { controller.abort(instanceId) },
             openInFileManager = { dir -> openFolder?.invoke(dir.toString()) },
             writeScope = writeScope,

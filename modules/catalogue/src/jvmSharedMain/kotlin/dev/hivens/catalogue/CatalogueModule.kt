@@ -1,5 +1,7 @@
 package dev.hivens.catalogue
 
+import dev.hivens.app.files.api.AppFilesApi
+import dev.hivens.app.files.api.AppFiles
 import dev.hivens.cache.CacheConfig
 import dev.hivens.packs.api.InstanceFolders
 import dev.hivens.packs.api.PackKeys
@@ -40,7 +42,6 @@ import dev.hivens.launcher.instance.InstallTargets
 import dev.hivens.pack.scan.InstanceContentScanner
 import dev.hivens.launcher.instance.ModInstaller
 import dev.hivens.launcher.instance.chooseBuild
-import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.scope.KeyContribution
 import dev.hivens.scope.LevelContext
@@ -75,6 +76,7 @@ object CatalogueModule : CompiledModule {
     // that carries no packs module lists packs all the same and installs nothing. The launch answers what a loader
     // makes of mods, and without it each loader runs the builds made for it.
     override val uses: Map<String, ApiVersion> = mapOf(
+        AppFilesApi.ID to AppFilesApi.VERSION,
         PacksApi.ID to PacksApi.VERSION,
         LaunchApi.ID to LaunchApi.VERSION,
     )
@@ -342,7 +344,7 @@ private fun LevelContext.packMaking(): PackMaking? {
 }
 
 /** The folder every pack's folder sits in. */
-private fun LevelServices.instancesDir(): Path = InstanceFolders.under(get<PlatformPaths>().dataDir)
+private fun LevelServices.instancesDir(): Path = InstanceFolders.under(AppFiles.found.folder)
 
 /** What [loader] makes of mods on [mcVersion], as the launch answers it now. */
 private fun LevelServices.modsOf(loader: String?, mcVersion: String): LoaderMods =

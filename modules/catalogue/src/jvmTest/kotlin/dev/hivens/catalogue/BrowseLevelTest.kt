@@ -3,7 +3,6 @@ package dev.hivens.catalogue
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.packs.api.PackInstance
-import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.services.ContributedServices
 import dev.hivens.scope.HostAccess
 import dev.hivens.services.HostApi
@@ -63,7 +62,6 @@ class BrowseLevelTest {
                 override val all = MutableStateFlow(emptyList<TakenContribution<ModuleContribution>>())
             },
             PackRepository::class to NoPacks,
-            PlatformPaths::class to PlatformPaths(dir),
         )
         override val services = object : LevelServices {
             @Suppress("UNCHECKED_CAST")
@@ -77,7 +75,7 @@ class BrowseLevelTest {
     private fun app(): LevelScope {
         val sources = SourceRegistry()
         val commands = CommandRegistry()
-        val services = ContributedServices().apply { listOf(TakenContributions::class, PackRepository::class, PlatformPaths::class).forEach(::expose) }
+        val services = ContributedServices().apply { listOf(TakenContributions::class, PackRepository::class).forEach(::expose) }
         val result = registerModuleKeys(CatalogueModule.id, CatalogueKeysContribution, sources, commands, services)
         assertIs<ModuleKeysResult.Registered>(result)
         return LevelScope.app(sources, services.host(Engine(), Dispatchers.Unconfined), Dispatchers.Unconfined, commands, access = access)

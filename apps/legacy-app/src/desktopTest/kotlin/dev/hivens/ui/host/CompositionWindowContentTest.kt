@@ -13,7 +13,6 @@ import dev.hivens.scope.flowSource
 import androidx.compose.ui.ExperimentalComposeUiApi
 import dev.hivens.toolkit.compose.TestScene
 import androidx.compose.ui.unit.Density
-import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.themes.Themes
 import dev.hivens.ui.CompositionContent
 import dev.hivens.ui.i18n.ShippedLanguageProvider
@@ -65,8 +64,7 @@ class CompositionWindowContentTest {
     private val dir = Files.createTempDirectory("composition-window-")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     private val json = Json { ignoreUnknownKeys = true }
-    private val paths = PlatformPaths(dir)
-    private val console = GameConsoleService(paths)
+    private val console = GameConsoleService(dir.resolve("logs"))
 
     /** The host's own widgets and the console page's, which draws the console's composition. */
     private val withConsole = object : WidgetRegistry {

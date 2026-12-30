@@ -72,7 +72,7 @@ fun SettingsScreen(
     val parts = settingsParts() ?: return
     val settingsService = parts.settings
     val preferences = parts.files
-    val paths = parts.paths
+    val dataDir = parts.dataDir
     val s = strings(SettingsPageModule.ID)
 
     val initialSettings = remember { settingsService.getSettings() }
@@ -156,12 +156,12 @@ fun SettingsScreen(
                         )
                         SettingsCategory.Console -> ConsoleSection()
                         SettingsCategory.Advanced -> AdvancedSection(
-                            paths = paths,
+                            dataDir = dataDir,
                             form  = form,
                             save  = ::save,
                         )
                         SettingsCategory.Diagnostics -> DiagnosticsSection(
-                            paths       = paths,
+                            dataDir     = dataDir,
                             onOpenAbout = onOpenAbout,
                         )
                     }

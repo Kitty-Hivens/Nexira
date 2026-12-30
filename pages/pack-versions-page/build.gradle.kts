@@ -53,7 +53,7 @@ kotlin {
                 implementation(project(":modules:catalogue-api"))
                 implementation(project(":engine:launch"))
                 implementation(project(":engine:client-core"))
-                implementation(project(":engine:client-launcher"))
+                implementation(project(":modules:app-files-api"))
                 implementation(project(":ui:nx-ui"))
                 implementation(libs.compose.foundation)
                 // The kit's buttons still name Material's types in their parameters.

@@ -62,6 +62,7 @@ kotlin {
                 implementation(project(":kernel:services"))
                 implementation(project(":engine:launch"))
                 implementation(project(":engine:client-core"))
+                implementation(project(":modules:app-files-api"))
                 implementation(project(":engine:client-launcher"))
                 implementation(libs.ktor.client.core)
                 implementation(libs.kotlinx.serialization.json)

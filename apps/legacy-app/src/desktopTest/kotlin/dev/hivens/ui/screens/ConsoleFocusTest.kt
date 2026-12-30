@@ -18,7 +18,6 @@ import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
-import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.themes.Themes
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.console.api.ConsoleSettings
@@ -55,8 +54,7 @@ class ConsoleFocusTest {
     @Test
     fun `a press on the console's toolbar text keeps the focus inside it`() {
         val dir = Files.createTempDirectory("console-focus-")
-        val paths = PlatformPaths(dir)
-        val console = GameConsoleService(paths)
+        val console = GameConsoleService(dir.resolve("logs"))
         val services = testGraph { graph ->
         }
         try {

@@ -56,7 +56,7 @@ Count the parts that name the thing, and let the count answer.
 
 | What the measurement says                                    | What it means                  | Example                                                                   |
 |--------------------------------------------------------------|--------------------------------|---------------------------------------------------------------------------|
-| many parts name it and no module owns it                     | the subject has no home        | `PlatformPaths`, named by twelve modules: where the launcher's files live |
+| many parts name it and no module owns it                     | the subject has no home        | `RuntimeProvisioner`, named by five modules: the files a game runs on     |
 | one part names it                                            | it moves into that part        | eighteen such names for the pack page, seventeen for the Modrinth source  |
 | it is a provider's own vocabulary and somebody else names it | remove the reach, move nothing | Modrinth's project and version types, read by the catalogue and a page    |
 | one part covers several subjects that others name separately | split that part                | `client-core`                                                             |
@@ -71,7 +71,7 @@ Measured from the imports, by how many modules reach into the engine for it:
 
 | Asked for                                                   | By  | Subject                         |
 |-------------------------------------------------------------|-----|---------------------------------|
-| `PlatformPaths`                                             | 12  | where the launcher's files live |
+| `RuntimeProvisioner`                                        | 5   | the files a game runs on        |
 | `ISettingsService` and `SettingsData`                       | 7+2 | the settings, field by field    |
 | `EngineSources`                                             | 2-6 | what a catalogue source answers |
 | `SetStore`, `SignedIndex`, `TrustedKey`, `LauncherVersions` | 2   | the launcher's own update       |

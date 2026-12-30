@@ -1,5 +1,6 @@
 package dev.hivens.packs
 
+import dev.hivens.app.files.api.AppFiles
 import dev.hivens.catalogue.api.PackSources
 import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.Translations
@@ -10,7 +11,6 @@ import dev.hivens.launch.LauncherController
 import dev.hivens.launch.RunningPackSource
 import dev.hivens.launch.runtime.loader.LoaderShelf
 import dev.hivens.launcher.imports.LocalPackCreator
-import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.pack.apply.SnapshotRollback
@@ -55,7 +55,7 @@ import org.slf4j.LoggerFactory
 
 private val log = LoggerFactory.getLogger("PackServices")
 
-private val LevelServices.dataDir: Path get() = get<PlatformPaths>().dataDir
+private val LevelServices.dataDir: Path get() = AppFiles.found.folder
 
 /**
  * The module's own strings as they are read now. The keys themselves where no localization module is brought in or it

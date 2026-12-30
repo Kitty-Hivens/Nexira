@@ -52,6 +52,7 @@ kotlin {
                 api(project(":kernel:services"))
                 implementation(project(":engine:launch"))
                 implementation(project(":engine:client-core"))
+                implementation(project(":modules:app-files-api"))
                 implementation(project(":engine:client-launcher"))
                 implementation(project(":engine:pack-content"))
                 implementation(project(":engine:pack-scan"))
@@ -65,6 +66,9 @@ kotlin {
             dependencies {
                 implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
+                // Where the application keeps its files, which the catalogue asks the class path for, under its name.
+                runtimeOnly(project(":modules:app-files"))
+                runtimeOnly(project(":modules:app-information"))
                 // An offline catalogue client is stood up over the engine's HTTP type.
                 implementation(libs.ktor.client.core)
                 // A source of the test's own installs and updates over a mock engine.

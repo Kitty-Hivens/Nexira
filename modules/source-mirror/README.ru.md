@@ -4,7 +4,7 @@
 
 ## Как добавить в сборку
 
-Подключите `MirrorSourceModule` рядом с `CatalogueModule`. Клиента, установщик и обновление он строит сам. Из сервисов берёт сеть (`HttpClientProvider`, `TransferEngine`), место на диске (`PlatformPaths`, `CacheFactory`), то, чем работают с любой сборкой (`PackRepository`, `RuntimeProvisioner`, `ModRoster`, `PackSnapshotService`, `ApplyJournal`), и `ISettingsService`. `ReadingLanguage` необязателен и говорит, на каких языках нужно описание. Без него берётся язык из настроек.
+Подключите `MirrorSourceModule` рядом с `CatalogueModule`. Клиента, установщик и обновление он строит сам. Папку отвечает `AppFiles`. Из сервисов берёт сеть (`HttpClientProvider`, `TransferEngine`), кэши (`CacheFactory`), то, чем работают с любой сборкой (`PackRepository`, `RuntimeProvisioner`, `ModRoster`, `PackSnapshotService`, `ApplyJournal`), и `ISettingsService`. `ReadingLanguage` необязателен и говорит, на каких языках нужно описание. Без него берётся язык из настроек.
 
 ## Что важно знать
 

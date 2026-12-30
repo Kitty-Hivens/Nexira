@@ -28,7 +28,6 @@ import dev.hivens.packs.instance.PackInstanceService
 import dev.hivens.launch.RunningPackSource
 import dev.hivens.source.modrinth.MrpackInstaller
 import dev.hivens.source.modrinth.MrpackSource
-import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.pack.content.ModRoster
@@ -222,7 +221,7 @@ class ThirdSourceWorkTest {
                         repository = host.get<PackRepository>(),
                         snapshotService = host.get<PackSnapshotService>(),
                         journal = host.get<ApplyJournal>(),
-                        dataDir = host.get<PlatformPaths>().dataDir,
+                        dataDir = host.get<Path>(),
                         roster = host.get<ModRoster>(),
                     ),
                 )
@@ -285,7 +284,7 @@ class ThirdSourceWorkTest {
         /** The engine as the host keeps it, offered to every module alike. */
         private val held: Map<KClass<*>, Any> = mapOf(
             PackRepository::class to repo,
-            PlatformPaths::class to PlatformPaths(dataDir),
+            Path::class to dataDir,
             TransferEngine::class to transfers,
             MrpackInstaller::class to MrpackInstaller(transfers, json, provisioner, repo, dataDir),
             PackSnapshotService::class to snapshots,

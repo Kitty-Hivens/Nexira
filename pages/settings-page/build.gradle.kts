@@ -67,7 +67,7 @@ kotlin {
                 // Whether a game is up, which the data is not moved from under.
                 implementation(project(":engine:launch-api"))
                 implementation(project(":engine:client-core"))
-                implementation(project(":engine:client-launcher"))
+                implementation(project(":modules:app-files-api"))
                 implementation(project(":ui:nx-ui"))
                 implementation(libs.compose.foundation)
                 // The kit's buttons still name Material's types in their parameters.

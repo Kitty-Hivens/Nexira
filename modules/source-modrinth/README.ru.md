@@ -4,7 +4,7 @@ Modrinth как источник [каталога](../catalogue-api/README.ru.m
 
 ## Как добавить в сборку
 
-Подключите `ModrinthSourceModule` рядом с `CatalogueModule`. Клиента, установщик и обновление он строит сам. Из сервисов берёт сеть (`HttpClientProvider`, `TransferEngine`), место на диске (`PlatformPaths`, `CacheFactory`) и то, чем работают с любой сборкой (`PackRepository`, `RuntimeProvisioner`, `ModRoster`, `PackSnapshotService`, `ApplyJournal`). Нужны они все.
+Подключите `ModrinthSourceModule` рядом с `CatalogueModule`. Клиента, установщик и обновление он строит сам. Папку отвечает `AppFiles`. Из сервисов берёт сеть (`HttpClientProvider`, `TransferEngine`), кэши (`CacheFactory`) и то, чем работают с любой сборкой (`PackRepository`, `RuntimeProvisioner`, `ModRoster`, `PackSnapshotService`, `ApplyJournal`). Нужны они все.
 
 ## Что важно знать
 

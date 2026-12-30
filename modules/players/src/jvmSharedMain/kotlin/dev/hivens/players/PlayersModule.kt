@@ -1,5 +1,6 @@
 package dev.hivens.players
 
+import dev.hivens.app.files.api.AppFilesApi
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.filepicker.api.FilePickerApi
 import dev.hivens.i18n.api.I18nApi
@@ -38,6 +39,7 @@ object PlayersModule : CompiledModule {
     override val requires: Map<String, ApiVersion> = mapOf(NxUi.ID to NxUi.VERSION, PlayerApi.ID to PlayerApi.VERSION)
 
     override val uses: Map<String, ApiVersion> = mapOf(
+        AppFilesApi.ID to AppFilesApi.VERSION,
         PlaybackApi.ID to PlaybackApi.VERSION,
         ThemesApi.ID to ThemesApi.VERSION,
         FilePickerApi.ID to FilePickerApi.VERSION,

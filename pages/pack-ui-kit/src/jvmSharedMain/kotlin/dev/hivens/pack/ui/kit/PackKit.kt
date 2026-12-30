@@ -1,10 +1,11 @@
 package dev.hivens.pack.ui.kit
 
+import java.nio.file.Path
+import dev.hivens.app.files.api.AppFiles
 import androidx.compose.runtime.Composable
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launch.LauncherController
 import dev.hivens.launch.RunningPackSource
-import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launch.api.RuntimeChoices
 import dev.hivens.services.LevelServices
 import dev.hivens.services.find
@@ -24,7 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * what the part it draws takes.
  */
 internal class PackKit(private val services: LevelServices) {
-    val paths: PlatformPaths by lazy { services.get<PlatformPaths>() }
+    val dataDir: Path by lazy { AppFiles.found.folder }
     val controller: LauncherController by lazy { services.get<LauncherController>() }
     val contentUpdater: InstanceContentUpdater by lazy { services.get<InstanceContentUpdater>() }
     val running: RunningPackSource by lazy { services.get<RunningPackSource>() }

@@ -5,7 +5,6 @@ import dev.hivens.launch.LaunchError
 import dev.hivens.launch.LauncherLogType
 import dev.hivens.launch.LaunchLogEvent
 import dev.hivens.i18n.api.Translator
-import dev.hivens.launcher.platform.PlatformPaths
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,7 +23,7 @@ class LaunchLogCollectorTest {
 
     private val dir = Files.createTempDirectory("launch-log-")
     private val console = GameConsoleService(
-        PlatformPaths(dir),
+        dir.resolve("logs"),
     )
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val events = MutableSharedFlow<LaunchLogEvent>(extraBufferCapacity = 16)

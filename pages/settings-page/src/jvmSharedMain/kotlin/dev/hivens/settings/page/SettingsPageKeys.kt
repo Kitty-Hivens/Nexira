@@ -1,8 +1,9 @@
 package dev.hivens.settings.page
 
+import java.nio.file.Path
+import dev.hivens.app.files.api.AppFiles
 import androidx.compose.runtime.Composable
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.services.find
 import dev.hivens.services.get
 import dev.hivens.settings.page.api.SettingsSectionContribution
@@ -32,7 +33,7 @@ import kotlinx.coroutines.flow.stateIn
 class SettingsParts internal constructor(
     val settings: ISettingsService,
     val files: HostFiles,
-    val paths: PlatformPaths,
+    val dataDir: Path,
 )
 
 /** The settings page's own key to what it is made from. This module declares and answers it, and no API names it. */
@@ -62,7 +63,7 @@ internal object SettingsPageKeys : KeyContribution {
                     SettingsParts(
                         settings = services.get(),
                         files    = services.get(),
-                        paths    = services.get(),
+                        dataDir  = AppFiles.found.folder,
                     ),
                 ),
             )

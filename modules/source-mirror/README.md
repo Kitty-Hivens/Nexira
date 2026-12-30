@@ -4,7 +4,7 @@ The Hivens mirror as a source of the [catalogue](../catalogue-api/README.md). Li
 
 ## Putting it into an assembly
 
-Bring `MirrorSourceModule` in beside `CatalogueModule`. It makes its client, its installer and its updater itself. From the services it takes the network (`HttpClientProvider`, `TransferEngine`), the folder (`PlatformPaths`, `CacheFactory`), what any pack is worked on with (`PackRepository`, `RuntimeProvisioner`, `ModRoster`, `PackSnapshotService`, `ApplyJournal`) and `ISettingsService`. `ReadingLanguage` is optional and says which languages a description is wanted in. Without it that is the language of the settings.
+Bring `MirrorSourceModule` in beside `CatalogueModule`. It makes its client, its installer and its updater itself. The folder is the one `AppFiles` answers. From the services it takes the network (`HttpClientProvider`, `TransferEngine`), the caches (`CacheFactory`), what any pack is worked on with (`PackRepository`, `RuntimeProvisioner`, `ModRoster`, `PackSnapshotService`, `ApplyJournal`) and `ISettingsService`. `ReadingLanguage` is optional and says which languages a description is wanted in. Without it that is the language of the settings.
 
 ## What to know
 

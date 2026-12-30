@@ -1,12 +1,12 @@
 package dev.hivens.console
 
+import java.nio.file.Path
 import dev.hivens.console.api.ConsoleCommand
 import dev.hivens.console.api.ConsoleSnapshot
 import dev.hivens.console.api.GameConsole
 import dev.hivens.console.api.LogEntry
 import dev.hivens.console.api.LogType
 import dev.hivens.redaction.Redactor
-import dev.hivens.launcher.platform.PlatformPaths
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -53,13 +53,12 @@ private val log = LoggerFactory.getLogger("GameConsoleService")
  * Whether the console is on screen is not this: it is the host's, a composition
  * of the document open in a window of its own.
  *
- * Constructor-injected [paths] (not a static `PlatformPaths.system()`) so the
- * console honors a mid-session data-dir migration. One for the app, made by the
+ * Every session is written down in [logs]. One for the app, made by the
  * console module; everything it publishes is a StateFlow, so whatever draws it
  * reads it the way it reads any other value.
  */
 class GameConsoleService(
-    private val paths: PlatformPaths,
+    private val logs: Path,
 ) : GameConsole {
     private val _snapshot = MutableStateFlow(ConsoleSnapshot())
 
@@ -434,7 +433,7 @@ class GameConsoleService(
     }
 
     private fun logsDir(): File =
-        paths.logsDir.toFile().also { it.mkdirs() }
+        logs.toFile().also { it.mkdirs() }
 
     /**
      * Serialise a [LogEntry] to its on-disk line. INFO stays `[HH:MM:SS] text`;

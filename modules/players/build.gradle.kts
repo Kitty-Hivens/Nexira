@@ -12,7 +12,7 @@ plugins {
 
 // The music players drawn with the kit: the player widgets and the small control, over the one player whatever plays
 // sound where the launcher runs answers. The kinds that draw a track's envelope decode it with skinema and are the
-// desktop's alone. Where the picked tracks are copied is the launcher's data directory, which the host offers it.
+// desktop's alone.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
@@ -52,7 +52,7 @@ kotlin {
                 implementation(project(":artifacts:raster-image"))
                 // Where a picked track with no path of its own is copied.
                 implementation(project(":modules:i18n-api"))
-                implementation(project(":engine:client-launcher"))
+                implementation(project(":modules:app-files-api"))
                 // The colour a cover seeds a card with.
                 implementation(project(":look:colour-nx-api"))
                 implementation(project(":ui:nx-ui"))

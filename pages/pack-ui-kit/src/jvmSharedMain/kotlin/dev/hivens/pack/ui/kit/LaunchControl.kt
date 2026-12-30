@@ -98,7 +98,7 @@ fun rememberLaunchControl(
     val showSignIn = rememberScopedCommand(AccountKeys.ShowSignIn)
     val providers = rememberScopedSource(AccountKeys.Providers).valueOrNull().orEmpty()
     val playedWith = pack.playedBy?.let { providers.toPlayWith(it.provider) }
-    val paths = kit.paths
+    val dataDir = kit.dataDir
     val contentUpdater = kit.contentUpdater
     // Play and Stop are the pack commands, so a press does here what it does from
     // any other widget: Play runs as the composition's session, or offline.
@@ -136,7 +136,7 @@ fun rememberLaunchControl(
     // moments the folder can have appeared or gone.
     val present by produceState(true, pack.folder, work) {
         value = withContext(Dispatchers.IO) {
-            Files.isDirectory(InstanceFolders.of(paths.dataDir, pack.folder))
+            Files.isDirectory(InstanceFolders.of(dataDir, pack.folder))
         }
     }
 
@@ -167,7 +167,7 @@ fun rememberLaunchControl(
             (operation?.status as? OperationStatus.Running)
                 ?.takeIf { it.total > 0 }?.let { it.done.toFloat() / it.total }
         InstanceWork.ContentUpdate ->
-            contentRuns[contentUpdater.keyOf(InstanceFolders.of(paths.dataDir, pack.folder))]
+            contentRuns[contentUpdater.keyOf(InstanceFolders.of(dataDir, pack.folder))]
                 ?.takeIf { it.total > 0 }?.let { it.done.toFloat() / it.total }
         else -> null
     }

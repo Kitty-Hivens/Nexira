@@ -70,6 +70,7 @@ kotlin {
                 implementation(project(":engine:launch"))
                 api(project(":engine:launch-api"))
                 implementation(project(":engine:client-core"))
+                implementation(project(":modules:app-files-api"))
                 implementation(project(":engine:client-launcher"))
                 implementation(project(":engine:pack-apply"))
                 implementation(project(":engine:pack-content"))

@@ -2,9 +2,7 @@ package dev.hivens.console
 
 import dev.hivens.console.api.ConsoleCommand
 import dev.hivens.console.api.ConsoleSnapshot
-import dev.hivens.console.api.LogType
 
-import dev.hivens.launcher.platform.PlatformPaths
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -48,8 +46,7 @@ class GameConsoleServiceTest {
     }
 
     private fun service(maxLines: Int = 5000): GameConsoleService {
-        val paths = PlatformPaths(dir)
-        return GameConsoleService(paths).also {
+        return GameConsoleService(dir.resolve("logs")).also {
             it.maxLines = maxLines
             services += it
         }

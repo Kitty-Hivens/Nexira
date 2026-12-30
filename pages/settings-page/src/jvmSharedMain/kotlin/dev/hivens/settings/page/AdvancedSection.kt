@@ -13,7 +13,6 @@ import androidx.compose.ui.unit.dp
 import dev.hivens.actions.ActionRing
 import dev.hivens.launch.api.LaunchKeys
 import dev.hivens.launch.api.LaunchView
-import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.NxAlertDialog
@@ -70,12 +69,12 @@ private val log = LoggerFactory.getLogger("AdvancedSection")
  * default.
  *
  * The data-directory move is scheduled on restart through the host's actions (the copy runs
- * on next start, before [PlatformPaths] is consulted), so this screen only persists
+ * on next start, before anything reads the folder), so this screen only persists
  * the intent and prompts to restart.
  */
 @Composable
 internal fun AdvancedSection(
-    paths: PlatformPaths,
+    dataDir: Path,
     form: SettingsFormState,
     save: () -> Unit,
 ) {
@@ -167,7 +166,7 @@ internal fun AdvancedSection(
     if (host.dataDirMoveSupported) NxSection(s.text("settingsSectionDataDir")) {
         NxText(s.text("settingsDataDirCurrent"), style = NxType.bodySmall, color = NxInk.quiet)
         NxText(
-            text       = paths.dataDir.toAbsolutePath().toString(),
+            text       = dataDir.toAbsolutePath().toString(),
             color      = NxInk.main,
             fontWeight = FontWeight.SemiBold,
             style      = NxType.bodyMedium,
@@ -184,7 +183,7 @@ internal fun AdvancedSection(
                     val request = FileRequest(
                         title     = s.text("settingsDataDirMove"),
                         directory = true,
-                        startIn   = paths.dataDir.toString(),
+                        startIn   = dataDir.toString(),
                     )
                     val pickedFiles = pickFiles(pick, request).getOrElse { ex ->
                         // Surface the failure so a "dead button" stops looking dead.
@@ -195,7 +194,7 @@ internal fun AdvancedSection(
                     val pickedPath = pickedFiles.firstOrNull()?.path ?: return@launch
 
                     val picked = Paths.get(pickedPath)
-                    if (picked.toAbsolutePath().normalize() == paths.dataDir.toAbsolutePath().normalize()) {
+                    if (picked.toAbsolutePath().normalize() == dataDir.toAbsolutePath().normalize()) {
                         showError = s.text("settingsDataDirErrorSamePath")
                         return@launch
                     }
@@ -228,15 +227,15 @@ internal fun AdvancedSection(
                 title = { NxText(s.text("settingsDataDirConfirmTitle")) },
                 text  = {
                     NxText(s.text("settingsDataDirConfirmBody", 
-                        paths.dataDir.toAbsolutePath().toString(),
+                        dataDir.toAbsolutePath().toString(),
                         target.toAbsolutePath().toString(),
                     ))
                 },
                 confirmButton = {
                     NxButton(label = s.text("settingsDataDirQuitNow"), enabled = !playing, onClick = {
-                        val ok = host.scheduleDataDirMove(paths.dataDir.toString(), target.toString())
+                        val ok = host.scheduleDataDirMove(dataDir.toString(), target.toString())
                         if (ok) {
-                            ActionRing.record("Data-dir move scheduled: ${paths.dataDir} -> $target -- quitting for restart")
+                            ActionRing.record("Data-dir move scheduled: $dataDir -> $target -- quitting for restart")
                             // Hard exit: the user explicitly clicked "Quit now". The pending move
                             // applies only after restart, so a clean process termination is right.
                             exitProcess(0)

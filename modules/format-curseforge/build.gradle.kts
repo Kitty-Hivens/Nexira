@@ -39,6 +39,7 @@ kotlin {
                 implementation(project(":kernel:module-model"))
                 implementation(project(":kernel:services"))
                 implementation(project(":engine:launch"))
+                implementation(project(":modules:app-files-api"))
                 implementation(project(":engine:client-launcher"))
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.slf4j.api)

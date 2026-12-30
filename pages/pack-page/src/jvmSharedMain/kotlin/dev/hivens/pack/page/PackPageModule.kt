@@ -1,5 +1,6 @@
 package dev.hivens.pack.page
 
+import dev.hivens.app.files.api.AppFilesApi
 import dev.hivens.system.api.SystemApi
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.ui.layers.UiLayersApi
@@ -93,6 +94,7 @@ object PackPageModule : CompiledModule {
     // pack's content is found in, the console a pack's logs are read in, the widget its worlds are shown by, the selection the content tab hands on, the
     // video a banner plays, the words by the language module and the look the kit reads.
     override val uses: Map<String, ApiVersion> = mapOf(
+        AppFilesApi.ID to AppFilesApi.VERSION,
         SystemApi.ID to SystemApi.VERSION,
         PacksApi.ID to PacksApi.VERSION,
         LaunchApi.ID to LaunchApi.VERSION,

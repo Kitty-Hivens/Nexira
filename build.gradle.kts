@@ -251,6 +251,10 @@ subprojects {
             "--enable-native-access=ALL-UNNAMED"
         )
 
+        // Where the launcher keeps its files is found on the class path, and without this a test that reaches it is
+        // handed the folder of the person who runs the build.
+        environment("NEXIRA_DATA_DIR", temporaryDir.resolve("data").path)
+
         // One test platform for every module, so a tag means the same in each. An Android application keeps its own.
         if (!plugins.hasPlugin("com.android.application")) useJUnitPlatform()
 

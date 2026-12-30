@@ -1,5 +1,8 @@
 package dev.hivens.console
 
+import dev.hivens.app.files.api.AppFilesApi
+import java.nio.file.Path
+import dev.hivens.app.files.api.AppFiles
 import dev.hivens.console.api.ConsoleApi
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.console.api.ConsoleSettings
@@ -12,7 +15,6 @@ import dev.hivens.i18n.api.Translator
 import dev.hivens.launch.LauncherController
 import dev.hivens.launch.api.LaunchApi
 import dev.hivens.launch.api.LaunchKeys
-import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.services.find
 import dev.hivens.services.get
 import dev.hivens.module.api.CompiledModule
@@ -47,7 +49,7 @@ object ConsoleModule : CompiledModule {
     override val provides: Map<String, ApiVersion> = mapOf(ConsoleApi.ID to ConsoleApi.VERSION)
 
     // A launch that was refused can name loaders, each by the name it writes itself.
-    override val uses: Map<String, ApiVersion> = mapOf(I18nApi.ID to I18nApi.VERSION, LaunchApi.ID to LaunchApi.VERSION)
+    override val uses: Map<String, ApiVersion> = mapOf(AppFilesApi.ID to AppFilesApi.VERSION, I18nApi.ID to I18nApi.VERSION, LaunchApi.ID to LaunchApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(ConsoleKeysContribution)
 
     private const val NAME = "console.name"
@@ -63,7 +65,7 @@ object ConsoleKeysContribution : KeyContribution {
     override val label: String = "Console"
 
     override fun declare(keys: ModuleKeys) {
-        keys.service(ScopeLevel.App) { context -> GameConsoleService(context.services.get<PlatformPaths>()) }
+        keys.service(ScopeLevel.App) { context -> GameConsoleService(sessionLogs()) }
         keys.files(ConsoleModule.SETTINGS_FILE)
         keys.service(ScopeLevel.App) { context ->
             val files = context.services.find<HostFiles>()
@@ -80,13 +82,16 @@ object ConsoleKeysContribution : KeyContribution {
     }
 }
 
+/** Where every session of the game is written down, beside the log of the launcher. */
+private fun sessionLogs(): Path = AppFiles.found.folder.resolve("logs")
+
 /**
  * Starts [this] console on [app] the first time it is asked for: the built-in commands, the launches, the limit, and
  * one sweep of the session files older runs left.
  */
 private fun GameConsoleService.startWith(app: LevelContext) {
     if (!started.compareAndSet(false, true)) return
-    LogRetention(app.services.get<PlatformPaths>().logsDir).start(app.coroutineScope)
+    LogRetention(sessionLogs()).start(app.coroutineScope)
     val controller = app.services.get<LauncherController>()
     fun wordsOf(module: String) = (app.find(I18nKeys.Words)?.state?.value ?: Translator.KEYS).strings(module)
     val words = { wordsOf(ConsoleApi.ID) }

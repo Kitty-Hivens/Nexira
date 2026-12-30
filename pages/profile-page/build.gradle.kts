@@ -58,7 +58,7 @@ kotlin {
                 implementation(project(":modules:smartycraft-api"))
                 implementation(project(":pages:wardrobe-page-api"))
                 implementation(project(":pages:wardrobe-page"))
-                implementation(project(":engine:client-launcher"))
+                implementation(project(":modules:app-files-api"))
                 implementation(project(":engine:client-render3d"))
                 implementation(project(":modules:raster-api"))
                 implementation(project(":ui:nx-ui"))

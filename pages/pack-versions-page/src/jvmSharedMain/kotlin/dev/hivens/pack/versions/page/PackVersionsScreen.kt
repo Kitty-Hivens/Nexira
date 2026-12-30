@@ -279,7 +279,7 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
     confirmTarget?.let { preview ->
         val added by produceState(emptyList<String>(), pack.id, preview) {
             value = withContext(Dispatchers.IO) {
-                runCatching { addedMods(pack.folderIn(engine.paths.dataDir), engine.roster) }.getOrDefault(emptyList())
+                runCatching { addedMods(pack.folderIn(engine.dataDir), engine.roster) }.getOrDefault(emptyList())
             }
         }
         DestructiveConfirmDialog(

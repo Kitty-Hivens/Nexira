@@ -1,8 +1,7 @@
 package dev.hivens.players
 
-import dev.hivens.launcher.platform.PlatformPaths
+import dev.hivens.app.files.api.AppFiles
 import dev.hivens.filepicker.api.PickedCopies
-import dev.hivens.services.get
 import dev.hivens.scope.KeyContribution
 import dev.hivens.scope.ModuleKeys
 import dev.hivens.scope.flowSource
@@ -16,12 +15,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
  */
 internal val PickedAudioSource: SourceKey<PickedCopies> = SourceKey("players.picked.audio", ScopeLevel.App)
 
-/** Declares [PickedAudioSource], made under the launcher's data directory, which the host offers this module with the engine. */
+/** Declares [PickedAudioSource], made under the application's data folder. */
 internal object PlayersKeys : KeyContribution {
     override val id: String = "players.keys"
     override val label: String = "Players"
 
     override fun declare(keys: ModuleKeys) {
-        keys.source(PickedAudioSource) { app -> flowSource(MutableStateFlow(PickedCopies.audio(app.services.get<PlatformPaths>().dataDir))) }
+        keys.source(PickedAudioSource) { app -> flowSource(MutableStateFlow(PickedCopies.audio(AppFiles.found.folder))) }
     }
 }

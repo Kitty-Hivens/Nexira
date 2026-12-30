@@ -4,7 +4,7 @@
 
 ## Как подключить к сборке
 
-Подключите `CurseForgeFormatModule` рядом с `PacksModule`. Из сервисов он берёт `RuntimeProvisioner`, `PackRepository` и `PlatformPaths`.
+Подключите `CurseForgeFormatModule` рядом с `PacksModule`. Из сервисов он берёт `RuntimeProvisioner` и `PackRepository`. Папку отвечает `AppFiles`.
 
 ## Что нужно знать
 
