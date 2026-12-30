@@ -21,7 +21,7 @@ import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.packs.api.ReattachConfirmation
 import dev.hivens.packs.api.ReattachPreview
 import dev.hivens.packs.api.ReattachPreviewStaleException
-import dev.hivens.launcher.update.reattachArchiveDir
+import dev.hivens.pack.apply.reattachArchiveDir
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory

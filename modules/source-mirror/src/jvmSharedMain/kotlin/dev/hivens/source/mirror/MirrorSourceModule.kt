@@ -14,12 +14,17 @@ import dev.hivens.cache.CacheConfig
 import dev.hivens.cache.StaleMode
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.ReadingLanguage
-import dev.hivens.launcher.PackInstaller
+import dev.hivens.http.HttpClientProvider
+import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launcher.cache.CacheFactory
-import dev.hivens.launcher.smrt.SmrtPackClient
+import dev.hivens.launcher.platform.PlatformPaths
+import dev.hivens.pack.apply.ApplyJournal
+import dev.hivens.pack.apply.PackSnapshotService
+import dev.hivens.pack.content.ModRoster
+import dev.hivens.packs.api.PackRepository
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.packs.api.SourcePackWork
-import dev.hivens.launcher.update.PackUpdateService
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.scope.KeyContribution
 import dev.hivens.services.LevelServices
@@ -55,9 +60,9 @@ object MirrorSourceModule : CompiledModule {
 class MirrorPacks(val listing: MirrorListing, work: SourcePackWork) : PackListing by listing, SourcePackWork by work
 
 /**
- * Makes what answers for the mirror, once for the app, over the engine's mirror client,
- * its installer and its updater, which the host offers every module alike. [MirrorPackSource] hands the
- * catalogue that, and the engine its work.
+ * Makes what answers for the mirror, once for the app: its client, what installs and updates its packs, and the listing
+ * over them. From the host come the network, the folder and what any pack is worked on with. [MirrorPackSource] hands
+ * the catalogue the listing, and the packs its work.
  */
 object MirrorSourceKeys : KeyContribution {
     override val id: String = "mirror.source"
@@ -65,13 +70,24 @@ object MirrorSourceKeys : KeyContribution {
 
     override fun declare(keys: ModuleKeys) {
         keys.service(ScopeLevel.App) { context ->
+            SmrtPackClient(context.services.get<HttpClientProvider>(), caches = SmrtPackCaches.from(context.services.get<CacheFactory>()))
+        }
+        keys.service(ScopeLevel.App) { context ->
             val host = context.services
             val settings = host.get<ISettingsService>()
             val reading = host.find<ReadingLanguage>()
             val client = host.get<SmrtPackClient>()
+            val data = host.get<PlatformPaths>().dataDir
+            val runtimes = host.get<RuntimeProvisioner>()
+            val repository = host.get<PackRepository>()
+            val roster = host.get<ModRoster>()
+            val languages = { reading?.tags() ?: listOf(settings.getSettings().locale) }
+            val pinned = PinnedFiles(host.get<HttpClientProvider>(), PinnedFiles.kept(host.get<CacheFactory>()))
+            val sync = SmrtSyncService(pinned, host.get<TransferEngine>(), runtimes.loaders::carriedBy, roster)
+            val updater = MirrorUpdater(client, sync, repository, host.get<PackSnapshotService>(), host.get<ApplyJournal>(), data, roster, languages)
             MirrorPacks(
-                MirrorListing(client, languages = { reading?.tags() ?: listOf(settings.getSettings().locale) }),
-                MirrorPackWork(client, host.get<PackInstaller>(), host.get<PackUpdateService>()),
+                MirrorListing(client, languages = languages),
+                MirrorPackWork(client, MirrorInstaller(sync, runtimes, repository, data), updater),
             )
         }
         keys.service(ScopeLevel.App) { context ->

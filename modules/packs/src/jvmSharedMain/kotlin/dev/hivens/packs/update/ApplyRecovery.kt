@@ -9,7 +9,7 @@ import dev.hivens.packs.api.PackRepository
 import dev.hivens.files.DirectoryLock
 import dev.hivens.files.deleteTree
 import dev.hivens.launch.InstanceWorkRegistry
-import dev.hivens.launcher.update.reattachArchiveRoot
+import dev.hivens.pack.apply.reattachArchiveRoot
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers

@@ -8,8 +8,7 @@ import dev.hivens.catalogue.api.ProjectDetails
 import dev.hivens.catalogue.api.ProjectLink
 import dev.hivens.catalogue.api.ProjectLinkKind
 import dev.hivens.catalogue.api.ProjectListing
-import dev.hivens.core.api.dto.smrt.SmrtModDetail
-import dev.hivens.launcher.smrt.SmrtPackClient
+import dev.hivens.source.mirror.wire.SmrtModDetail
 import dev.hivens.cache.Cache
 import kotlinx.coroutines.CancellationException
 

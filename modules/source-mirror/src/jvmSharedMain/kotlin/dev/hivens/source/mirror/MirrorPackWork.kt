@@ -1,7 +1,6 @@
 package dev.hivens.source.mirror
 
-import dev.hivens.core.api.dto.smrt.SmrtBuildDiff
-import dev.hivens.core.smrt.contents
+import dev.hivens.source.mirror.wire.SmrtBuildDiff
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.BuildChanges
 import dev.hivens.packs.api.BuildContents
@@ -11,15 +10,11 @@ import kotlinx.coroutines.CancellationException
 import org.slf4j.LoggerFactory
 import dev.hivens.packs.api.PackRepair
 import dev.hivens.packs.api.PackUpdater
-import dev.hivens.launcher.PackInstaller
-import dev.hivens.launcher.smrt.DownloadReason
-import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.packs.api.PackArt
 import dev.hivens.packs.api.PackRepairer
 import dev.hivens.packs.api.SourceInstaller
 import dev.hivens.packs.api.SourcePackWork
 import dev.hivens.packs.api.PackReattacher
-import dev.hivens.launcher.update.PackUpdateService
 
 /**
  * What the mirror does to the packs it installs: a build synced from its manifest, updates,
@@ -31,8 +26,8 @@ import dev.hivens.launcher.update.PackUpdateService
  */
 class MirrorPackWork(
     private val client: SmrtPackClient,
-    private val packs: PackInstaller,
-    updates: PackUpdateService,
+    private val packs: MirrorInstaller,
+    updates: MirrorUpdater,
 ) : SourcePackWork {
     override val installer: SourceInstaller = SourceInstaller { build, onReserveDir, progress ->
         val summary = client.fetchSummary(build.packId)

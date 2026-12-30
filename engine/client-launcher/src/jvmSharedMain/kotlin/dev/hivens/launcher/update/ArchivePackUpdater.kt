@@ -1,5 +1,10 @@
 package dev.hivens.launcher.update
 
+import dev.hivens.pack.apply.reattachArchiveDir
+import dev.hivens.pack.apply.filesUnder
+import dev.hivens.pack.apply.requireConfirmed
+import dev.hivens.pack.apply.reattachPin
+import dev.hivens.pack.apply.backOn
 import dev.hivens.pack.content.PackFileRecord
 import dev.hivens.pack.content.OffName
 import dev.hivens.pack.content.OffPacks

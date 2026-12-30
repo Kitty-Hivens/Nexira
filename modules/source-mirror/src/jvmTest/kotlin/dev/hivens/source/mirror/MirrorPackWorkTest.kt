@@ -10,22 +10,17 @@ import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.packs.api.SourceBuild
 import dev.hivens.packs.api.UpdateCheck
 import dev.hivens.packs.PackInstallCoordinator
-import dev.hivens.launcher.PackInstaller
 import dev.hivens.packs.instance.InstanceSizeService
 import dev.hivens.packs.instance.PackInstanceService
 import dev.hivens.launch.RunningPackSource
-import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderRegistry
-import dev.hivens.launcher.smrt.SmrtPackClient
-import dev.hivens.launcher.smrt.SmrtSyncService
 import dev.hivens.packs.api.PackArt
 import dev.hivens.packs.sources.PackArtResolver
 import dev.hivens.packs.sources.RoutingPackUpdater
 import dev.hivens.packs.sources.SourceWorks
 import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.pack.apply.PackSnapshotService
-import dev.hivens.launcher.update.PackUpdateService
 import dev.hivens.packs.api.ReattachPreview
 import dev.hivens.test.testTransferEngine
 import io.ktor.client.HttpClient
@@ -147,10 +142,10 @@ class MirrorPackWorkTest {
             versionManifestUrl = MC, resourcesBaseUrl = "https://resources.test",
         )
         private val mirror = SmrtPackClient(provider, M, json)
-        private val sync = SmrtSyncService(ModrinthClient(provider, transfers, json), transfers, { _, _ -> null })
+        private val sync = SmrtSyncService(PinnedFiles(provider), transfers, { _, _ -> null })
         private val snapshots = PackSnapshotService(dataDir, json)
         private val journal = ApplyJournal(dataDir, json)
-        val work = MirrorPackWork(mirror, PackInstaller(sync, provisioner, repo, dataDir), PackUpdateService(mirror, sync, repo, snapshots, journal, dataDir, ModRoster()))
+        val work = MirrorPackWork(mirror, MirrorInstaller(sync, provisioner, repo, dataDir), MirrorUpdater(mirror, sync, repo, snapshots, journal, dataDir, ModRoster()))
         val sources = SourceWorks.of(PackOrigin(MirrorPackSource.ID) to work)
         val installs = PackInstallCoordinator(sources)
         val updater = RoutingPackUpdater(sources)

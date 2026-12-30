@@ -35,9 +35,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * HTTP client for Modrinth's public, key-less `/v2` API. Split out of
- * [dev.hivens.launcher.smrt.SmrtPackClient] so the mirror client stays mirror-only
- * and Modrinth can grow into a first-class catalogue source.
+ * HTTP client for Modrinth's public, key-less `/v2` API.
  */
 class ModrinthClient(
     private val httpProvider: HttpClientProvider,

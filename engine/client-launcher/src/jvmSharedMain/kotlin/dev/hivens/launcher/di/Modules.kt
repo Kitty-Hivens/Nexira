@@ -49,7 +49,6 @@ import dev.hivens.launcher.curseforge.CurseForgeZipInstaller
 import dev.hivens.launcher.cache.ModrinthCaches
 import dev.hivens.launcher.cache.FileHashes
 import kotlinx.serialization.builtins.serializer
-import dev.hivens.launcher.cache.SmrtPackCaches
 import dev.hivens.launcher.instance.ContentInstaller
 import dev.hivens.pack.scan.ContentScanCache
 import dev.hivens.launcher.instance.InstalledIndex
@@ -60,12 +59,9 @@ import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.ModInstaller
 import dev.hivens.launcher.instance.ModAdvisory
 import dev.hivens.launcher.modrinth.ModrinthClient
-import dev.hivens.launcher.smrt.SmrtPackClient
-import dev.hivens.launcher.smrt.SmrtSyncService
 import dev.hivens.pack.content.ModRoster
 import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.pack.apply.PackSnapshotService
-import dev.hivens.launcher.update.PackUpdateService
 import io.ktor.client.*
 import io.ktor.client.engine.okhttp.*
 import io.ktor.client.plugins.*
@@ -173,15 +169,13 @@ fun Declarations.network() {
 }
 
 // ── App composition modules ─────────────────────────────────────────────────
-// The engine's services in intent-named parts, so the mirror piece has a
-// clean seam and the inline assembly (LoaderRegistry, SmrtPackCaches, the
-// dashboard cache) lives in named factories below. All are declared together, so
+// The engine's services in intent-named parts, so the inline assembly
+// (LoaderRegistry, the caches) lives in named factories below. All are declared together, so
 // which part a service is in does not affect resolution, only grouping.
 
 /**
  * Cross-cutting disk cache layer (TTL + stale-while-revalidate). CacheFactory
- * shares the app Json, the process-lifetime IO scope, and a system clock; the
- * per-endpoint pack-metadata namespaces live in the [SmrtPackCaches.from] factory.
+ * shares the app Json, the process-lifetime IO scope, and a system clock.
  */
 fun Declarations.cache() {
     single<Clock> { SystemClock }
@@ -195,16 +189,13 @@ fun Declarations.cache() {
     }
     // The scanner bounds icons through the raster codec it finds itself, and an assembly without one keeps them as they are.
     single { InstanceContentScanner(get()) }
-    single { SmrtPackCaches.from(get()) }
     single { modrinthCaches() }
 }
 
 /**
- * Hivens mirror: pack client and sync, the pack installers, and the digests of files.
+ * The packs: their installers and importers, their files and what is busy with them, and the digests of files.
  */
-fun Declarations.mirror() {
-    // Hivens Mirror sync. Always wired so toggling on at runtime requires no graph rebuild.
-    single { SmrtPackClient(get<HttpClientProvider>(), caches = get()) }
+fun Declarations.packs() {
     single { ModrinthClient(get<HttpClientProvider>(), get(), caches = get()) }
     // Per-file updates for an instance's own folders: asks the source it is handed by hash and
     // swaps jars in place. App-scoped, so a batch of forty survives leaving the tab
@@ -221,7 +212,6 @@ fun Declarations.mirror() {
     single { ModInstaller(core = get(), index = get(), repository = get(), dataDir = get(), buildsFor = get<LoaderRegistry>()::buildsFor) }
     // Which packs a project found outside any pack could go into, for the install that asks.
     single { InstallTargets(index = get(), repository = get(), dataDir = get(), buildsFor = get<LoaderRegistry>()::buildsFor) }
-    single { SmrtSyncService(get(), get(), get<LoaderRegistry>()::carriedBy, get()) }
 
     // What a source lists, a pack's page and its builds are the source modules' own,
     // which the catalogue module takes as contributions. Nothing here lists them.
@@ -240,29 +230,11 @@ fun Declarations.mirror() {
     // tab's Modrinth browser + local-jar add fill it in.
     single { LocalPackCreator(runtimeProvisioner = get(), javaManager = get(), repository = get(), dataDir = get()) }
 
-    single { PackInstaller(syncService = get(), runtimeProvisioner = get(), repository = get(), dataDir = get()) }
-    // Update write side: moves an installed mirror instance to another build
-    // (forward update or version switch) via the reconcile engine. Concrete
-    // SmrtPackClient for the summary/version-list poll the interface slice lacks.
     single { PackSnapshotService(dataDir = get(), json = get()) }
     // What each instance is busy with, for the launch controls and the controller
     // that must not start a game over files being rewritten.
     single { InstanceWorkRegistry() }
     single { ApplyJournal(dataDir = get(), json = get()) }
-    single {
-        val settings = get<ISettingsService>()
-        val reading = find<ReadingLanguage>()
-        PackUpdateService(
-            client = get<SmrtPackClient>(),
-            syncService = get(),
-            repository = get(),
-            snapshotService = get(),
-            journal = get(),
-            dataDir = get(),
-            roster = get(),
-            languages = { reading?.tags() ?: listOf(settings.getSettings().locale) },
-        )
-    }
     // What a pack may have in `mods/`: one rule for the sync, the launch and a reattach, whatever the source.
     single { ModRoster() }
     single {

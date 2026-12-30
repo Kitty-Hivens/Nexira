@@ -18,7 +18,6 @@ import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launcher.mrpack.MrpackSource
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderRegistry
-import dev.hivens.launcher.smrt.SmrtSyncService
 import dev.hivens.pack.content.ModRoster
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.packs.api.SourcePackWork
@@ -29,7 +28,7 @@ import dev.hivens.pack.apply.InstanceRemovedException
 import dev.hivens.packs.api.PackReattacher
 import dev.hivens.pack.apply.PackSnapshotService
 import dev.hivens.packs.api.ReattachPreviewStaleException
-import dev.hivens.launcher.update.reattachArchiveDir
+import dev.hivens.pack.apply.reattachArchiveDir
 import dev.hivens.test.testTransferEngine
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine

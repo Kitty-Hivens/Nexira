@@ -10,7 +10,6 @@ import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.core.api.interfaces.ReadingLanguage
 import dev.hivens.launcher.PackImportService
-import dev.hivens.launcher.PackInstaller
 import dev.hivens.launch.ProfilerProfileStore
 import dev.hivens.launcher.cache.CacheFactory
 import dev.hivens.launcher.cache.FileHashes
@@ -28,10 +27,8 @@ import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderSetups
 import dev.hivens.pack.content.ModRoster
-import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.pack.apply.PackSnapshotService
-import dev.hivens.launcher.update.PackUpdateService
 import dev.hivens.module.api.BringIn
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.HostApi
@@ -89,8 +86,6 @@ internal val HostOffers: List<KClass<*>> = listOf(
     LoaderSetups::class,
     PackRepository::class,
     PackImportService::class,
-    PackInstaller::class,
-    PackUpdateService::class,
     PackSnapshotService::class,
     ApplyJournal::class,
     MrpackInstaller::class,
@@ -109,7 +104,6 @@ internal val HostOffers: List<KClass<*>> = listOf(
     ProfilerProfileStore::class,
     IJavaManager::class,
     CacheFactory::class,
-    SmrtPackClient::class,
     // The client everything goes out on, and the downloads over it, which the media module fetches what it plays with.
     HttpClientProvider::class,
     TransferEngine::class,

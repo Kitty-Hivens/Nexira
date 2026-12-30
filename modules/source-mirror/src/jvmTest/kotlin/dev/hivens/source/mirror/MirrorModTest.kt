@@ -1,11 +1,11 @@
 package dev.hivens.source.mirror
 
-import dev.hivens.core.api.dto.smrt.SmrtCurseForgeIdentity
-import dev.hivens.core.api.dto.smrt.SmrtModDetail
-import dev.hivens.core.api.dto.smrt.SmrtModEdge
-import dev.hivens.core.api.dto.smrt.SmrtModFile
-import dev.hivens.core.api.dto.smrt.SmrtModRelease
-import dev.hivens.core.api.dto.smrt.SmrtModUse
+import dev.hivens.source.mirror.wire.SmrtCurseForgeIdentity
+import dev.hivens.source.mirror.wire.SmrtModDetail
+import dev.hivens.source.mirror.wire.SmrtModEdge
+import dev.hivens.source.mirror.wire.SmrtModFile
+import dev.hivens.source.mirror.wire.SmrtModRelease
+import dev.hivens.source.mirror.wire.SmrtModUse
 import dev.hivens.cache.PassthroughCache
 import java.io.IOException
 import kotlinx.coroutines.test.runTest

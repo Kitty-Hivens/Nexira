@@ -44,9 +44,8 @@ import java.util.zip.CRC32
 import java.util.zip.ZipFile
 
 /**
- * Installs a Modrinth modpack (`.mrpack`) into a launcher instance -- the
- * file-based sibling of [dev.hivens.launcher.smrt.SmrtSyncService]. Both end at a
- * [PackInstance] that launches through the same runtime resolution.
+ * Installs a Modrinth modpack (`.mrpack`) into a launcher instance, a [PackInstance]
+ * that launches through the same runtime resolution as any other.
  *
  * A `.mrpack` is a zip with `modrinth.index.json` (mc + loader dependencies and
  * a list of files to fetch by URL + hash) plus `overrides/` and

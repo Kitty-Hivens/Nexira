@@ -6,7 +6,6 @@ import dev.hivens.packs.api.PackRepository
 import dev.hivens.pack.store.xodus.XodusPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.launcher.PackImportService
-import dev.hivens.launcher.update.PackUpdateService
 import dev.hivens.launcher.bootstrap.LauncherBootstrap
 import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.platform.PlatformPaths
@@ -66,7 +65,6 @@ class LauncherGraphTest {
         assertNotNull(graph.get<ILauncherService>())
         assertNotNull(graph.get<LauncherController>())
         assertNotNull(graph.get<IJavaManager>())
-        assertNotNull(graph.get<PackUpdateService>())
         assertNotNull(graph.get<PackImportService>())
     }
 

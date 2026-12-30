@@ -5,7 +5,6 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import dev.hivens.core.api.dto.smrt.SmrtSource
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackView
 import dev.hivens.launcher.sources.EngineSources
@@ -49,17 +48,6 @@ fun originColor(origin: PackOrigin): Color = when (origin) {
     EngineSources.Mirror    -> Mirror.now()
     EngineSources.Modrinth  -> Modrinth.now()
     else                    -> Local.now()
-}
-
-/** The brand colour of a mirror source type; follows [originColor]'s mapping. */
-@Composable @ReadOnlyComposable
-fun sourceColor(source: SmrtSource): Color = when (source) {
-    is SmrtSource.Modrinth   -> Modrinth.now()
-    is SmrtSource.SmrtCache  -> Mirror.now()
-    is SmrtSource.SmrtStatic -> Local.now()
-    is SmrtSource.CurseForge -> CurseForge.now()
-    is SmrtSource.Github     -> Github.now()
-    is SmrtSource.Unknown    -> Local.now()
 }
 
 /** Card hero gradient for an origin: the brand colour shaded toward black. */

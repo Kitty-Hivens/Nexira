@@ -53,6 +53,7 @@ dependencies {
     implementation(project(":modules:diagnostics-api"))
     implementation(project(":engine:client-core"))
     implementation(project(":artifacts:http"))
+    implementation(project(":artifacts:transfers"))
     implementation(project(":artifacts:files"))
     // How much memory the machine has, and what of it a game gets where nobody has said.
     implementation(project(":artifacts:machine"))

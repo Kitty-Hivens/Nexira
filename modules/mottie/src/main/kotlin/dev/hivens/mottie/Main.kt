@@ -13,7 +13,6 @@ import dev.hivens.launcher.bootstrap.LogDirectory
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.app.instance.SingleInstance
-import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.platform.api.Platform
 import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.textinput.api.TextInput
@@ -52,7 +51,7 @@ fun main(args: Array<String>) {
     val platform = Platform.found
     backend().use { modules ->
         SingletonImageLoader.setSafe { modules.own(Pictures::class).loader }
-        modules.makeAhead(Pictures::class, SmrtPackClient::class, ModrinthClient::class)
+        modules.makeAhead(Pictures::class, ModrinthClient::class)
         val targets = DrawTargets.found()
         val application = AppWindows(platform, Windows.found, targets, ComposeToolkit(platform, Cursors.found, Clipboard.found), TextInput.found)
         val kept = Kept(modules.own(PlatformPaths::class).dataDir.resolve("mottie.json"))

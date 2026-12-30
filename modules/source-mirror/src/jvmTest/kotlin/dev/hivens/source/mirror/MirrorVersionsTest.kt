@@ -1,8 +1,8 @@
 package dev.hivens.source.mirror
 
-import dev.hivens.core.api.dto.smrt.SmrtBuildDiff
-import dev.hivens.core.api.dto.smrt.SmrtDiffEntry
-import dev.hivens.core.api.dto.smrt.SmrtDiffUpdate
+import dev.hivens.source.mirror.wire.SmrtBuildDiff
+import dev.hivens.source.mirror.wire.SmrtDiffEntry
+import dev.hivens.source.mirror.wire.SmrtDiffUpdate
 import dev.hivens.packs.api.BuildChanges
 import dev.hivens.packs.api.BuildEntry
 import dev.hivens.packs.api.EntryChange

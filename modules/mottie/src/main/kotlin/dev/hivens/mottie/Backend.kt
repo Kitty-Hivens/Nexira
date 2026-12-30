@@ -8,28 +8,27 @@ import dev.hivens.catalogue.CatalogueModule
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.http.HttpClientProvider
+import dev.hivens.launch.runtime.RuntimeProvisioner
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.i18n.I18nModule
 import dev.hivens.launch.GameHost
 import dev.hivens.launch.LaunchModule
 import dev.hivens.launch.LaunchStates
 import dev.hivens.launch.LeftGame
 import dev.hivens.launcher.LegacySettingsThroughService
-import dev.hivens.launcher.PackInstaller
 import dev.hivens.launcher.SettingsService
 import dev.hivens.launcher.cache.CacheFactory
 import dev.hivens.launcher.di.cache
 import dev.hivens.launcher.di.desktop.desktopHost
-import dev.hivens.launcher.di.mirror
+import dev.hivens.launcher.di.packs
 import dev.hivens.launcher.di.network
 import dev.hivens.launcher.di.runtime
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.pack.content.ModRoster
-import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.pack.apply.PackSnapshotService
-import dev.hivens.launcher.update.PackUpdateService
 import dev.hivens.libvault.SecretVault
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.HostGates
@@ -70,11 +69,11 @@ fun backend(): BroughtUp {
         claimable = setOf("skins", "skin-cache", "server-config.json", "msa-config.json", "credentials.json", NoticesModule.HISTORY_FILE, I18nModule.TRANSLATIONS_DIR),
         offered = listOf(
             ISettingsService::class, WardrobeHost::class, TakenWords::class,
-            // What the catalogue and its sources stand on: the two clients, the packs there are, and the work a source does to its own.
-            PlatformPaths::class, CacheFactory::class, PackRepository::class, SmrtPackClient::class, ModrinthClient::class,
+            // What the catalogue and its sources stand on: the client of Modrinth, the packs there are, and the work a source does to its own.
+            PlatformPaths::class, CacheFactory::class, PackRepository::class, ModrinthClient::class,
             // Whether a game is up, which nobody asks about the session of.
             LaunchStates::class,
-            HttpClientProvider::class, PackInstaller::class, MrpackInstaller::class, PackUpdateService::class, PackSnapshotService::class, ApplyJournal::class, ModRoster::class,
+            HttpClientProvider::class, TransferEngine::class, RuntimeProvisioner::class, MrpackInstaller::class, PackSnapshotService::class, ApplyJournal::class, ModRoster::class,
         ),
         underGates = mapOf(
             HostGates.SECRETS to listOf(
@@ -86,7 +85,7 @@ fun backend(): BroughtUp {
         network()
         cache()
         runtime()
-        mirror()
+        packs()
         desktopHost()
         single<LaunchStates> { LeftGame(paths.dataDir, scope, get<GameHost>()::find) }
         single<TakenWords> { WordsOf(modules) }

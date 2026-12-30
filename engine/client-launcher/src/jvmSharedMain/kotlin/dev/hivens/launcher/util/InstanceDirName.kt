@@ -16,7 +16,7 @@ import java.nio.charset.Charset
  * directory on its command line, and a Java reads that in the system's own encoding:
  * on Windows a letter its code page has not arrives as a question mark.
  */
-internal fun instanceDirName(name: String, instanceId: String, encodes: (String) -> Boolean = SYSTEM_ENCODING::encodes): String {
+fun instanceDirName(name: String, instanceId: String, encodes: (String) -> Boolean = SYSTEM_ENCODING::encodes): String {
     val safe = name.trim().replace(UNSAFE, "_").replace(BEYOND_ASCII) { if (encodes(it.value)) it.value else "_" }
     // The bound can fall between the two halves of one character.
     return safe.take(NAME_BUDGET).trimEnd { it.isHighSurrogate() } + "-" + instanceId

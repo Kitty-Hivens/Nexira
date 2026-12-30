@@ -3,16 +3,14 @@ package dev.hivens.pack.ui.kit
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.hivens.catalogue.api.CatalogueKeys
-import dev.hivens.core.api.dto.smrt.SmrtSource
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.nx.NxSourceBadge
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 
-// Provenance pill wrappers: map the two domain types (a pack's [PackOrigin]
-// and a mirror entry's [SmrtSource]) onto the neutral [NxSourceBadge], so the
-// label table and brand colour live in one place instead of three.
+// Provenance pill wrappers: map a pack's [PackOrigin] onto the neutral [NxSourceBadge], so the
+// label and the brand colour live in one place.
 
 @Composable
 fun SourceBadge(origin: PackOrigin, modifier: Modifier = Modifier) {
@@ -46,16 +44,3 @@ fun sourceName(origin: PackOrigin): String {
 /** What a source is called by its id, the way the packs and catalogue APIs carry it. */
 @Composable
 fun sourceName(origin: String): String = sourceName(PackOrigin(origin))
-
-@Composable
-fun SourceBadge(source: SmrtSource, modifier: Modifier = Modifier) {
-    val label = when (source) {
-        is SmrtSource.Modrinth   -> "Modrinth"
-        is SmrtSource.SmrtCache  -> "Mirror"
-        is SmrtSource.SmrtStatic -> "Static"
-        is SmrtSource.CurseForge -> "CurseForge"
-        is SmrtSource.Github     -> "GitHub"
-        is SmrtSource.Unknown    -> "Unknown"
-    }
-    NxSourceBadge(label = label, color = sourceColor(source), modifier = modifier)
-}

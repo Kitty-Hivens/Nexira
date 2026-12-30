@@ -15,7 +15,7 @@ fun Declarations.launcher(scope: CoroutineScope) {
     network()
     cache()
     runtime()
-    mirror()
+    packs()
     launchPipeline()
     app(scope)
 }

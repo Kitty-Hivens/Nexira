@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.kmp.library)
 }
 
@@ -14,10 +15,9 @@ plugins {
 //
 // It also brings what the mirror does to the packs it installs, on what its pack source
 // opens: a build synced from its manifest, updates, reattach and repair against the
-// manifests it publishes per build, and the pack's cover. It reads the mirror through
-// the engine's client (client-launcher), which the launch, the content tab and the pack
-// screens still share with it, and never knows the catalogue module, app or another
-// source. Nothing compiles against it, so it has no API artifact of its own: the catalogue
+// manifests it publishes per build, and the pack's cover. Its client, the format of its
+// manifests and what is done by them are its own, and nothing outside knows of the mirror.
+// It never knows the catalogue module, app or another source. Nothing compiles against it, so it has no API artifact of its own: the catalogue
 // finds it by its contribution, and the engine installs, updates and reattaches through
 // the same contract.
 kotlin {
@@ -47,6 +47,14 @@ kotlin {
                 implementation(project(":artifacts:transfers"))
                 implementation(project(":artifacts:http"))
                 implementation(project(":artifacts:cache"))
+                implementation(project(":artifacts:files"))
+                implementation(project(":artifacts:file-manifest"))
+                // Where a file of a pack that could not be fetched is told of.
+                implementation(project(":artifacts:action-ring"))
+                implementation(project(":modules:packs-api"))
+                // The files of an installed pack, and the snapshot, journal and rollback a change to it runs inside.
+                implementation(project(":engine:pack-content"))
+                implementation(project(":engine:pack-apply"))
                 implementation(project(":modules:catalogue-api"))
                 implementation(project(":kernel:module-api"))
                 implementation(project(":kernel:module-model"))
@@ -55,6 +63,8 @@ kotlin {
                 implementation(project(":engine:launch"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-launcher"))
+                implementation(libs.ktor.client.core)
+                implementation(libs.kotlinx.serialization.json)
                 implementation(libs.slf4j.api)
             }
         }
@@ -71,6 +81,8 @@ kotlin {
                 // The mirror's answers are served by a mock engine under the engine's HTTP client.
                 implementation(libs.ktor.client.core)
                 implementation(libs.ktor.client.mock)
+                implementation(libs.mockk)
+                implementation(libs.slf4j.simple)
                 // The engine's transfers over the mock engine, for an install and an update run end to end.
                 implementation(project(":engine:client-core-testing"))
                 // What installs and updates a source's packs, run over the source under test.

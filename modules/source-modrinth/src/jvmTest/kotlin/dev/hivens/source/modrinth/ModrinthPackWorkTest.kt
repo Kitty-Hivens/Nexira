@@ -15,7 +15,6 @@ import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launch.runtime.loader.LoaderRegistry
-import dev.hivens.launcher.smrt.SmrtSyncService
 import dev.hivens.pack.content.ModRoster
 import dev.hivens.packs.sources.PackArtResolver
 import dev.hivens.packs.sources.RoutingPackUpdater

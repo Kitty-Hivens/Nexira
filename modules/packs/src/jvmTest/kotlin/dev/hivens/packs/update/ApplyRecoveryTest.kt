@@ -1,6 +1,5 @@
 package dev.hivens.packs.update
 
-import dev.hivens.launcher.smrt.SmrtSyncService
 import dev.hivens.pack.apply.ApplyJournal
 import dev.hivens.pack.apply.PendingApply
 import dev.hivens.pack.apply.PackSnapshotService
@@ -9,7 +8,7 @@ import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackReference
 import dev.hivens.files.DirectoryLock
 import dev.hivens.launch.InstanceWorkRegistry
-import dev.hivens.launcher.update.reattachArchiveDir
+import dev.hivens.pack.apply.reattachArchiveDir
 import dev.hivens.launcher.sources.EngineSources
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -18,7 +17,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
