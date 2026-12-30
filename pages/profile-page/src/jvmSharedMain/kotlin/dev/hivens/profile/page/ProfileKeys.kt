@@ -26,13 +26,10 @@ internal class ProfileSelection {
 
 internal val ProfileSelectionSource: SourceKey<ProfileSelection> = SourceKey("profile.category", ScopeLevel.Page)
 
-/** The providers the page has a section for: every one a person can sign in with that has accounts. */
-internal fun List<ProviderView>.withAccounts(): List<ProviderView> = filter { it.kind != ProviderView.OFFLINE }
-
 /** The provider the page shows: the one picked, or else the one that is playing, or else the first there is. */
 @Composable
 internal fun shownProvider(selection: ProfileSelection?): ProviderView? {
-    val providers = rememberScopedSource(AccountKeys.Providers).valueOrNull()?.withAccounts() ?: return null
+    val providers = rememberScopedSource(AccountKeys.Providers).valueOrNull() ?: return null
     val playing = rememberSession()?.providerKey
     return providers.firstOrNull { it.key == selection?.picked } ?: providers.firstOrNull { it.key == playing } ?: providers.firstOrNull()
 }

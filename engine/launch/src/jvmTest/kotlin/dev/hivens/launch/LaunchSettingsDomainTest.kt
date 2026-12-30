@@ -25,8 +25,13 @@ class LaunchSettingsDomainTest {
     }
 
     @Test
+    fun `a game started offline before the move is started so after it`() {
+        assertEquals(LaunchDefaults(offline = true), LaunchSettingsDomain.imported(legacy("""{"isOfflineMode":true}"""), current = null))
+    }
+
+    @Test
     fun `an older build reads the choice made here`() {
-        for (value in listOf(LaunchDefaults(), LaunchDefaults(memoryFollowsSessions = false))) {
+        for (value in listOf(LaunchDefaults(), LaunchDefaults(memoryFollowsSessions = false), LaunchDefaults(offline = true))) {
             assertEquals(value, LaunchSettingsDomain.imported(JsonObject(LaunchSettingsDomain.mirrored(value)), current = null))
         }
     }

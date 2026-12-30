@@ -119,6 +119,7 @@ object LaunchKeysContribution : KeyContribution {
             val now = state.map { it.toView() }.stateIn(context.coroutineScope, SharingStarted.Eagerly, state.value.toView())
             object : CurrentLaunch {
                 override val view: StateFlow<LaunchView> = now
+                override val offline: Boolean get() = context.services.get<LaunchDefaultsNow>()().offline
             }
         }
         keys.source(LaunchKeys.Launch, sample = { LaunchView.Idle }) { app -> flowSource(app.services.get<CurrentLaunch>().view) }

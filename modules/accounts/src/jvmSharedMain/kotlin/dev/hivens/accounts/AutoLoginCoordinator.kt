@@ -3,10 +3,8 @@ package dev.hivens.accounts
 import dev.hivens.accounts.provider.api.AuthException
 import dev.hivens.accounts.provider.api.TwoFactorRequiredException
 import dev.hivens.accounts.provider.api.AuthProvider
-import dev.hivens.accounts.provider.api.NameAuthProvider
 import dev.hivens.accounts.provider.api.SessionCheck
 import dev.hivens.accounts.provider.api.SessionData
-import dev.hivens.core.data.SettingsData
 import dev.hivens.actions.ActionRing
 import kotlinx.coroutines.CancellationException
 import org.slf4j.LoggerFactory
@@ -14,14 +12,10 @@ import org.slf4j.LoggerFactory
 /**
  * Resolves the launcher's initial auth state from cached credentials.
  *
- * Three input cases the coordinator unifies:
+ * The input cases the coordinator unifies:
  *
- * - **Offline mode is on.** Synthesize an offline-identity session (vanilla
- *   offline UUID, blank token) from the chosen offline name, else the last
- *   signed-in name; null when neither exists. No network call.
- * - **No saved account, but an offline name was chosen.** The same offline
- *   identity. It is never stored as an account, having no secret, so without
- *   this a player who signed in offline was signed out by every restart.
+ * - **Games are started offline.** The stored account stays who it is, and no
+ *   network call is made: a launch takes no token then.
  * - **The session carries a refresh token.** It is renewed for a fresh token
  *   without asking. On any failure, or where the build has nothing to renew it
  *   with, the cached token is trusted: a launch renews it again, and a stale one
@@ -36,7 +30,7 @@ import org.slf4j.LoggerFactory
  *   [TwoFactorRequiredException], trust the cached accessToken in `saved` and
  *   return it marked, so the caller can arm the guard above.
  *   On any other failure, return null and let the user re-enter manually.
- * - **No cached password, or nothing saved at all.** Return [Resolution.NoCredentials].
+ * - **No cached password.** Return [Resolution.NoCredentials].
  *
  * Returns a [Resolution]: [Resolution.Success] carries the session;
  * [Resolution.NetworkDown] means nothing reached the server (the caller goes on
@@ -62,7 +56,7 @@ object AutoLoginCoordinator {
          */
         data class Success(val session: SessionData, val signedIn: Boolean = false) : Resolution
 
-        /** No saved account, password, or offline name -- nothing to attempt. */
+        /** Nothing to sign the account in with. */
         data object NoCredentials : Resolution
 
         /** The server answered and said no (or the failure is unclassifiable). */
@@ -73,31 +67,16 @@ object AutoLoginCoordinator {
     }
 
     suspend fun resolveSession(
-        settings: SettingsData,
-        saved: SessionData?,
+        offline: Boolean,
+        saved: SessionData,
         /** The provider of the account in hand, or null where this build carries none. */
         authService: AuthProvider?,
         /** Renews the session of an account that carries a refresh token, or null where nothing does. */
         renew: (suspend (SessionData) -> SessionData)? = null,
-        byName: NameAuthProvider? = null,
         /** What is known of the session of an account, which its provider is asked. */
         check: suspend (AuthProvider, SessionData) -> SessionCheck = { _, _ -> SessionCheck.IS_OVER },
     ): Resolution {
-        if (settings.isOfflineMode) {
-            // The launch takes the token off any session while the mode is on, so where
-            // nobody plays under a name alone the stored account stays who it is.
-            if (byName == null) return saved?.let { Resolution.Success(it) } ?: Resolution.NoCredentials
-            // The chosen offline name, else the last signed-in one.
-            val name = settings.offlinePlayerName?.takeIf { it.isNotBlank() }
-                ?: saved?.playerName?.takeIf { it.isNotBlank() }
-                ?: return Resolution.NoCredentials
-            return Resolution.Success(byName.named(name))
-        }
-
-        if (saved == null) {
-            val name = settings.offlinePlayerName?.takeIf { it.isNotBlank() } ?: return Resolution.NoCredentials
-            return byName?.let { Resolution.Success(it.named(name)) } ?: Resolution.NoCredentials
-        }
+        if (offline) return Resolution.Success(saved)
 
         // Renews the stored session without asking, falling back to the cached token on
         // any failure. One that carries no refresh token is signed in with its password.

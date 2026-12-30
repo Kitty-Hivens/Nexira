@@ -55,7 +55,7 @@ class SignOutEntryTest {
                 }
             }
         }.use { scene ->
-            for (state in listOf(SessionState.SignedOut, SessionState.SignedIn(SessionView("Steve", "", "someone", offline = false)), SessionState.SignedOut)) {
+            for (state in listOf(SessionState.SignedOut, SessionState.SignedIn(SessionView("Steve", "", "someone")), SessionState.SignedOut)) {
                 session.value = state
                 val _ = scene.settle(4)
             }

@@ -14,7 +14,6 @@ import dev.hivens.accounts.provider.api.KeptSessions
 import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.accounts.sessions.api.GameSessions
 import dev.hivens.accounts.sessions.api.SessionAnswer
-import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.libvault.SecretVault
 import dev.hivens.libvault.VaultTier
 import dev.hivens.module.api.CompiledModule
@@ -117,7 +116,7 @@ class ThirdProviderBuildTest {
         val keys = HostKeys(uiDataRegistry(), uiCommandRegistry(), services)
         moduleKeys(keys, compiled = build, jars = emptyList())
         val app: LevelScope = testGraph { graph ->
-            single<ISettingsService> { MemorySettings() }
+            accountsEngineStandIns(dir)
             single<SecretVault> { MemoryVault() }
             single {
                 LevelScope.app(

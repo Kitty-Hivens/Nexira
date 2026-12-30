@@ -2,14 +2,11 @@ package dev.hivens.accounts
 
 import dev.hivens.accounts.sessions.api.LaunchIdentity
 import dev.hivens.accounts.sessions.api.LaunchSessions
-import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.SessionState
-import dev.hivens.accounts.provider.api.NameAuthProvider
 import dev.hivens.accounts.provider.api.RefreshableAuthProvider
-import dev.hivens.core.api.interfaces.ISettingsService
+import dev.hivens.services.SettingsStore
 import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.actions.ActionRing
-import dev.hivens.core.data.SettingsData
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,7 +53,7 @@ import kotlin.time.Duration.Companion.milliseconds
  */
 class SessionStore(
     private val accounts: AccountStore,
-    private val settings: ISettingsService,
+    private val settings: SettingsStore<AccountSettings>,
     private val registry: AuthProviderRegistry,
     private val renewals: SessionRenewals,
     private val troubles: AccountTroubles,
@@ -64,6 +61,8 @@ class SessionStore(
     /** Told whenever the stored accounts may have changed, so a list of them reads the store again. */
     private val accountsChanged: () -> Unit = {},
     private val checks: SessionChecks = SessionChecks(),
+    /** Whether games are started offline, where the start signs nobody in and goes with what is stored. */
+    private val offline: () -> Boolean = { false },
 ) : LaunchSessions, AutoCloseable {
 
     private val scope = CoroutineScope(parent.coroutineContext + SupervisorJob(parent.coroutineContext[Job]))
@@ -129,25 +128,18 @@ class SessionStore(
     }
 
     /**
-     * Signs out of everything: clears every stored account, the face choice and the
-     * offline name, then leaves the launcher signed out.
+     * Signs out of everything: clears every stored account and the face choice, then
+     * leaves the launcher signed out.
      *
      * The face choice names a provider that no longer has an account, and nothing
-     * shows the setting again until two accounts are back, so it would decide the
-     * face of a session set up long after. The offline name goes too, whichever
-     * identity was in front: it is the only record of the offline identity, and
-     * startup signs that identity back in from it when no account is stored, so
-     * keeping it had the next start sign straight back in under a name the person
-     * had just signed out of. The offline mode switch stays, since it says how to
-     * play rather than who plays.
+     * shows it again until two accounts are back, so it would decide the
+     * face of a session set up long after.
      *
      * Off the calling thread, since every secret the store deletes is a keyring
      * call, and the returned job is that work. When the accounts cannot be cleared
-     * the launcher stays signed in, which is true, and says so. When they are gone
-     * and only the names stayed, it signs out, since the accounts are what a session
-     * stands on, and says what is left: the offline name the next start may sign in
-     * under. Each attempt says its own outcome: one that clears what an earlier one
-     * could not takes that one's notice back.
+     * the launcher stays signed in, which is true, and says so. Each attempt says its
+     * own outcome: one that clears what an earlier one could not takes that one's
+     * notice back.
      */
     fun signOut(): Job =
         scope.launch {
@@ -163,31 +155,20 @@ class SessionStore(
                 return@launch
             }
             troubles.cleared(AccountTrouble.SignOut)
-            try {
-                withContext(Dispatchers.IO) {
-                    settings.updateSettings { it.copy(preferredFaceProvider = null, offlinePlayerName = null) }
-                }
-                troubles.cleared(AccountTrouble.NameKept)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                log.error("Signed out, but the face choice and the offline name could not be cleared", e)
-                troubles.failed(AccountTrouble.NameKept, e)
-            }
+            settings.update { it.copy(face = null) }
             set(null, resolved = true)
             accountsChanged()
         }
 
     /**
-     * The provider [session] most likely came from, by its shape alone: an offline
-     * identity is offline's, a session that carries a refresh token is of a provider that
-     * renews, and any other of one that does not. For a caller that cannot
+     * The provider [session] most likely came from, by its shape alone: one
+     * that carries a refresh token is of a provider that renews, and any other of one
+     * that does not. Empty in a build with no provider at all. For a caller that cannot
      * ask the store, [providerOf] asks it.
      */
     fun providerGuess(session: SessionData): String {
-        if (session.offline) return AccountKeys.OFFLINE
-        val accounts = registry.all.filter { it !is NameAuthProvider }
-        return (accounts.firstOrNull { (it is RefreshableAuthProvider) == (session.refreshToken != null) } ?: accounts.firstOrNull())?.id ?: AccountKeys.OFFLINE
+        val all = registry.all
+        return (all.firstOrNull { (it is RefreshableAuthProvider) == (session.refreshToken != null) } ?: all.firstOrNull())?.id.orEmpty()
     }
 
     /** The provider whose stored account [session] is, or [providerGuess] where none matches. Reads the store. */
@@ -282,13 +263,12 @@ class SessionStore(
      * it has refused.
      */
     private suspend fun resolve(refused: MutableSet<String>): Resolved {
-        val current = withContext(Dispatchers.IO) { settings.getSettings() }
-        val face = withContext(Dispatchers.IO) { accounts.primarySession(current.preferredFaceProvider) }
-        val fronts = withContext(Dispatchers.IO) { face?.let { providerOf(it) } } ?: return resolveAs(current, face, null)
-        val others = registry.all.filter { it !is NameAuthProvider && it.id != fronts }.map { it.id }.sortedBy(registry::faceOrderOf)
+        val face = withContext(Dispatchers.IO) { accounts.primarySession(settings.value.value.face) } ?: return Resolved.Stop
+        val fronts = withContext(Dispatchers.IO) { providerOf(face) }
+        val others = registry.all.filter { it.id != fronts }.map { it.id }.sortedBy(registry::faceOrderOf)
         for (provider in (listOf(fronts) + others).filter { it !in refused }) {
             val account = (if (provider == fronts) face else withContext(Dispatchers.IO) { accounts.accountFor(provider) }) ?: continue
-            val resolved = resolveAs(current, account, provider)
+            val resolved = resolveAs(account, provider)
             if (resolved != Resolved.Stop) return resolved
             refused += provider
             log.info("The stored account of {} does not go on, the next one is tried", provider)
@@ -297,27 +277,23 @@ class SessionStore(
         return Resolved.Stop
     }
 
-    /** What the account [saved] of [from] and the settings say, with the store told what that changed. */
-    private suspend fun resolveAs(current: SettingsData, saved: SessionData?, from: String?): Resolved {
+    /** What the account [saved] of [from] says, with the store told what that changed. */
+    private suspend fun resolveAs(saved: SessionData, from: String): Resolved {
         val resolution = withContext(Dispatchers.IO) {
             AutoLoginCoordinator.resolveSession(
-                settings    = current,
+                offline     = offline(),
                 saved       = saved,
-                authService = from?.let(registry::get),
-                renew       = from?.takeIf(renewals::renews)?.let(::renewing),
-                byName      = registry.byName,
+                authService = registry[from],
+                renew       = from.takeIf(renewals::renews)?.let(::renewing),
                 check       = { auth, session -> checks.check(auth, session, launching = false) },
             )
         }
         return when (resolution) {
             is AutoLoginCoordinator.Resolution.Success -> {
-                // A session made from a name alone is no account's, whatever was stored.
-                val provider = from?.takeIf { !resolution.session.offline } ?: providerGuess(resolution.session)
-                keep(resolution, saved, provider)
-                Resolved.Success(resolution.session, provider)
+                keep(resolution, saved, from)
+                Resolved.Success(resolution.session, from)
             }
-            AutoLoginCoordinator.Resolution.NetworkDown ->
-                if (saved == null || from == null) Resolved.Stop else Resolved.NetworkDown(saved, from)
+            AutoLoginCoordinator.Resolution.NetworkDown -> Resolved.NetworkDown(saved, from)
             AutoLoginCoordinator.Resolution.NoCredentials,
             AutoLoginCoordinator.Resolution.Rejected -> Resolved.Stop
         }
@@ -340,10 +316,10 @@ class SessionStore(
     }
 
     /** Writes back to the account store what a successful startup sign-in changed in it. */
-    private suspend fun keep(resolution: AutoLoginCoordinator.Resolution.Success, saved: SessionData?, provider: String) {
+    private suspend fun keep(resolution: AutoLoginCoordinator.Resolution.Success, saved: SessionData, provider: String) {
         val session = resolution.session
         // A renewal has written its session already, and the list only has to be read again.
-        var changed = session.refreshToken != null && session.refreshToken != saved?.refreshToken
+        var changed = session.refreshToken != null && session.refreshToken != saved.refreshToken
         // The sign-in retired the uid the store holds, and whatever is signed later
         // from the stored account, a skin upload among them, needs the one it minted.
         if (resolution.signedIn) {
@@ -359,7 +335,7 @@ class SessionStore(
         // The sign-in that just ran met the second factor, and it is the only thing
         // that could have said so. Unrecorded, the next start would spend another
         // login, and each one invalidates the session the player has in hand.
-        if (session.twoFactor && saved?.twoFactor != true) {
+        if (session.twoFactor && !saved.twoFactor) {
             withContext(Dispatchers.IO) { accounts.markTwoFactor(provider, session) }
             ActionRing.record("Auto-login met the second factor: the account is marked")
             changed = true

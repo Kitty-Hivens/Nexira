@@ -51,6 +51,9 @@ object AccountsApi {
      * [AccountKeys.KeptInFile]. [AccountKeys.ShowSignIn] shows the sign-in with one provider, and [ProviderView.licensed]
      * with [toPlayWith] says which one a game needs. Which provider fronts the launcher is no choice of its own any more, and its two keys are
      * gone: [AccountKeys.PlayAs] says who plays.
+     *
+     * 7.0: nobody is signed in under a name alone. `SignInOffline`, the `offline` key and kind and `SessionView.offline` are
+     * gone. A game is started offline as an account, which is the launch's to say.
      */
-    val VERSION: ApiVersion = ApiVersion(6, 0)
+    val VERSION: ApiVersion = ApiVersion(7, 0)
 }

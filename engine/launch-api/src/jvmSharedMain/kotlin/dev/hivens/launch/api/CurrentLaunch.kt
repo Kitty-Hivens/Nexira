@@ -10,4 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
  */
 interface CurrentLaunch {
     val view: StateFlow<LaunchView>
+
+    /** Whether games are started offline, [LaunchDefaults.offline]: what a session is worth is then nobody's question. */
+    val offline: Boolean get() = false
 }

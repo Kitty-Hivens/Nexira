@@ -89,7 +89,6 @@ class MsaAuthProviderTest {
         assertEquals("11112222333344445555666677778888", session.uuid)
         assertEquals("MC_TOKEN", session.accessToken)
         assertEquals("MSA_RT", session.refreshToken)
-        assertFalse(session.offline)
     }
 
     /** What each request carried, by its address, for an application of [clientId]. */

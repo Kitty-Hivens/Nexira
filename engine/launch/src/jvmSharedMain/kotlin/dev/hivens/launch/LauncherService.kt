@@ -34,7 +34,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
-import java.nio.file.Files
 import java.nio.file.Path
 
 /**
@@ -100,9 +99,8 @@ class LauncherService(
             progress = { current, total, file -> onLog("Runtime $current/$total: $file", LauncherLogType.INFO) },
         )
 
-        // 2b. What the provider of the session has the game started with. Its agents go
-        // in where there is a token to join by, and an offline game starts without them.
-        val wanted = if (carriesSession(sessionData)) terms.agents else emptyList()
+        // 2b. What the provider of the account has the game started with, with a token or without one.
+        val wanted = terms.agents
         val termAgents = wanted.mapNotNull { agent -> agentExtractor.ensure(agent)?.let { it to agent.options } }
 
         // 3. Java. The one the loader's build is made for first, then what the author of
@@ -242,7 +240,7 @@ class LauncherService(
             tokenMask.close()
             throw e
         }
-        SpawnResult.Started(handle, resolvedLoaderVersion = resolved.loaderVersion, agentMissing = termAgents.size < wanted.size)
+        SpawnResult.Started(handle, resolvedLoaderVersion = resolved.loaderVersion, agentMissing = carriesSession(sessionData) && termAgents.size < wanted.size)
     } catch (e: PackPrepBlocked) {
         SpawnResult.Failed(e.error)
     } catch (e: CancellationException) {
@@ -343,8 +341,8 @@ class LauncherService(
         /** Without it a Java refuses an option it holds experimental, as one that has a backported collector may. */
         private const val UNLOCK_EXPERIMENTAL = "-XX:+UnlockExperimentalVMOptions"
 
-        /** Whether [session] has a token a game can join a server by. An offline one has none to send. */
-        internal fun carriesSession(session: SessionData): Boolean = !session.offline && session.accessToken.isNotBlank()
+        /** Whether [session] has a token a game can join a server by. */
+        internal fun carriesSession(session: SessionData): Boolean = session.accessToken.isNotBlank()
 
         /**
          * A pinned heap as the launch will use it: anything below 768 MB is bumped

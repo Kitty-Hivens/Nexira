@@ -388,6 +388,15 @@ class LauncherServiceLaunchTest {
         assertFalse(missing(agent, token = ""), "a game with no token joins nothing")
     }
 
+    /** The agent is what sends the game to its provider's services, and a game with no token has skins to ask there too. */
+    @Test
+    fun `an offline game starts with the agents of its account`() = runTest {
+        val jar = root.resolve("theirs.jar")
+        val host = FakeHost()
+        val _ = service(host, unpacked = jar).launch(terms = GameTerms(agents = listOf(GameAgent("theirs", "host=example.invalid") { null })), token = "")
+        assertTrue("-javaagent:${jar.toAbsolutePath()}=host=example.invalid" in host.launches.single().jvmArgs, "${host.launches.single().jvmArgs}")
+    }
+
     // -- the automatic heap ----------------------------------------------------
 
     /** A heap roomy enough never fills, so the peak of a light session says nothing of what the pack needs. */

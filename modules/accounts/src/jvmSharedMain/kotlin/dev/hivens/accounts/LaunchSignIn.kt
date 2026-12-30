@@ -7,7 +7,6 @@ import dev.hivens.accounts.provider.api.AuthException
 import dev.hivens.accounts.provider.api.AuthProvider
 import dev.hivens.accounts.provider.api.AuthStatus
 import dev.hivens.accounts.sessions.api.GameSessions
-import dev.hivens.accounts.provider.api.NameAuthProvider
 import dev.hivens.accounts.sessions.api.SessionAnswer
 import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.accounts.sessions.api.SignInFailure
@@ -48,8 +47,6 @@ class LaunchSignIn(
     private val renewals: SessionRenewals,
     /** Who the launcher is signed in as where that is an account of the provider, or null. */
     private val signedIn: (provider: String) -> SessionStore.Signed?,
-    /** Whether games are played offline, where the token is taken off whatever the answer is. */
-    private val offline: () -> Boolean = { false },
     /** Told the session got for an account of the provider, which retires the one before it. */
     private val renewed: (provider: String, session: SessionData) -> Unit = { _, _ -> },
     private val accountsChanged: () -> Unit = {},
@@ -73,15 +70,16 @@ class LaunchSignIn(
 
     override suspend fun known(provider: String?): SessionAnswer {
         val auth = (if (provider == null) registry.licensed else registry[provider]) ?: return SessionAnswer.NoProvider
-        if (auth is NameAuthProvider) return auth.noAccount()
-        return withContext(Dispatchers.IO) { whoPlays(auth.id) }?.let { SessionAnswer.Ready(it) } ?: auth.noAccount()
+        // A token proves that the provider once confirmed the sign-in, and one that has run out proves it as well.
+        val account = withContext(Dispatchers.IO) { whoPlays(auth.id) }?.takeIf { it.accessToken.isNotBlank() } ?: return auth.noAccount()
+        return SessionAnswer.Ready(account.copy(gameUserType = auth.gameUserType), auth.gameTerms())
     }
 
     private suspend fun sessionOf(auth: AuthProvider, label: String): SessionAnswer {
         val provider = auth.id
         val known = withContext(Dispatchers.IO) { whoPlays(provider) } ?: return auth.noAccount()
         if (renewals.renews(provider)) return renewedFor(provider, known, label)
-        if (auth.capabilities.supportsDeviceCode || auth is NameAuthProvider) return SessionAnswer.Ready(known)
+        if (auth.capabilities.supportsDeviceCode) return SessionAnswer.Ready(known)
         return checks.turn.withLock {
             // Read again once it is this launch's turn, for the session the one before it may have got.
             val account = withContext(Dispatchers.IO) { whoPlays(provider) } ?: known
@@ -129,7 +127,6 @@ class LaunchSignIn(
      * even where the renewal failed, and one that has run out goes to one only where the provider refused nothing.
      */
     private suspend fun renewedFor(provider: String, account: SessionData, label: String): SessionAnswer {
-        if (offline()) return SessionAnswer.Ready(account)
         fun left(session: SessionData): Long? = renewals.leftOf(provider, session)
         return try {
             val session = renewals.renew(

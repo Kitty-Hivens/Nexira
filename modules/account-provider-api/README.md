@@ -12,7 +12,6 @@ Implement `AuthProvider`, and beside it whichever of these the service has:
 |---------------------------|--------------------------------------------------------------------------------------------------------------------------------|
 | `AuthProvider`            | Always. The id, the name, what it can do, and a sign-in with a name and a password.                                            |
 | `DeviceCodeAuthProvider`  | It hands out a code to enter in a browser. `login` is then never called.                                                       |
-| `NameAuthProvider`        | A name is enough for it, and it proves nothing.                                                                                |
 | `RefreshableAuthProvider` | It renews a session without asking the person.                                                                                 |
 | `AccountAppearances`      | It says what an account wears: the skin, the cape worn now, whether a cape is allowed, the capes it gave. From `accounts-api`. |
 | `SkinUploader`            | It takes a skin or a cape, or lets one of its own capes be chosen.                                                             |
@@ -33,7 +32,7 @@ object ExampleAccounts : AccountProviderContribution {
 }
 ```
 
-A module compiled into the launcher lists it among its `contributions` and names `AccountProviderApi` in `requires`. A jar lists it in `META-INF/services/dev.hivens.accounts.provider.api.AccountProviderContribution` and names `nexira.accounts.provider=1.0` in `Nexira-Module-Requires`. Nothing else has to change: the sign-in screens, the launch and the wardrobe find the provider through the accounts module. Leave the module out of a build and the provider is gone from it.
+A module compiled into the launcher lists it among its `contributions` and names `AccountProviderApi` in `requires`. A jar lists it in `META-INF/services/dev.hivens.accounts.provider.api.AccountProviderContribution` and names `nexira.accounts.provider=2.0` in `Nexira-Module-Requires`. Nothing else has to change: the sign-in screens, the launch and the wardrobe find the provider through the accounts module. Leave the module out of a build and the provider is gone from it.
 
 ## What to know
 

@@ -20,13 +20,11 @@ import dev.hivens.accounts.AccountsModule
 import dev.hivens.accounts.SessionStore
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.SessionState
-import dev.hivens.accounts.api.SignInError
-import dev.hivens.accounts.api.SignInFlow
 import dev.hivens.accounts.AccountStore
 import dev.hivens.accounts.provider.api.AuthCapabilities
 import dev.hivens.accounts.provider.api.AuthProvider
 import dev.hivens.accounts.AuthProviderRegistry
-import dev.hivens.ui.accounts.NameOnly
+import dev.hivens.ui.accounts.QuietProvider
 import dev.hivens.accounts.StoredAccount
 import dev.hivens.catalogue.CatalogueModule
 import dev.hivens.catalogue.api.CatalogueCard
@@ -215,14 +213,12 @@ class CoreKeysTest {
 
     private class Settings(initial: SettingsData) : ISettingsService {
         @Volatile var current: SettingsData = initial
-        @Volatile var failWrites = false
         override fun getSettings(): SettingsData = current
         override fun saveSettings(settings: SettingsData) {
             current = settings
         }
         @Synchronized
         override fun updateSettings(transform: (SettingsData) -> SettingsData): SettingsData {
-            if (failWrites) error("the settings file is locked")
             return transform(current).also { current = it }
         }
     }
@@ -456,7 +452,7 @@ class CoreKeysTest {
         /** Whether something keeps notices. What the packs read for it does not end, so [drain] is for a launcher without. */
         withBoard: Boolean = true,
         /** What signs a stored account in at startup. */
-        auth: AuthProvider = NameOnly(),
+        auth: AuthProvider = QuietProvider(),
         configure: Accounts.() -> Unit = {},
     ) {
         val settings = Settings(settings)
@@ -498,7 +494,7 @@ class CoreKeysTest {
             standIn(PackUpdateStatusHub::class, hub)
             standIn(PackStartup::class, PackStartup({}, {}))
             standIn(AccountStore::class, accounts)
-            standIn(AuthProviderRegistry::class, AuthProviderRegistry(listOf(auth, NameOnly()).distinctBy { it.id }))
+            standIn(AuthProviderRegistry::class, AuthProviderRegistry(listOf(auth)))
         }
         val keys = HostKeys(data, commands, offered).also { keys ->
             moduleKeys(
@@ -612,6 +608,8 @@ class CoreKeysTest {
     }
 
     /** A stored account the startup sign-in logs in again with its saved password. */
+    /** An account the start goes on as with nobody asked. */
+    private val quiet = SessionData(playerName = "Steve", accessToken = "token", twoFactor = true)
     private val stored = SessionData(playerName = "Steve", accessToken = "token", cachedPassword = "secret")
 
     private fun <T> await(flow: StateFlow<T>, what: String, predicate: (T) -> Boolean): T = runBlocking {
@@ -655,7 +653,7 @@ class CoreKeysTest {
 
     /** Every command the accounts module brings. */
     private val accountCommands: List<CommandKey<*>> = listOf(
-        AccountKeys.SignInPassword, AccountKeys.SignInDeviceCode, AccountKeys.SignInOffline, AccountKeys.SignInCode,
+        AccountKeys.SignInPassword, AccountKeys.SignInDeviceCode, AccountKeys.SignInCode,
         AccountKeys.CancelSignIn, AccountKeys.SignOut, AccountKeys.RemoveAccount, AccountKeys.PlayAs, AccountKeys.ChooseCape, AccountKeys.SetRemember,
         AccountKeys.AnswerSecondFactor, AccountKeys.DismissSecondFactor, AccountKeys.UploadSkin,
     )
@@ -742,7 +740,7 @@ class CoreKeysTest {
 
     @Test
     fun `every composition reads the app's one session, which signs in once`() {
-        val launcher = Launcher(SettingsData(offlinePlayerName = "Steve"))
+        val launcher = Launcher(saved = quiet)
         val first = launcher.composition()
         val second = launcher.composition()
         val sampled = second.child(ScopeLevel.Page)
@@ -758,8 +756,8 @@ class CoreKeysTest {
     }
 
     @Test
-    fun `startup signs in the chosen offline name, and with nothing to sign in with leaves the launcher signed out`() {
-        val named = Launcher(SettingsData(offlinePlayerName = "Steve"))
+    fun `startup goes on as the stored account, and with nothing to sign in with leaves the launcher signed out`() {
+        val named = Launcher(saved = quiet)
         assertEquals("Steve", settled(named).name())
         assertIs<SessionState.SignedOut>(settled(Launcher()))
     }
@@ -768,7 +766,7 @@ class CoreKeysTest {
     fun `a sign-in made by hand while the startup one is in flight stays`() {
         ActionRing.clear()
         val hold = CountDownLatch(1)
-        val launcher = Launcher(SettingsData(offlinePlayerName = "Steve")) { this.hold = hold }
+        val launcher = Launcher(saved = quiet) { this.hold = hold }
         val store = launcher.session
         assertTrue(launcher.accounts.entered.await(5, TimeUnit.SECONDS), "the startup sign-in never reached the store")
         launcher.session.signIn(SessionData(playerName = "Alex"))
@@ -818,7 +816,7 @@ class CoreKeysTest {
 
     @Test
     fun `a startup sign-in that throws leaves the launcher signed out and says so`() {
-        val launcher = Launcher(SettingsData(offlinePlayerName = "Steve")) { failRead = true }
+        val launcher = Launcher(saved = quiet) { failRead = true }
         assertIs<SessionState.SignedOut>(settled(launcher))
         awaitTrue("the notice") { launcher.tells("accounts:sign-in") }
     }
@@ -833,16 +831,14 @@ class CoreKeysTest {
     }
 
     @Test
-    fun `sign-out clears every account and the names at once`() {
+    fun `sign-out clears every account and who fronted the launcher at once`() {
         val launcher = Launcher(SettingsData(preferredFaceProvider = "microsoft"))
         settled(launcher)
         launcher.session.signIn(SessionData(playerName = "Alex"))
-        launcher.settings.current = launcher.settings.current.copy(offlinePlayerName = "Alex")
         launcher.fire(launcher.app, AccountKeys.SignOut, Unit)
         await(launcher.session.state, "the sign-out") { it is SessionState.SignedOut }
         assertTrue(launcher.accounts.cleared)
-        assertNull(launcher.settings.current.preferredFaceProvider)
-        assertNull(launcher.settings.current.offlinePlayerName)
+        assertNull(launcher.legacy().preferredFaceProvider)
         assertTrue(launcher.center.groups.value.isEmpty())
     }
 
@@ -855,20 +851,6 @@ class CoreKeysTest {
         runBlocking { withTimeout(5.seconds) { launcher.session.signOut().join() } }
         assertEquals(listOf("accounts:sign-out"), launcher.center.groups.value.map { it.sourceKey })
         assertIs<SessionState.SignedIn>(launcher.session.state.value, "the accounts are still there, so the session is")
-    }
-
-    @Test
-    fun `a sign-out that cleared the accounts but not the offline name signs out and says the name was kept`() {
-        val launcher = Launcher()
-        settled(launcher)
-        launcher.session.signIn(SessionData(playerName = "Alex"))
-        launcher.settings.current = launcher.settings.current.copy(offlinePlayerName = "Alex")
-        launcher.settings.failWrites = true
-        runBlocking { withTimeout(5.seconds) { launcher.session.signOut().join() } }
-        assertIs<SessionState.SignedOut>(launcher.session.state.value)
-        assertTrue(launcher.accounts.cleared)
-        assertEquals("Alex", launcher.settings.current.offlinePlayerName, "the name really is still there")
-        assertEquals(listOf("accounts:sign-out:name"), launcher.center.groups.value.map { it.sourceKey }, "it says what happened, not that sign-out failed")
     }
 
     // A notice the person dismissed said nothing about the next attempt, and one that
@@ -911,12 +893,11 @@ class CoreKeysTest {
     // ── Packs ─────────────────────────────────────────────────────────
 
     @Test
-    fun `nothing is launched while nobody is signed in, whatever name is kept, and offline is asked for by its own command`() {
+    fun `nothing is launched while nobody is signed in, and offline is asked for by its own command`() {
         val launcher = Launcher(withBoard = false)
         settled(launcher)
         launcher.follow(AccountKeys.Providers)
 
-        launcher.settings.current = launcher.settings.current.copy(offlinePlayerName = "Steve")
         launcher.fire(launcher.app, PackKeys.LaunchPack, pack.id)
         launcher.drain()
         assertTrue(launcher.actions.launched.isEmpty())
@@ -936,7 +917,7 @@ class CoreKeysTest {
     fun `a launch asked for while the startup sign-in runs is refused, as Play is`() {
         val hold = CountDownLatch(1)
         val account = SessionData(playerName = "Alex", accessToken = "token", twoFactor = true)
-        val launcher = Launcher(SettingsData(offlinePlayerName = "Steve"), saved = account, withBoard = false) { this.hold = hold }
+        val launcher = Launcher(saved = account, withBoard = false) { this.hold = hold }
         val store = launcher.session
         assertTrue(launcher.accounts.entered.await(5, TimeUnit.SECONDS), "the startup sign-in never reached the store")
         assertIs<SessionState.Resolving>(store.state.value)
@@ -1047,7 +1028,7 @@ class CoreKeysTest {
 
     @Test
     fun `a build without the accounts module has no session keys, nothing is said broken, and a launch asks for an account`() {
-        val launcher = Launcher(SettingsData(offlinePlayerName = "Steve"), withAccounts = false, notified = true)
+        val launcher = Launcher(withAccounts = false, notified = true)
         val page = launcher.composition().child(ScopeLevel.Page)
         (accountSources.map { it.id } + accountCommands.map { it.id }).forEach { id ->
             assertNull(launcher.app.declarationOf(id), "$id is declared without the module")
@@ -1125,31 +1106,6 @@ class CoreKeysTest {
         assertNull(page.current(CatalogueKeys.ProjectPage), "a page shows no project until one is shown")
         assertTrue(page.find(CatalogueKeys.ProjectPage) !== sibling.find(CatalogueKeys.ProjectPage), "two pages do not share one")
         assertTrue(launcher.problems.reported.isEmpty(), "nothing failed: ${launcher.problems.reported}")
-    }
-
-    @Test
-    fun `offline play through its command signs in under the name and keeps it for the next start`() {
-        val launcher = Launcher()
-        settled(launcher)
-        launcher.fire(launcher.app, AccountKeys.SignInOffline, " Steve ")
-        await(launcher.session.state, "the offline sign-in") { it.name() == "Steve" }
-        val signed = assertIs<SessionState.SignedIn>(launcher.session.state.value).session
-        assertTrue(signed.offline)
-        assertEquals(AccountKeys.OFFLINE, signed.providerKey)
-        assertEquals("Steve", launcher.settings.current.offlinePlayerName)
-        assertEquals(null, launcher.source(launcher.app, AccountKeys.SignIns)[AccountKeys.OFFLINE], "nothing is left under way")
-    }
-
-    @Test
-    fun `offline play with no name fails as empty and signs nobody in`() {
-        val launcher = Launcher()
-        settled(launcher)
-        launcher.fire(launcher.app, AccountKeys.SignInOffline, "  ")
-        val flow = launcher.source(launcher.app, AccountKeys.SignIns)[AccountKeys.OFFLINE]
-        assertEquals(SignInFlow.Failed(SignInError(SignInError.EMPTY)), flow)
-        assertIs<SessionState.SignedOut>(launcher.session.state.value)
-        launcher.fire(launcher.app, AccountKeys.CancelSignIn, AccountKeys.OFFLINE)
-        assertTrue(launcher.source(launcher.app, AccountKeys.SignIns).isEmpty(), "the failure is forgotten once read")
     }
 
     /**
@@ -1346,7 +1302,7 @@ class CoreKeysTest {
 
     @Test
     fun `a widget under a window and a composition reads and fires them with nothing else drawn`() {
-        val launcher = Launcher(SettingsData(offlinePlayerName = "Steve"))
+        val launcher = Launcher(saved = quiet)
         var packs: List<PackView>? = null
         var session: SessionState? = null
         var dark: Boolean? = null

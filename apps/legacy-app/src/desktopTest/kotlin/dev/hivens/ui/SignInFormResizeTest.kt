@@ -59,7 +59,6 @@ class SignInFormResizeTest {
     private val commands = CommandRegistry().apply {
         register(AccountKeys.SignInPassword, command { })
         register(AccountKeys.SignInDeviceCode, command { })
-        register(AccountKeys.SignInOffline, command { })
         register(AccountKeys.SignInCode, command { })
         register(AccountKeys.CancelSignIn, command { })
         register(AccountKeys.SetRemember, command { })

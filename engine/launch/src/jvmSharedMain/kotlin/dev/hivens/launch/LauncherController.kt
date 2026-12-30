@@ -11,7 +11,6 @@ import dev.hivens.pack.content.OffName
 import dev.hivens.pack.content.OffPacks
 import dev.hivens.pack.content.PendingVariants
 import dev.hivens.pack.content.RosterVerdict
-import dev.hivens.core.api.interfaces.*
 import dev.hivens.packs.api.PackRepository
 import dev.hivens.launch.api.LaunchDefaults
 import dev.hivens.packs.api.CachedManifestSnapshot
@@ -65,7 +64,6 @@ import kotlinx.coroutines.slf4j.MDCContext
 class LauncherController(
     /** Who a game is played as, answered by the accounts, or null where the build carries none. */
     private val sessions: () -> GameSessions?,
-    private val settingsService: ISettingsService,
     private val launcherService: ILauncherService,
     private val packRepository: PackRepository,
     /** What the source of a pack does to it, asked for as it is needed. */
@@ -624,7 +622,7 @@ class LauncherController(
         }
 
         val defaults = launchDefaults()
-        val offline = settingsService.getSettings().isOfflineMode || askedOffline
+        val offline = defaults.offline || askedOffline
 
         // 1. Resolve the manifest snapshot. Stored on the instance after
         // install; one-shot fetch + write-back covers instances that predate
@@ -723,7 +721,8 @@ class LauncherController(
                 ActionRing.record("Pack launch ${refreshedInstance.displayName}: unverified instance, launching without a token")
                 emit(LaunchLogEvent.InstanceUnverified)
             }
-            session = known.toOffline()
+            session = known.session.toOffline()
+            terms = known.terms
         } else {
             // A pack that names nobody wants the player's own licence. No other session goes to such a launch. The guards
             // above are armed by the binding, so the token would reach a game whose mods/ nobody had checked, and it is
@@ -1027,15 +1026,15 @@ class LauncherController(
             is SessionAnswer.Failed -> {
                 emit(LaunchLogEvent.AuthFailed(answer.message, answer.cause))
                 emit(LaunchLogEvent.OfflineSkipAuth)
-                SessionAnswer.Ready(offlineAs(answer.name))
+                accountOf(attempt, provider, instance)?.let { it.copy(session = it.session.toOffline()) }
             }
             else -> refused(attempt, provider, instance, answer)
         }
 
     /** The account [instance] needs as it is kept, for a game that gets no token. Null once the launch has ended here. */
-    private suspend fun accountOf(attempt: Attempt, provider: String?, instance: PackInstance): SessionData? =
+    private suspend fun accountOf(attempt: Attempt, provider: String?, instance: PackInstance): SessionAnswer.Ready? =
         when (val answer = sessions()?.known(provider) ?: SessionAnswer.NoProvider) {
-            is SessionAnswer.Ready -> answer.session
+            is SessionAnswer.Ready -> answer
             else -> refused(attempt, provider, instance, answer)
         }
 
@@ -1058,14 +1057,11 @@ class LauncherController(
         return null
     }
 
-    private fun SessionData.toOffline(): SessionData = if (offline) this else offlineAs(playerName)
-
     /**
-     * Who [name] is to a game with nothing that could join a server: vanilla offline uuid, no token, marked offline (which
-     * is what puts `--userType legacy` on the command line). The uuid made from the name, rather than the online one, is
-     * what makes singleplayer worlds line up with other launchers' offline mode.
+     * This account as a game with no token plays it: the vanilla offline uuid of the name, which is what makes
+     * singleplayer worlds line up with other launchers' offline mode, and nothing that could join a server.
      */
-    private fun offlineAs(name: String): SessionData = SessionData(playerName = name, uuid = NameUuid.dashlessUuidFor(name), offline = true)
+    private fun SessionData.toOffline(): SessionData = SessionData(playerName = playerName, uuid = NameUuid.dashlessUuidFor(playerName))
 
     /**
      * Stops the in-flight launch.

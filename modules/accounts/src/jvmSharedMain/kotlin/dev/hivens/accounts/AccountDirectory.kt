@@ -5,16 +5,18 @@ import dev.hivens.accounts.api.AccountRemoval
 import dev.hivens.accounts.api.AccountView
 import dev.hivens.accounts.api.RemovalOutcome
 import dev.hivens.accounts.api.RemovalView
-import dev.hivens.core.api.interfaces.ISettingsService
+import dev.hivens.services.SettingsStore
 import dev.hivens.accounts.provider.api.SessionData
-import dev.hivens.core.data.releasingFace
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -24,8 +26,7 @@ import org.slf4j.LoggerFactory
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * The stored accounts as a list a widget reads, which of them plays, and
- * whether a sign-in keeps its account. Read again whenever the accounts may have
+ * The stored accounts as a list a widget reads, and which of them plays. Read again whenever the accounts may have
  * changed, which every part of this module that writes the store says through
  * [refresh]: the store itself tells nobody.
  *
@@ -37,20 +38,16 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class AccountDirectory(
     private val accounts: AccountStore,
-    private val settings: ISettingsService,
-    /** Saves a choice of the person's, its first argument naming it for the log. */
-    private val save: (what: String, write: () -> Unit) -> Unit,
+    private val settings: SettingsStore<AccountSettings>,
     private val scope: CoroutineScope,
 ) {
+    /** Whether a sign-in keeps its account, as the person last chose. */
+    val remember: StateFlow<Boolean> = settings.value.map { it.remember }.stateIn(scope, SharingStarted.Eagerly, settings.value.value.remember)
+
     private val _accounts = MutableStateFlow<List<AccountView>?>(null)
 
     /** Every stored account, as of the last read. Null until the first read lands. */
     val list: StateFlow<List<AccountView>?> = _accounts.asStateFlow()
-
-    private val _remember = MutableStateFlow(true)
-
-    /** Whether a sign-in keeps its account, seeded from the person's last choice. */
-    val remember: StateFlow<Boolean> = _remember.asStateFlow()
 
     // One read at a time, and the last one asked for always runs, so a change made
     // while a read is under way is never answered by the read that started before it.
@@ -73,17 +70,16 @@ class AccountDirectory(
         refresh()
     }
 
-    /** Reads the accounts and the choices again. */
+    /** Reads the accounts again. */
     fun refresh() {
         scope.launch {
             reading.withLock {
                 try {
-                    val (stored, current) = withContext(Dispatchers.IO) { accounts.listAccounts() to settings.getSettings() }
+                    val stored = withContext(Dispatchers.IO) { accounts.listAccounts() }
                     // What was known of a session stands until it is read again: listed as gone meanwhile, an account in
                     // use would ask to be signed in to at every change of the list.
                     val known = _accounts.value.orEmpty().associateBy { it.providerKey to it.accountId }
                     _accounts.value = stored.map { accountView(it) }.map { it.copy(online = known[it.providerKey to it.accountId]?.online ?: it.online) }
-                    _remember.value = current.saveCredentials
                     val full = withContext(Dispatchers.IO) {
                         stored.map { account ->
                             val session = try {
@@ -113,7 +109,7 @@ class AccountDirectory(
      * priority alone, which silently discards the choice the moment anything is
      * signed in or out. Off the main thread.
      */
-    internal fun faceSession(): SessionData? = accounts.primarySession(settings.getSettings().preferredFaceProvider)
+    internal fun faceSession(): SessionData? = accounts.primarySession(settings.value.value.face)
 
     /**
      * Makes [account] its provider's active one, puts that provider in front, and signs [session] in as it. The store
@@ -123,7 +119,7 @@ class AccountDirectory(
         inTurn {
             val face = withContext(Dispatchers.IO) {
                 accounts.setActive(account.providerKey, account.accountId)
-                settings.updateSettings { it.copy(preferredFaceProvider = account.providerKey) }
+                settings.update { it.copy(face = account.providerKey) }
                 faceSession()?.let { it to session.providerOf(it) }
             }
             face?.let { (signed, provider) -> session.signIn(signed, provider) }
@@ -140,16 +136,7 @@ class AccountDirectory(
     }
 
     /** Says whether a sign-in keeps its account from now on. Accounts already kept stay. */
-    fun setRemember(value: Boolean) {
-        _remember.value = value
-        // The choice outlives the form, so it is saved on the flip rather than at a
-        // sign-in: a person who unticks and leaves without signing in has made it.
-        save("remember me") {
-            settings.updateSettings { it.copy(saveCredentials = value) }
-            // A read already under way shows the choice before this one.
-            refresh()
-        }
-    }
+    fun setRemember(value: Boolean): Unit = settings.update { it.copy(remember = value) }
 
     /**
      * Removes the active account of [request]'s provider, takes the provider out of the front
@@ -171,7 +158,7 @@ class AccountDirectory(
                 val face = withContext(Dispatchers.IO) {
                     removed?.let { accounts.removeAccount(it.providerId, it.accountId) }
                     // A provider with no account left fronts nothing, and is not to come back by itself with the next sign-in.
-                    if (accounts.listAccounts().none { it.providerId == provider }) settings.updateSettings { it.releasingFace(provider) }
+                    if (accounts.listAccounts().none { it.providerId == provider }) settings.update { it.releasing(provider) }
                     faceSession()?.let { it to session.providerOf(it) }
                 }
                 if (!playing) {

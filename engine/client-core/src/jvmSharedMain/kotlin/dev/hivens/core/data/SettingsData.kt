@@ -61,20 +61,12 @@ data class SettingsData(
      * open console). Opt-in for users who want out-of-sight behavior.
      */
     val closeAfterStart: Boolean = false,
-    /** Whether a successful sign-in stores the account. Seeds the login panel's
-     *  remember-me box and is written back when it is flipped. */
+    /** Whether a sign-in keeps its account. Kept by the accounts module now, and written here for a build from before it. */
     val saveCredentials: Boolean = true,
     /** BCP-47 language tag: "ru", "en", "de". */
     val locale: String = "en",
-    /** Offline mode: skip authentication, play with an offline identity. */
+    /** Whether games are started offline. Kept by the launch module now, and written here for a build from before it. */
     val isOfflineMode: Boolean = false,
-    /**
-     * The offline-play name chosen via "Play offline". Drives the offline UUID
-     * (vanilla OfflinePlayer:<name>) and lets a restart restore the offline
-     * identity without re-typing. Null = none chosen yet; auto-login then falls
-     * back to the last signed-in name.
-     */
-    val offlinePlayerName: String? = null,
 
     // ── Updates, launch and protocol ─────────────────────────────────────
 
@@ -138,11 +130,7 @@ data class SettingsData(
      */
     val trayHintShown: Boolean = false,
 
-    /**
-     * Which signed-in account fronts the shell -- the provider id of the chosen
-     * "face", or null for the order of the providers. With several accounts active at once, this pins whose
-     * name and skin the shell shows; the launch still routes per content.
-     */
+    /** Whose account fronts the launcher. Kept by the accounts module now, and written here for a build from before it. */
     val preferredFaceProvider: String? = null,
 
     // -- Boot recovery state (not a user-facing toggle) -------------------
@@ -156,15 +144,3 @@ data class SettingsData(
      */
     val disabledModules: Set<String> = emptySet(),
 )
-
-/**
- * Drops the face choice when [providerKey] is the provider it names.
- *
- * The choice outlives the account that carried it otherwise: nothing shows the
- * setting once a single account is left, so a preference made months ago sits
- * unreachable on disk and re-decides the shell's face the moment that provider
- * is signed into again. A choice the user cannot see is not a choice they can
- * be held to.
- */
-fun SettingsData.releasingFace(providerKey: String): SettingsData =
-    if (preferredFaceProvider == providerKey) copy(preferredFaceProvider = null) else this

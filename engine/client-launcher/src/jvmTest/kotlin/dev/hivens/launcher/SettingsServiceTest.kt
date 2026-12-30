@@ -77,8 +77,8 @@ class SettingsServiceTest {
         assertEquals(setOf("locale", "audioQueueIndex"), fieldsIn(file))
 
         Files.writeString(file, "{")
-        next.updateSettings { it.copy(offlinePlayerName = "Steve") }
-        assertEquals(setOf("locale", "audioQueueIndex", "offlinePlayerName"), fieldsIn(file))
+        next.updateSettings { it.copy(altNewsFeedUrl = "Steve") }
+        assertEquals(setOf("locale", "audioQueueIndex", "altNewsFeedUrl"), fieldsIn(file))
 
         Files.delete(file)
         SettingsService(json, file).updateSettings { it.copy(closeAfterStart = true) }
@@ -135,11 +135,11 @@ class SettingsServiceTest {
         val file = workDir / "settings.json"
         val svc = SettingsService(json, file)
 
-        svc.saveSettings(SettingsData(offlinePlayerName = "Steve", locale = "de"))
+        svc.saveSettings(SettingsData(altNewsFeedUrl = "Steve", locale = "de"))
 
         // Fresh instance reads the persisted state.
         val reloaded = SettingsService(json, file)
-        assertEquals("Steve", reloaded.getSettings().offlinePlayerName)
+        assertEquals("Steve", reloaded.getSettings().altNewsFeedUrl)
         assertEquals("de", reloaded.getSettings().locale)
     }
 
@@ -148,11 +148,11 @@ class SettingsServiceTest {
         // A null where this build keeps a value, which a build that made the field optional would write. Without
         // coerceInputValues it fails the whole file, and every other setting goes back to its default.
         val file = workDir / "settings.json"
-        Files.writeString(file, """{"offlinePlayerName":"Steve","locale":"de","amberUpdatePolicy":null}""")
+        Files.writeString(file, """{"altNewsFeedUrl":"Steve","locale":"de","amberUpdatePolicy":null}""")
 
         val loaded = SettingsService(json, file).getSettings()
 
-        assertEquals("Steve", loaded.offlinePlayerName)
+        assertEquals("Steve", loaded.altNewsFeedUrl)
         assertEquals("de", loaded.locale)
         assertEquals(SettingsData().amberUpdatePolicy, loaded.amberUpdatePolicy)
     }
@@ -178,13 +178,13 @@ class SettingsServiceTest {
             file,
             """
             {
-              "offlinePlayerName": "Steve",
+              "altNewsFeedUrl": "Steve",
               "disabledModules": ["keyring", "future-module"]
             }
             """.trimIndent(),
         )
         val loaded = SettingsService(json, file).getSettings()
-        assertEquals("Steve", loaded.offlinePlayerName, "sibling fields must survive an unknown module id")
+        assertEquals("Steve", loaded.altNewsFeedUrl, "sibling fields must survive an unknown module id")
         assertEquals(setOf("keyring", "future-module"), loaded.disabledModules)
         assertEquals(ModuleId.Keyring, ModuleId.fromId("keyring"))
         assertEquals(null, ModuleId.fromId("future-module"), "unknown id maps to no module")
@@ -229,12 +229,12 @@ class SettingsServiceTest {
         // Big enough that a single non-atomic write cannot land in one go, so a
         // direct write would be caught truncated rather than passing by luck.
         val bulk = (1..4000).map { "module-$it" }.toSet()
-        svc.saveSettings(SettingsData(offlinePlayerName = "/j/2048", disabledModules = bulk))
+        svc.saveSettings(SettingsData(altNewsFeedUrl = "/j/2048", disabledModules = bulk))
 
         var reads = 0
         coroutineScope {
             val writer = async(Dispatchers.IO) {
-                repeat(60) { i -> svc.saveSettings(SettingsData(offlinePlayerName = "/j/$i", disabledModules = bulk)) }
+                repeat(60) { i -> svc.saveSettings(SettingsData(altNewsFeedUrl = "/j/$i", disabledModules = bulk)) }
             }
             val reader = async(Dispatchers.IO) {
                 while (writer.isActive) {
@@ -265,14 +265,14 @@ class SettingsServiceTest {
         coroutineScope {
             (1..200).map { i ->
                 async(Dispatchers.IO) {
-                    svc.saveSettings(SettingsData(offlinePlayerName = "/j/${i * 16}"))
+                    svc.saveSettings(SettingsData(altNewsFeedUrl = "/j/${i * 16}"))
                     val read = svc.getSettings()
-                    // offlinePlayerName is the only thing varied -- verify it is a value we
+                    // altNewsFeedUrl is the only thing varied -- verify it is a value we
                     // actually wrote (not a ghost composite of two writes).
-                    val written = read.offlinePlayerName?.removePrefix("/j/")?.toIntOrNull()
+                    val written = read.altNewsFeedUrl?.removePrefix("/j/")?.toIntOrNull()
                     assertTrue(
                         written != null && written % 16 == 0,
-                        "torn write detected: ${read.offlinePlayerName}",
+                        "torn write detected: ${read.altNewsFeedUrl}",
                     )
                 }
             }.awaitAll()

@@ -97,7 +97,7 @@ class WardrobeTest {
     private suspend fun Wardrobe.until(what: (WardrobeView) -> Boolean): WardrobeView = withTimeout(5_000) { view.filterNotNull().first(what) }
 
     private fun playing(name: String = "player", provider: String = "smartycraft", uuid: String = "") {
-        session.value = SessionState.SignedIn(SessionView(name, uuid, provider, offline = false))
+        session.value = SessionState.SignedIn(SessionView(name, uuid, provider))
     }
 
     private fun add(colour: Int, kind: LookKind = LookKind.Skin, narrow: Boolean = false) = AddLook(png(colour, narrow = narrow), "a look", kind, "t$colour$kind")

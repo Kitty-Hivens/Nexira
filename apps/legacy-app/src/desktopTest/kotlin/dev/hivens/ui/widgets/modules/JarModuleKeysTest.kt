@@ -256,7 +256,7 @@ class JarModuleKeysTest {
             jars     = listOf(JarKeys("prying", "Prying", "prying.keys") { prying }),
         )
         val app: LevelScope = testGraph { graph ->
-            accountsEngineStandIns()
+            accountsEngineStandIns(Files.createTempDirectory("jar-module-keys"))
             single<SecretVault> { EmptyVault }
             single {
                 LevelScope.app(

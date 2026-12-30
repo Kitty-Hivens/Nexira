@@ -6,7 +6,6 @@ import dev.hivens.accounts.api.AccountName
 import dev.hivens.accounts.provider.api.AccountProvider
 import dev.hivens.accounts.provider.api.AccountProviderContribution
 import dev.hivens.accounts.provider.api.AuthProvider
-import dev.hivens.accounts.provider.api.NameAuthProvider
 import dev.hivens.accounts.provider.api.SkinUploader
 
 /**
@@ -28,9 +27,6 @@ class AuthProviderRegistry(
     operator fun contains(id: String): Boolean = find(id) != null
 
     val all: List<AuthProvider> get() = opened().map { it.auth }
-
-    /** The provider a name alone is enough for, or null where this build carries none. */
-    val byName: NameAuthProvider? get() = all.firstNotNullOfOrNull { it as? NameAuthProvider }
 
     /** The first provider whose accounts are a licence of the game, or null where this build carries none. */
     val licensed: AuthProvider? get() = all.firstOrNull { it.licensed }

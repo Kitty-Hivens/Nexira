@@ -54,10 +54,10 @@ kotlin {
                 // Its own API, and the kernel it declares a key into: what a module is, the scope a key lives at,
                 // and the services the host hands it.
                 api(project(":engine:launch-api"))
+                api(project(":modules:packs-api"))
                 implementation(project(":kernel:scope"))
 
                 implementation(project(":artifacts:action-ring"))
-                api(project(":engine:client-core"))
                 // The rule `mods/` is held to before a bound launch. api: the controller takes it in its constructor.
                 api(project(":engine:pack-content"))
                 implementation(project(":artifacts:files"))

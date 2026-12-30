@@ -1,13 +1,12 @@
 package dev.hivens.accounts
 
-import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.AccountView
 import dev.hivens.accounts.api.SessionView
 import dev.hivens.accounts.provider.api.SessionData
 
 /** [this] as a widget may read it, an account of [provider]: the name and the uuid, nothing secret. */
 fun SessionData.toView(provider: String): SessionView =
-    SessionView(name = playerName, uuid = uuid, providerKey = provider, offline = offline)
+    SessionView(name = playerName, uuid = uuid, providerKey = provider)
 
 /** The id the store keeps the account of this session under, within its provider. */
 internal val SessionData.accountId: String get() = uuid.ifBlank { playerName }
@@ -16,11 +15,10 @@ internal val SessionData.accountId: String get() = uuid.ifBlank { playerName }
  * The provider whose stored account [session] is, matched by the account's id, or [guess]
  * where no stored account matches. Two providers can share an id, and [guess] tells them
  * apart. A name alone is no match: two providers may each have a player of that name, and
- * a session taken for another provider's would be sent to it. An offline identity is
- * offline's. Reads the account list, so off the main thread.
+ * a session taken for another provider's would be sent to it. Reads the account
+ * list, so off the main thread.
  */
 fun providerOf(session: SessionData, accounts: AccountStore, guess: (SessionData) -> String): String {
-    if (session.offline) return AccountKeys.OFFLINE
     val guessed = guess(session)
     val having = accounts.listAccounts().filter { it.accountId == session.accountId }.map { it.providerId }
     return if (guessed in having) guessed else having.firstOrNull() ?: guessed

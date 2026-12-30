@@ -31,19 +31,19 @@ accounts.forEach { account ->
 | `SkinUploads`, `Removals` | How the latest upload and the latest removal ended, by provider.                                  |
 | `SignOutAsked`            | Whether this window is asking about signing out.                                                  |
 
-| Command                                               | What it does                                                                             |
-|-------------------------------------------------------|------------------------------------------------------------------------------------------|
-| `SignInPassword`, `SignInDeviceCode`, `SignInOffline` | Signs in with a provider, by the way its `kind` names. Read the progress from `SignIns`. |
-| `SignInCode`, `CancelSignIn`                          | Answers the second factor of a sign-in, or gives the sign-in up.                         |
-| `PlayAs`                                              | Makes an account its provider's active one and plays as it.                              |
-| `RemoveAccount`, `SignOut`                            | Forgets one account, or all of them. At once, so ask first.                              |
-| `AskSignOut`, `AnswerSignOut`                         | Asks that question in the window, and answers it.                                        |
-| `ShowAccounts`                                        | Shows the accounts in this window. Unanswered where nothing draws them.                  |
-| `ShowSignIn`                                          | Shows the sign-in with one provider there. `toPlayWith` finds the one a game needs.      |
-| `UploadSkin`                                          | Puts a skin or a cape on an account.                                                     |
-| `ChooseCape`                                          | Wears a cape the service itself gave, or takes it off.                                   |
-| `SetRemember`                                         | Changes `Remember`.                                                                      |
-| `AnswerSecondFactor`, `DismissSecondFactor`           | Answers the code a launch waits for, or gives the launch up.                             |
+| Command                                     | What it does                                                                             |
+|---------------------------------------------|------------------------------------------------------------------------------------------|
+| `SignInPassword`, `SignInDeviceCode`        | Signs in with a provider, by the way its `kind` names. Read the progress from `SignIns`. |
+| `SignInCode`, `CancelSignIn`                | Answers the second factor of a sign-in, or gives the sign-in up.                         |
+| `PlayAs`                                    | Makes an account its provider's active one and plays as it.                              |
+| `RemoveAccount`, `SignOut`                  | Forgets one account, or all of them. At once, so ask first.                              |
+| `AskSignOut`, `AnswerSignOut`               | Asks that question in the window, and answers it.                                        |
+| `ShowAccounts`                              | Shows the accounts in this window. Unanswered where nothing draws them.                  |
+| `ShowSignIn`                                | Shows the sign-in with one provider there. `toPlayWith` finds the one a game needs.      |
+| `UploadSkin`                                | Puts a skin or a cape on an account.                                                     |
+| `ChooseCape`                                | Wears a cape the service itself gave, or takes it off.                                   |
+| `SetRemember`                               | Changes `Remember`.                                                                      |
+| `AnswerSecondFactor`, `DismissSecondFactor` | Answers the code a launch waits for, or gives the launch up.                             |
 
 ## What to know
 
@@ -59,4 +59,4 @@ accounts.forEach { account ->
 
 ## What answers it
 
-[`accounts`](../accounts/README.md). A module outside this tree names the API in its manifest as `nexira.accounts=6.0`.
+[`accounts`](../accounts/README.md). A module outside this tree names the API in its manifest as `nexira.accounts=7.0`.

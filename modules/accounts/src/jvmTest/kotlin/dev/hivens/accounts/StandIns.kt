@@ -2,15 +2,17 @@ package dev.hivens.accounts
 
 import dev.hivens.accounts.provider.api.AuthCapabilities
 import dev.hivens.accounts.provider.api.AuthProvider
-import dev.hivens.accounts.provider.api.NameAuthProvider
-import dev.hivens.accounts.provider.api.NameUuid
 import dev.hivens.accounts.provider.api.RefreshableAuthProvider
 import dev.hivens.accounts.provider.api.SessionCheck
-import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.accounts.provider.api.SessionData
-import dev.hivens.core.data.SettingsData
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import dev.hivens.services.SettingsChange
+import dev.hivens.services.SettingsStore
 
 /** An account store that keeps what it is told, one account per provider. */
 internal class MemoryAccounts : AccountStore {
@@ -62,17 +64,12 @@ internal class MemoryAccounts : AccountStore {
     @Synchronized override fun clear() = byProvider.clear()
 }
 
-internal class MemorySettings(initial: SettingsData = SettingsData()) : ISettingsService {
-    @Volatile var current: SettingsData = initial
-
-    /** Called with every read once it is taken and before the caller gets it. */
-    @Volatile var onRead: () -> Unit = {}
-    override fun getSettings(): SettingsData = current.also { onRead() }
-    override fun saveSettings(settings: SettingsData) {
-        current = settings
-    }
-    @Synchronized
-    override fun updateSettings(transform: (SettingsData) -> SettingsData): SettingsData = transform(current).also { current = it }
+/** What the person chose about their accounts, in memory. */
+internal class MemorySettings(initial: AccountSettings = AccountSettings()) : SettingsStore<AccountSettings> {
+    private val kept = MutableStateFlow(initial)
+    override val value: StateFlow<AccountSettings> = kept.asStateFlow()
+    override val readOnly: Boolean = false
+    override fun update(change: SettingsChange<AccountSettings>) = kept.update(change::apply)
 }
 
 /** Keeps what it was told and was not taken back. */
@@ -84,15 +81,6 @@ internal class RecordingTroubles : AccountTroubles {
     override fun cleared(trouble: AccountTrouble) {
         failed -= trouble
     }
-}
-
-/** A provider a name is enough for, giving the session the game derives from the name and no token. */
-internal class NameOnly : NameAuthProvider {
-    override val id: String = "offline"
-    override val displayName: String = "Offline"
-    override val capabilities: AuthCapabilities = AuthCapabilities(supports2FA = false)
-    override fun named(name: String): SessionData =
-        SessionData(playerName = name.trim(), uuid = NameUuid.dashlessUuidFor(name.trim()), accessToken = "", offline = true)
 }
 
 /**

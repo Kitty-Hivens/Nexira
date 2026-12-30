@@ -22,9 +22,6 @@ import dev.hivens.scope.SourceKey
  * [SkinUploads].
  */
 object AccountKeys {
-    /** The key of a name with no provider behind it. Every other key is its provider's own, listed in [Providers]. */
-    const val OFFLINE: String = "offline"
-
     const val SESSION_ID: String = "app.state"
     const val ACCOUNTS_ID: String = "accounts.list"
     const val PROVIDERS_ID: String = "accounts.providers"
@@ -37,7 +34,6 @@ object AccountKeys {
 
     const val SIGN_IN_PASSWORD_ID: String = "auth.signIn.password"
     const val SIGN_IN_DEVICE_CODE_ID: String = "auth.signIn.deviceCode"
-    const val SIGN_IN_OFFLINE_ID: String = "auth.signIn.$OFFLINE"
     const val SIGN_IN_CODE_ID: String = "auth.signIn.code"
     const val CANCEL_SIGN_IN_ID: String = "auth.signIn.cancel"
     const val SIGN_OUT_ID: String = "auth.signOut"
@@ -60,14 +56,14 @@ object AccountKeys {
     /**
      * Every stored account, in the order the store keeps them, or null until the store
      * has first answered, so a reader does not offer to sign in an account that is
-     * signed in. An offline identity is not an account. A provider may have several
+     * signed in. A provider may have several
      * here and has one active, the first of its own: the one a launch, an upload or
      * [RemoveAccount] means where it names the provider alone. [PlayAs] changes it, and so
      * does a sign-in that is kept. Once it is removed, the one that was active before it is again.
      */
     val Accounts: SourceKey<List<AccountView>?> = SourceKey(ACCOUNTS_ID)
 
-    /** The providers a person can sign in with in this build, offline included. */
+    /** The providers a person can sign in with in this build. */
     val Providers: SourceKey<List<ProviderView>> = SourceKey(PROVIDERS_ID)
 
     /** Whether a sign-in keeps its account for the next start, as the person last chose. Changed through [SetRemember]. */
@@ -104,9 +100,6 @@ object AccountKeys {
     /** Starts a sign-in with a code at a provider of [ProviderView.DEVICE_CODE]. Its code and progress are in [SignIns]. */
     val SignInDeviceCode: CommandKey<DeviceCodeSignIn> = CommandKey(SIGN_IN_DEVICE_CODE_ID)
 
-    /** Signs in offline under this name, and keeps the name for the next start. */
-    val SignInOffline: CommandKey<String> = CommandKey(SIGN_IN_OFFLINE_ID)
-
     /** Answers the second factor a sign-in in [SignIns] stopped for. */
     val SignInCode: CommandKey<SignInCode> = CommandKey(SIGN_IN_CODE_ID)
 
@@ -114,8 +107,8 @@ object AccountKeys {
     val CancelSignIn: CommandKey<String> = CommandKey(CANCEL_SIGN_IN_ID)
 
     /**
-     * Signs out of everything: every stored account, who fronts the launcher and the
-     * offline name. At once, so whatever offers it asks the person first.
+     * Signs out of everything: every stored account, and who fronts the launcher.
+     * At once, so whatever offers it asks the person first.
      */
     val SignOut: CommandKey<Unit> = CommandKey(SIGN_OUT_ID)
 

@@ -525,7 +525,7 @@ class GameCommandBuilder {
         // Offline play has no Mojang/SC session: userType "legacy" tells the client
         // not to expect one. The uuid is the vanilla OfflinePlayer:<name> value, so
         // singleplayer world data lines up with other launchers' offline mode.
-        args.add("--userType"); args.add(if (session.offline) "legacy" else session.gameUserType)
+        args.add("--userType"); args.add(if (session.accessToken.isBlank()) "legacy" else session.gameUserType)
     }
 
     private companion object {

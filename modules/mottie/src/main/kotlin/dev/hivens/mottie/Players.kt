@@ -76,8 +76,7 @@ fun rememberPlayers(looks: Looks?): Players {
     return Players(state, accounts, if (dressed != null && worn != null) read + (dressed.key to worn) else read.toMap(), looks?.fallback?.picture)
 }
 
-/** What the service of [provider] calls itself, or what an identity with no service behind it is called. */
+/** What the service of [provider] calls itself. */
 @Composable
 internal fun serviceOf(provider: String): String =
-    if (provider == AccountKeys.OFFLINE) Words["provider.offline"]
-    else rememberScopedSource(AccountKeys.Providers).valueOrNull()?.firstOrNull { it.key == provider }?.name ?: provider
+    rememberScopedSource(AccountKeys.Providers).valueOrNull()?.firstOrNull { it.key == provider }?.name ?: provider

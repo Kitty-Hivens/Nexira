@@ -51,8 +51,7 @@ import java.nio.file.Path
  * the file alone: the stamp is one-way, so writing it on an unreachable keyring
  * would trade a temporary outage for a permanent loss of the account.
  *
- * An offline identity is NOT an account here (it has no secret -- a blank token
- * no-ops [saveAccount]); it is reconstructed from `SettingsData.offlinePlayerName`.
+ * A session with no token is no account, and [saveAccount] keeps none.
  */
 class CredentialsManager(
     private val credentialsFile: Path,

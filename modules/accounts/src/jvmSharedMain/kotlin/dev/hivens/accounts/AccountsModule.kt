@@ -13,8 +13,6 @@ import dev.hivens.accounts.api.SessionView
 import dev.hivens.accounts.api.AccountAppearances
 import dev.hivens.accounts.provider.api.AccountProviderContribution
 import dev.hivens.accounts.sessions.api.GameSessions
-import dev.hivens.accounts.provider.api.NameAuthProvider
-import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.scope.KeyContribution
 import dev.hivens.i18n.api.I18nApi
@@ -39,6 +37,8 @@ import dev.hivens.services.get
 import dev.hivens.scope.service
 import dev.hivens.module.ApiVersion
 import dev.hivens.services.ScopeLevel
+import dev.hivens.services.SettingsStore
+import dev.hivens.services.SettingsStores
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -97,10 +97,11 @@ object AccountKeysContribution : KeyContribution {
     override val label: String = "Accounts"
 
     /** What the palette shows a session as. */
-    private val sample = SessionView(name = "Steve", uuid = "", providerKey = AccountKeys.OFFLINE, offline = true)
+    private val sample = SessionView(name = "Steve", uuid = "", providerKey = "service")
 
     override fun declare(keys: ModuleKeys) {
         keys.files(CredentialsManager.FILE)
+        keys.settings(AccountSettingsDomain, AccountSettingsKeys.Settings, AccountSettingsKeys.Update)
         keys.service<AccountStore>(ScopeLevel.App, Offer.Owner) { context ->
             val services = context.services
             CredentialsManager(services.get<HostFiles>().claimed(CredentialsManager.FILE), services.get<SecretVault>()) { provider ->
@@ -123,8 +124,7 @@ object AccountKeysContribution : KeyContribution {
             val services = context.services
             AccountDirectory(
                 accounts = services.get<AccountStore>(),
-                settings = services.get<ISettingsService>(),
-                save     = services.get<HostFiles>()::write,
+                settings = services.settings(),
                 scope    = context.coroutineScope,
             )
         }
@@ -140,13 +140,15 @@ object AccountKeysContribution : KeyContribution {
             val services = context.services
             SessionStore(
                 accounts          = services.get<AccountStore>(),
-                settings          = services.get<ISettingsService>(),
+                settings          = services.settings(),
                 registry          = services.get<AuthProviderRegistry>(),
                 renewals          = services.get<SessionRenewals>(),
                 troubles          = services.get<AccountNotices>(),
                 parent            = context.coroutineScope,
                 accountsChanged   = services.get<AccountDirectory>()::refresh,
                 checks            = services.get<SessionChecks>(),
+                // Found as the start signs in, since the launch can be loaded again.
+                offline           = { services.find<CurrentLaunch>()?.offline == true },
             )
         }
         keys.service<LaunchSessions>(ScopeLevel.App, Offer.Under(HostGates.SECRETS)) { context -> context.services.get<SessionStore>() }
@@ -155,7 +157,6 @@ object AccountKeysContribution : KeyContribution {
             SignIns(
                 registry     = services.get<AuthProviderRegistry>(),
                 accounts     = services.get<AccountStore>(),
-                settings     = services.get<ISettingsService>(),
                 session      = services.get<SessionStore>(),
                 directory    = services.get<AccountDirectory>(),
                 scope        = context.coroutineScope,
@@ -164,13 +165,11 @@ object AccountKeysContribution : KeyContribution {
         keys.service(ScopeLevel.App, Offer.Owner) { context ->
             val services = context.services
             val store = services.get<SessionStore>()
-            val settings = services.get<ISettingsService>()
             LaunchSignIn(
                 accounts        = services.get<AccountStore>(),
                 registry        = services.get<AuthProviderRegistry>(),
                 renewals        = services.get<SessionRenewals>(),
                 signedIn        = store::signedIn,
-                offline         = { settings.getSettings().isOfflineMode },
                 renewed         = store::renewed,
                 accountsChanged = services.get<AccountDirectory>()::refresh,
                 checks          = services.get<SessionChecks>(),
@@ -217,7 +216,6 @@ object AccountKeysContribution : KeyContribution {
 
         keys.command(AccountKeys.SignInPassword) { app -> command(app.services.get<SignIns>()::password) }
         keys.command(AccountKeys.SignInDeviceCode) { app -> command(app.services.get<SignIns>()::deviceCode) }
-        keys.command(AccountKeys.SignInOffline) { app -> command(app.services.get<SignIns>()::offline) }
         keys.command(AccountKeys.SignInCode) { app -> command(app.services.get<SignIns>()::code) }
         keys.command(AccountKeys.CancelSignIn) { app -> command(app.services.get<SignIns>()::cancel) }
         keys.command(AccountKeys.SignOut) { app ->
@@ -255,6 +253,9 @@ object AccountKeysContribution : KeyContribution {
     }
 }
 
+/** What the person chose about their accounts, for a service of this module. */
+private fun LevelServices.settings(): SettingsStore<AccountSettings> = get<SettingsStores>().of(AccountSettingsDomain)
+
 /** The module's own words as they are now, or their keys where no localization module is brought in or it could not be made. */
 private fun LevelServices.words(): Strings {
     val translations = try {
@@ -268,19 +269,14 @@ private fun LevelServices.words(): Strings {
 
 private val log = LoggerFactory.getLogger("AccountsModule")
 
-/** The providers of [registry] as a widget reads them, by what each can do, the one a name is enough for last. */
+/** The providers of [registry] as a widget reads them, by what each can do. */
 internal fun providersOf(registry: AuthProviderRegistry): List<ProviderView> =
     registry.all
-        .sortedBy { it is NameAuthProvider }
         .map { provider ->
             ProviderView(
                 key          = provider.id,
                 name         = provider.displayName,
-                kind         = when {
-                    provider is NameAuthProvider -> ProviderView.OFFLINE
-                    provider.capabilities.supportsDeviceCode -> ProviderView.DEVICE_CODE
-                    else -> ProviderView.PASSWORD
-                },
+                kind         = if (provider.capabilities.supportsDeviceCode) ProviderView.DEVICE_CODE else ProviderView.PASSWORD,
                 secondFactor = provider.capabilities.supports2FA,
                 registerUrl  = provider.registerUrl,
                 licensed     = provider.licensed,

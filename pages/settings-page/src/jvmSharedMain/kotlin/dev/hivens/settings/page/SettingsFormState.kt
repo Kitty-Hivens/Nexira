@@ -22,8 +22,7 @@ import dev.hivens.core.data.SettingsData
  */
 @Stable
 class SettingsFormState(initial: SettingsData) {
-    var closeAfterStart        by mutableStateOf(initial.closeAfterStart)
-    var isOfflineMode          by mutableStateOf(initial.isOfflineMode)
+    var closeAfterStart by mutableStateOf(initial.closeAfterStart)
 
     /**
      * Build a [SettingsData] suitable for persistence by overlaying this
@@ -32,8 +31,7 @@ class SettingsFormState(initial: SettingsData) {
      */
     fun mergeInto(current: SettingsData): SettingsData {
         return current.copy(
-            closeAfterStart             = closeAfterStart,
-            isOfflineMode               = isOfflineMode,
+            closeAfterStart = closeAfterStart,
         )
     }
 }

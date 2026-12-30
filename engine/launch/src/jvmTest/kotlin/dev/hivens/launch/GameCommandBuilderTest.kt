@@ -153,7 +153,7 @@ class GameCommandBuilderTest {
 
         assertEquals("mojang", typeOf(session()))
         assertEquals("msa", typeOf(session().copy(gameUserType = "msa")))
-        assertEquals("legacy", typeOf(session().copy(gameUserType = "msa", offline = true)))
+        assertEquals("legacy", typeOf(session().copy(gameUserType = "msa", accessToken = "")))
     }
 
     /** What a session needs of its game is its provider's to name, and the command carries it as it is. */

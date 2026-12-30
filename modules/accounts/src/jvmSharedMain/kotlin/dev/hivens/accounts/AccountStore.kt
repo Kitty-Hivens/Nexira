@@ -92,9 +92,7 @@ interface AccountStore {
      * the order the providers are offered in, never whichever account was saved last. An account whose provider this build does
      * not carry fronts nothing. Callers recompute it on add/remove so
      * the face follows the choice, or the highest-priority account when the
-     * chosen provider has none. An offline identity is not an account, so it
-     * never wins here -- it is reconstructed separately from
-     * `SettingsData.offlinePlayerName`.
+     * chosen provider has none.
      */
     fun primarySession(preferredProviderId: String? = null): SessionData?
 

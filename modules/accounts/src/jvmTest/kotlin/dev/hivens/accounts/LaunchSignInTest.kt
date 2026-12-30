@@ -47,7 +47,6 @@ class LaunchSignInTest {
     private val provider = ScriptedProvider()
     private val renewing = RenewingProvider("renewing")
     private var signedIn: SessionStore.Signed? = null
-    private var offline = false
 
     /** What the launch is doing while it asks, which is getting ready. */
     @Volatile private var launch: () -> LaunchView? = { LaunchView.Preparing("auth", 0.4f) }
@@ -56,7 +55,6 @@ class LaunchSignInTest {
     private val signIn = LaunchSignIn(
         store, registry, SessionRenewals(registry) { NOW },
         signedIn = { asked -> signedIn?.takeIf { it.provider == asked } },
-        offline = { offline },
         renewed = { _, session -> handedOn += session },
         checks = SessionChecks { launch() },
     )
@@ -215,8 +213,12 @@ class LaunchSignInTest {
         assertEquals(SessionAnswer.Ready(stored.copy(cachedPassword = null)), known("smartycraft"))
         assertTrue(provider.asked.isEmpty())
 
-        val byName = LaunchSignIn(store, AuthProviderRegistry(listOf(NameOnly())), SessionRenewals(registry) { NOW }, signedIn = { SessionStore.Signed(stored, it, kept = false) })
-        assertIs<SessionAnswer.NoAccount>(runBlocking { byName.known(NameOnly().id) }, "a name proves nothing")
+        for (token in listOf("run-out", "")) {
+            store.byProvider["smartycraft"] = stored.copy(accessToken = token)
+            assertEquals(token.isNotEmpty(), known("smartycraft") is SessionAnswer.Ready, "a token, run out or not, is what a sign-in leaves behind")
+        }
+        store.byProvider["microsoft"] = stored
+        assertEquals("msa", assertIs<SessionAnswer.Ready>(known("microsoft")).session.gameUserType)
     }
 
     @Test
@@ -367,14 +369,6 @@ class LaunchSignInTest {
         renewing.held?.complete(Unit)
         for (one in both) assertEquals(SessionAnswer.Ready(licence(DAY, refreshToken = "r+")), one.answer())
         assertEquals(listOf("r"), renewing.asked.toList())
-    }
-
-    @Test
-    fun `offline mode renews nothing`() {
-        offline = true
-        store.byProvider["renewing"] = licence(-HOUR)
-        assertEquals(SessionAnswer.Ready(licence(-HOUR)), openingLicence().answer())
-        assertTrue(renewing.asked.isEmpty())
     }
 
     private companion object {

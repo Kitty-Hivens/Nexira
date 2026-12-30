@@ -45,7 +45,7 @@ class AccountCardTest {
     @Test
     fun `a provider with no form here is not offered`() {
         val elsewhere = ProviderView("elsewhere", "Elsewhere", ProviderView.PASSWORD)
-        val others = listOf(ProviderView("name-only", "A name", ProviderView.OFFLINE), elsewhere, ProviderView("later", "Later", "a way of later"))
+        val others = listOf(elsewhere, ProviderView("later", "Later", "a way of later"))
         assertEquals(providers + elsewhere, ways(providers + others), "a form is by the way of signing in and not by whose it is")
     }
 
@@ -60,9 +60,9 @@ class AccountCardTest {
     @Test
     fun `a session is an account's by its uuid, or by its name where there is none`() {
         val steve = account("microsoft", "Steve")
-        assertTrue(steve.isOf(SessionView("Renamed", "id-Steve", "microsoft", offline = false)))
-        assertFalse(steve.isOf(SessionView("Steve", "id-Steve", "smartycraft", offline = false)))
-        assertTrue(AccountView("smartycraft", "Zed", "Zed", "").isOf(SessionView("Zed", "", "smartycraft", offline = false)))
+        assertTrue(steve.isOf(SessionView("Renamed", "id-Steve", "microsoft")))
+        assertFalse(steve.isOf(SessionView("Steve", "id-Steve", "smartycraft")))
+        assertTrue(AccountView("smartycraft", "Zed", "Zed", "").isOf(SessionView("Zed", "", "smartycraft")))
     }
 
     @Test

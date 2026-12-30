@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.hivens.i18n.api.strings
+import dev.hivens.launch.api.LaunchKeys
 import dev.hivens.i18n.api.LanguageInfo
 import dev.hivens.look.manager.api.LookChoice
 import dev.hivens.look.manager.api.LookKeys
@@ -175,8 +176,13 @@ fun AppearanceSection(
             NxText(text = s.text("settingsUnsupportedHere"), style = NxType.bodySmall, color = NxInk.quiet)
         }
 
-        NxToggle(s.text("settingsOfflineMode"), form.isOfflineMode, description = s.text("settingsOfflineModeDesc"), icon = NxIcon.WifiOff, accent = NxColor.status(Status.Error)) {
-            form.isOfflineMode = it; save()
+        // The launch keeps this in its own settings.
+        val launch = rememberScopedSource(LaunchKeys.Defaults).valueOrNull()
+        val changeLaunch = rememberScopedCommand(LaunchKeys.UpdateDefaults)
+        if (launch != null) {
+            NxToggle(s.text("settingsOfflineMode"), launch.offline, description = s.text("settingsOfflineModeDesc"), icon = NxIcon.WifiOff, accent = NxColor.status(Status.Error)) { on ->
+                changeLaunch?.invoke(SettingsChange { it.copy(offline = on) })
+            }
         }
     }
 }

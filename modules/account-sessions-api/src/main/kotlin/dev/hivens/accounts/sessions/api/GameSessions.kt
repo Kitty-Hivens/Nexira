@@ -20,9 +20,9 @@ interface GameSessions {
     suspend fun open(provider: String?, label: String): SessionAnswer
 
     /**
-     * The account [open] would sign in, as it is kept, with nobody asked and nothing renewed. A game may be played offline
-     * by this alone: [SessionAnswer.Ready] says that a sign-in with the provider was confirmed before. A name is no such
-     * sign-in.
+     * The account [open] would sign in, as it is kept, with nobody asked and nothing renewed, and what its provider wants
+     * the game started with. A game may be played offline by this alone: [SessionAnswer.Ready] says that the provider
+     * confirmed a sign-in before, since the account holds a token of it, run out or not. One that holds none is no account.
      */
     suspend fun known(provider: String?): SessionAnswer
 }

@@ -12,7 +12,6 @@
 |---------------------------|------------------------------------------------------------------------------------------------------------------------|
 | `AuthProvider`            | Всегда. Id, имя, что он умеет и вход по имени и паролю.                                                                |
 | `DeviceCodeAuthProvider`  | Он выдаёт код, который вводят в браузере. Тогда `login` не вызывают.                                                   |
-| `NameAuthProvider`        | Ему хватает имени, и он ничего не доказывает.                                                                          |
 | `RefreshableAuthProvider` | Он продлевает сессию, не спрашивая человека.                                                                           |
 | `AccountAppearances`      | Он говорит, что надето на аккаунте: скин, надетый сейчас плащ, можно ли плащ, какие плащи он выдал. Из `accounts-api`. |
 | `SkinUploader`            | Он принимает скин или плащ либо даёт выбрать один из своих плащей.                                                     |
@@ -33,7 +32,7 @@ object ExampleAccounts : AccountProviderContribution {
 }
 ```
 
-Модуль, вкомпилированный в лаунчер, перечисляет его среди своих `contributions` и называет `AccountProviderApi` в `requires`. Jar перечисляет его в `META-INF/services/dev.hivens.accounts.provider.api.AccountProviderContribution` и называет `nexira.accounts.provider=1.0` в `Nexira-Module-Requires`. Больше ничего менять не нужно: экраны входа, запуск и гардероб находят провайдера через модуль аккаунтов. Уберите модуль из сборки приложения, и провайдера в ней не станет.
+Модуль, вкомпилированный в лаунчер, перечисляет его среди своих `contributions` и называет `AccountProviderApi` в `requires`. Jar перечисляет его в `META-INF/services/dev.hivens.accounts.provider.api.AccountProviderContribution` и называет `nexira.accounts.provider=2.0` в `Nexira-Module-Requires`. Больше ничего менять не нужно: экраны входа, запуск и гардероб находят провайдера через модуль аккаунтов. Уберите модуль из сборки приложения, и провайдера в ней не станет.
 
 ## Что важно знать
 

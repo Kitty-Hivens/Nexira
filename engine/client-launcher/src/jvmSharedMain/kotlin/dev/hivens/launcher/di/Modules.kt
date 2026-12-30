@@ -259,7 +259,6 @@ fun Declarations.launchPipeline() {
         LauncherController(
             // The accounts module's, found where one is brought in and at every launch, since it can be loaded again.
             sessions             = { find<GameSessions>() },
-            settingsService      = get(),
             launcherService      = get(),
             packRepository       = get(),
             // The packs module's, found where one is brought in and at every question, since it can be loaded again.

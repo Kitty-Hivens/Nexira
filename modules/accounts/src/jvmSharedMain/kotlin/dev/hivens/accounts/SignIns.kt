@@ -1,6 +1,5 @@
 package dev.hivens.accounts
 
-import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.DeviceCodeSignIn
 import dev.hivens.accounts.api.PasswordSignIn
 import dev.hivens.accounts.api.SignInCode
@@ -8,9 +7,7 @@ import dev.hivens.accounts.api.SignInError
 import dev.hivens.accounts.api.SignInFlow
 import dev.hivens.accounts.provider.api.AuthProvider
 import dev.hivens.accounts.provider.api.DeviceCodeAuthProvider
-import dev.hivens.accounts.provider.api.NameAuthProvider
 import dev.hivens.accounts.provider.api.TwoFactorRequiredException
-import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.actions.ActionRing
 import kotlinx.coroutines.CancellationException
@@ -49,7 +46,6 @@ import java.util.concurrent.ConcurrentHashMap
 class SignIns(
     private val registry: AuthProviderRegistry,
     private val accounts: AccountStore,
-    private val settings: ISettingsService,
     private val session: SessionStore,
     private val directory: AccountDirectory,
     private val scope: CoroutineScope,
@@ -78,7 +74,7 @@ class SignIns(
 
     /** The provider of [key] that takes a password, or null where this build carries none. */
     private fun passwordProvider(key: String): AuthProvider? =
-        registry[key]?.takeIf { !it.capabilities.supportsDeviceCode && it !is NameAuthProvider }
+        registry[key]?.takeIf { !it.capabilities.supportsDeviceCode }
 
     /** Signs in with a name and a password at the provider [request] names. */
     fun password(request: PasswordSignIn) {
@@ -163,41 +159,6 @@ class SignIns(
             } finally {
                 jobs.remove(providerKey)
             }
-        }
-    }
-
-    /** Signs in offline as [name], and keeps the name so a restart signs the same identity in. Unavailable where no provider takes a name alone. */
-    fun offline(name: String) {
-        val provider = AccountKeys.OFFLINE
-        val byName = registry.byName
-        if (byName == null) {
-            put(provider, SignInFlow.Failed(SignInError(SignInError.UNAVAILABLE)))
-            return
-        }
-        val trimmed = name.trim()
-        if (trimmed.isEmpty()) {
-            put(provider, SignInFlow.Failed(SignInError(SignInError.EMPTY)))
-            return
-        }
-        put(provider, null)
-        scope.launch {
-            // Caught like the sign-in above: a settings file that could not be written
-            // is a failed sign-in, not a crash.
-            val signed = try {
-                withContext(Dispatchers.IO) {
-                    byName.named(trimmed).also {
-                        settings.updateSettings { it.copy(offlinePlayerName = trimmed) }
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                ActionRing.record("Play offline failed: msg=${e.message?.take(80)}")
-                put(provider, SignInFlow.Failed(SignInError(SignInError.FAILED, e.message)))
-                return@launch
-            }
-            ActionRing.record("Play offline")
-            session.signIn(signed, provider)
         }
     }
 

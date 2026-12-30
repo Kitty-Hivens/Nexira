@@ -25,7 +25,7 @@ class SignOutQuestionTest {
     @AfterTest
     fun tearDown() = scope.cancel()
 
-    private val session = MutableStateFlow<SessionState>(SessionState.SignedIn(SessionView("Alex", "", "microsoft", offline = false)))
+    private val session = MutableStateFlow<SessionState>(SessionState.SignedIn(SessionView("Alex", "", "microsoft")))
     private var signedOut = 0
     private val question = SignOutQuestion(session, scope) { signedOut++ }
 

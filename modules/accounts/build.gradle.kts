@@ -13,7 +13,7 @@ plugins {
 // not name it has none of them. Compiled into the application and handed to the host as a
 // CompiledModule.
 //
-// It knows the provider contract, the settings (client-core), the state of the launch (launch-api)
+// It knows the provider contract, the state of the launch (launch-api)
 // and the kernel, and never an application, client-launcher or a concrete provider: providers are found in the registry
 // by key and by what they can do. What failed is said through the notices, and what the
 // secrets are kept in is the host's SecretVault.
@@ -47,7 +47,6 @@ kotlin {
                 api(project(":kernel:scope"))
                 api(project(":kernel:services"))
                 implementation(project(":artifacts:action-ring"))
-                api(project(":engine:client-core"))
                 // The two contracts it answers beside its own: what a module brings accounts by, and who a game is played as.
                 api(project(":modules:account-provider-api"))
                 api(project(":modules:account-sessions-api"))

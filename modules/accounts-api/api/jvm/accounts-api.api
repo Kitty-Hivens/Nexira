@@ -38,7 +38,6 @@ public final class dev/hivens/accounts/api/AccountKeys {
 	public static final field DISMISS_SECOND_FACTOR_ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/accounts/api/AccountKeys;
 	public static final field KEPT_IN_FILE_ID Ljava/lang/String;
-	public static final field OFFLINE Ljava/lang/String;
 	public static final field PLAY_AS_ID Ljava/lang/String;
 	public static final field PROVIDERS_ID Ljava/lang/String;
 	public static final field REMEMBER_ID Ljava/lang/String;
@@ -52,7 +51,6 @@ public final class dev/hivens/accounts/api/AccountKeys {
 	public static final field SIGN_INS_ID Ljava/lang/String;
 	public static final field SIGN_IN_CODE_ID Ljava/lang/String;
 	public static final field SIGN_IN_DEVICE_CODE_ID Ljava/lang/String;
-	public static final field SIGN_IN_OFFLINE_ID Ljava/lang/String;
 	public static final field SIGN_IN_PASSWORD_ID Ljava/lang/String;
 	public static final field SIGN_OUT_ASKED_ID Ljava/lang/String;
 	public static final field SIGN_OUT_ID Ljava/lang/String;
@@ -78,7 +76,6 @@ public final class dev/hivens/accounts/api/AccountKeys {
 	public final fun getShowSignIn ()Ldev/hivens/scope/CommandKey;
 	public final fun getSignInCode ()Ldev/hivens/scope/CommandKey;
 	public final fun getSignInDeviceCode ()Ldev/hivens/scope/CommandKey;
-	public final fun getSignInOffline ()Ldev/hivens/scope/CommandKey;
 	public final fun getSignInPassword ()Ldev/hivens/scope/CommandKey;
 	public final fun getSignIns ()Ldev/hivens/scope/SourceKey;
 	public final fun getSignOut ()Ldev/hivens/scope/CommandKey;
@@ -238,7 +235,6 @@ public final class dev/hivens/accounts/api/Permitted : java/lang/Enum {
 public final class dev/hivens/accounts/api/ProviderView {
 	public static final field Companion Ldev/hivens/accounts/api/ProviderView$Companion;
 	public static final field DEVICE_CODE Ljava/lang/String;
-	public static final field OFFLINE Ljava/lang/String;
 	public static final field PASSWORD Ljava/lang/String;
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Z)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -361,16 +357,14 @@ public final class dev/hivens/accounts/api/SessionState$SignedOut : dev/hivens/a
 }
 
 public final class dev/hivens/accounts/api/SessionView {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
-	public final fun component4 ()Z
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)Ldev/hivens/accounts/api/SessionView;
-	public static synthetic fun copy$default (Ldev/hivens/accounts/api/SessionView;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ldev/hivens/accounts/api/SessionView;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/accounts/api/SessionView;
+	public static synthetic fun copy$default (Ldev/hivens/accounts/api/SessionView;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/accounts/api/SessionView;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getName ()Ljava/lang/String;
-	public final fun getOffline ()Z
 	public final fun getProviderKey ()Ljava/lang/String;
 	public final fun getUuid ()Ljava/lang/String;
 	public fun hashCode ()I

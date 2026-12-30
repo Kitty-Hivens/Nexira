@@ -11,6 +11,10 @@ import dev.hivens.module.ApiVersion
 object AccountProviderApi {
     const val ID: String = "nexira.accounts.provider"
 
-    /** A minor step only adds, a major step removes or changes. Equal to the `nexira.accountProviderApi` Gradle property. */
-    val VERSION: ApiVersion = ApiVersion(1, 0)
+    /**
+     * A minor step only adds, a major step removes or changes. Equal to the `nexira.accountProviderApi` Gradle property.
+     *
+     * 2.0: nobody signs in with a name alone. `NameAuthProvider` and `SessionData.offline` are gone.
+     */
+    val VERSION: ApiVersion = ApiVersion(2, 0)
 }

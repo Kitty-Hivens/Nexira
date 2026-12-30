@@ -31,7 +31,6 @@ class AccountsApiTest {
             AccountKeys.REMOVALS_ID to AccountKeys.Removals,
             AccountKeys.SIGN_IN_PASSWORD_ID to AccountKeys.SignInPassword,
             AccountKeys.SIGN_IN_DEVICE_CODE_ID to AccountKeys.SignInDeviceCode,
-            AccountKeys.SIGN_IN_OFFLINE_ID to AccountKeys.SignInOffline,
             AccountKeys.SIGN_IN_CODE_ID to AccountKeys.SignInCode,
             AccountKeys.CANCEL_SIGN_IN_ID to AccountKeys.CancelSignIn,
             AccountKeys.SIGN_OUT_ID to AccountKeys.SignOut,
@@ -71,7 +70,7 @@ class AccountsApiTest {
     // module and every widget that reads the session or the accounts.
     @Test
     fun `what a widget reads of a session or an account carries no secret`() {
-        assertEquals(setOf("name", "uuid", "providerKey", "offline"), fieldsOf(SessionView::class.java))
+        assertEquals(setOf("name", "uuid", "providerKey"), fieldsOf(SessionView::class.java))
         assertEquals(
             setOf("providerKey", "accountId", "name", "uuid", "online"),
             fieldsOf(AccountView::class.java),

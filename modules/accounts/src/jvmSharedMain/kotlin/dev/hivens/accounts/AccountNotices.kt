@@ -12,9 +12,6 @@ enum class AccountTrouble {
 
     /** The stored accounts could not be cleared, so the launcher stays signed in. */
     SignOut,
-
-    /** Signed out, but the face choice and the offline name are still on disk. */
-    NameKept,
 }
 
 /** Where the person is told what went wrong with their accounts. */
@@ -63,10 +60,9 @@ internal class AccountNotices(private val strings: () -> Strings) : AccountTroub
                 when (trouble) {
                     AccountTrouble.SignIn -> "trouble.signIn"
                     AccountTrouble.SignOut -> "trouble.signOut"
-                    AccountTrouble.NameKept -> "trouble.nameKept"
                 },
             ),
-            body = if (trouble == AccountTrouble.NameKept) s.text("trouble.nameKept.next") else cause.message?.takeIf { it.isNotBlank() } ?: s.text("trouble.unknown"),
+            body = cause.message?.takeIf { it.isNotBlank() } ?: s.text("trouble.unknown"),
         )
     }
 
@@ -74,6 +70,5 @@ internal class AccountNotices(private val strings: () -> Strings) : AccountTroub
         get() = when (this) {
             AccountTrouble.SignIn -> "accounts:sign-in"
             AccountTrouble.SignOut -> "accounts:sign-out"
-            AccountTrouble.NameKept -> "accounts:sign-out:name"
         }
 }

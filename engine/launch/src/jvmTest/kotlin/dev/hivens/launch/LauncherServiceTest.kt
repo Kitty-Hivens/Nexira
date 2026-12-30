@@ -72,7 +72,7 @@ class LauncherServiceTest {
     fun `only a session with a token joins a server`() {
         val online = SessionData(playerName = "p", accessToken = "t")
         assertTrue(carriesSession(online))
-        assertFalse(carriesSession(online.copy(offline = true)))
+        assertFalse(carriesSession(online.copy(accessToken = "")))
         assertFalse(carriesSession(online.copy(accessToken = "")))
     }
 }

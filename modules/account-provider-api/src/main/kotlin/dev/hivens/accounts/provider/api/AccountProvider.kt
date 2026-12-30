@@ -55,9 +55,9 @@ fun interface KeptSessions {
 // ── signing in ──────────────────────────────────────────────────────────────
 
 /**
- * Signing in to one service with a name and a password. One that does it another way is a [DeviceCodeAuthProvider] or a
- * [NameAuthProvider] as well, and one that renews its sessions a [RefreshableAuthProvider]. Whoever asks finds it by its
- * [id] or by what it can do, never by a class.
+ * Signing in to one service with a name and a password. One that does it another way is a [DeviceCodeAuthProvider] as
+ * well, and one that renews its sessions a [RefreshableAuthProvider]. Whoever asks finds it by its [id] or by what it can
+ * do, never by a class. A name alone signs nobody in: there is no account without a service that vouched for it.
  */
 interface AuthProvider {
     val id: String
@@ -146,17 +146,6 @@ data class DeviceCodeChallenge(
     val expiresInSeconds: Int,
 )
 
-/**
- * Signs in with a name alone. It proves nothing about who the person is and no service stands behind it, so its sessions
- * are [SessionData.offline]. A build may carry none, and then nobody plays under a name alone.
- */
-interface NameAuthProvider : AuthProvider {
-    /** The session of somebody who calls themselves [name]. Asks nobody, so it answers at once. */
-    fun named(name: String): SessionData
-
-    override suspend fun login(username: String, password: String): SessionData = named(username)
-}
-
 /** Renews a session without asking the person. The start of the launcher asks it, and a launch of a game the token would not outlast. */
 interface RefreshableAuthProvider {
     /**
@@ -181,7 +170,7 @@ data class SessionData(
     val playerName: String = "",
     /** The player's uuid without dashes. */
     val uuid: String = "",
-    /** What a game joins a server by. Blank in an [offline] session. */
+    /** What a game joins a server by. Blank in what a game is started offline with. */
     val accessToken: String = "",
     /** What the provider signs its own calls for the account with, where that is not [accessToken]. It means nothing to anybody else. */
     val uid: String = "",
@@ -189,8 +178,6 @@ data class SessionData(
     val cachedPassword: String? = null,
     /** What a [RefreshableAuthProvider] renews the session by. */
     val refreshToken: String? = null,
-    /** Whether nobody vouched for the name. A game is then started with the uuid it derives from the name and no token. */
-    val offline: Boolean = false,
     /** Whether the account has a second factor. It is then never signed in without the person, since they would be asked for a code. */
     val twoFactor: Boolean = false,
     /** [AuthProvider.gameUserType], put in as the session is opened for a game. */
@@ -199,7 +186,7 @@ data class SessionData(
     /** Without the secrets, so no log line and no failure that carries a session prints them. */
     override fun toString(): String =
         "SessionData(playerName='$playerName', uuid='$uuid', accessToken=${accessToken.hidden()}, uid=${uid.hidden()}, " +
-            "cachedPassword=${cachedPassword.hidden()}, refreshToken=${refreshToken.hidden()}, offline=$offline, twoFactor=$twoFactor)"
+            "cachedPassword=${cachedPassword.hidden()}, refreshToken=${refreshToken.hidden()}, twoFactor=$twoFactor)"
 
     companion object {
         /** The game's name for an account of Mojang's own service. */
@@ -281,7 +268,7 @@ enum class AuthStatus {
 data class GameTerms(
     /** Options of the game's JVM, each a word of its own. */
     val jvmArgs: List<String> = emptyList(),
-    /** Java agents the game starts with where the session has a token. */
+    /** Java agents the game starts with, offline as well. */
     val agents: List<GameAgent> = emptyList(),
     /** What the game is told its launcher is called, or null for the launcher's own name. */
     val launcherName: String? = null,

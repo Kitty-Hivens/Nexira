@@ -22,6 +22,8 @@ data class LaunchDefaults(
      * worked out from the machine alone.
      */
     val memoryFollowsSessions: Boolean = true,
+    /** Whether games are started offline: as the account they need, which has to be one that was signed in to, and without its token. */
+    val offline: Boolean = false,
 ) {
     val hasWindowSize: Boolean get() = windowWidth != null && windowHeight != null
     val setsMemory: Boolean get() = memoryMb > AUTOMATIC_MEMORY

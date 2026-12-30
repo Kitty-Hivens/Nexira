@@ -1,6 +1,5 @@
 package dev.hivens.mottie
 
-import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.AccountView
 import dev.hivens.accounts.api.ProviderView
 import dev.hivens.accounts.api.SessionState
@@ -14,12 +13,10 @@ import kotlin.test.assertTrue
 class SigningInTest {
     private val smartyCraft = ProviderView("smartycraft", "SmartyCraft", ProviderView.PASSWORD)
     private val microsoft = ProviderView("microsoft", "Microsoft", ProviderView.DEVICE_CODE)
-    private val offline = ProviderView(AccountKeys.OFFLINE, "Offline", ProviderView.OFFLINE)
 
     @Test
     fun `a way in is drawn where the build has it, and one nobody here knows is not`() {
-        assertEquals(listOf(smartyCraft, microsoft), ways(listOf(smartyCraft, microsoft, offline, ProviderView("x", "X", "smoke-signals"))))
-        assertEquals(listOf(smartyCraft), ways(listOf(smartyCraft, offline)))
+        assertEquals(listOf(smartyCraft, microsoft), ways(listOf(smartyCraft, microsoft, ProviderView("x", "X", "smoke-signals"))))
     }
 
     @Test
@@ -37,7 +34,7 @@ class SigningInTest {
     }
 
     private fun account(provider: String, name: String) = AccountView(provider, "id-$name", name, "id-$name")
-    private val steve = SessionView("Steve", "id-Steve", "smartycraft", offline = false)
+    private val steve = SessionView("Steve", "id-Steve", "smartycraft")
 
     @Test
     fun `two accounts of one provider are two, and leaving one is not leaving all`() {

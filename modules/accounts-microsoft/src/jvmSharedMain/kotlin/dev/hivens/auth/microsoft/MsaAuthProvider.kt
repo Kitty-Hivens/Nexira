@@ -175,7 +175,6 @@ class MsaAuthProvider(
             uuid = profile.id.replace("-", ""),
             accessToken = mcToken,
             refreshToken = token.refreshToken.ifBlank { null },
-            offline = false,
         )
     }
 

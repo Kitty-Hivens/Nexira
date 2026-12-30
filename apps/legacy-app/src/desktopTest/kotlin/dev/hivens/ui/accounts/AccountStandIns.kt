@@ -2,13 +2,14 @@ package dev.hivens.ui.accounts
 
 import dev.hivens.accounts.AccountStore
 import dev.hivens.accounts.provider.api.AuthCapabilities
-import dev.hivens.accounts.provider.api.NameUuid
-import dev.hivens.accounts.provider.api.NameAuthProvider
 import dev.hivens.accounts.StoredAccount
-import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.accounts.provider.api.SessionData
-import dev.hivens.core.data.SettingsData
+import dev.hivens.accounts.provider.api.AuthProvider
 import dev.hivens.services.Declarations
+import dev.hivens.services.SettingsStores
+import dev.hivens.settings.files.LegacySettings
+import dev.hivens.settings.files.SettingsDomainFiles
+import java.nio.file.Path
 
 /** An account store holding [saved] as its one account, or nothing. */
 internal class MemoryAccounts(private val saved: SessionData? = null) : AccountStore {
@@ -27,24 +28,15 @@ internal class MemoryAccounts(private val saved: SessionData? = null) : AccountS
     override fun clear() = Unit
 }
 
-/** A provider a name is enough for, giving the session the game derives from the name and no token. */
-internal class NameOnly : NameAuthProvider {
-    override val id: String = "offline"
-    override val displayName: String = "Offline"
-    override val capabilities: AuthCapabilities = AuthCapabilities(supports2FA = false)
-    override fun named(name: String): SessionData =
-        SessionData(playerName = name.trim(), uuid = NameUuid.dashlessUuidFor(name.trim()), accessToken = "", offline = true)
+/** A provider that is asked nothing by an account with a second factor, which goes on as it is stored. */
+internal class QuietProvider : AuthProvider {
+    override val id: String = "service"
+    override val displayName: String = "Service"
+    override val capabilities: AuthCapabilities = AuthCapabilities(supports2FA = true)
+    override suspend fun login(username: String, password: String): SessionData = error("nobody is signed in here")
 }
 
-internal class MemorySettings(initial: SettingsData = SettingsData()) : ISettingsService {
-    @Volatile var current: SettingsData = initial
-    override fun getSettings(): SettingsData = current
-    override fun saveSettings(settings: SettingsData) {
-        current = settings
-    }
-}
-
-/** The engine services the accounts module reads from the host, for a test that brings the module in and is not about signing in. */
-internal fun Declarations.accountsEngineStandIns() {
-    single<ISettingsService> { MemorySettings() }
+/** What the accounts module reads from the host, for a test that brings the module in and is not about signing in. */
+internal fun Declarations.accountsEngineStandIns(dir: Path) {
+    single<SettingsStores> { SettingsDomainFiles(dir.resolve(SettingsDomainFiles.DIRECTORY), LegacySettings.None) }
 }

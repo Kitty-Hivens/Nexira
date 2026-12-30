@@ -90,7 +90,7 @@ class AccountCardRenderTest {
 
     /** Kept by a build that carried its provider. */
     private val orphan = account("elsewhere", "Far")
-    private val playing = SessionState.SignedIn(SessionView("Steve", "id-Steve", "smartycraft", offline = false))
+    private val playing = SessionState.SignedIn(SessionView("Steve", "id-Steve", "smartycraft"))
 
     /** A whole skin of the ordinary size: a face with eyes and a fringe, in [skin] and [hair], and the clothes in [shirt]. */
     private fun skin(skin: Int, hair: Int, shirt: Int): String {

@@ -132,7 +132,7 @@ internal class Wardrobe(
         scope.launch {
             // While the start is still finding out who is playing nobody is undressed for it.
             accounts.session.filter { it != SessionState.Resolving }
-                .map { state -> (state as? SessionState.SignedIn)?.session?.takeUnless { it.offline }?.let { PlayerRef(it.name, it.providerKey, it.uuid) } }
+                .map { state -> (state as? SessionState.SignedIn)?.session?.let { PlayerRef(it.name, it.providerKey, it.uuid) } }
                 .distinctUntilChanged().collectLatest(::dresses)
         }
     }

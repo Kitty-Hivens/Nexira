@@ -14,12 +14,10 @@ import dev.hivens.accounts.provider.api.AuthException
 import dev.hivens.accounts.provider.api.TwoFactorRequiredException
 import dev.hivens.accounts.provider.api.AuthStatus
 import dev.hivens.accounts.provider.api.SessionData
-import dev.hivens.core.data.SettingsData
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -45,20 +43,19 @@ class SignInsTest {
     @AfterTest
     fun tearDown() = scope.cancel()
 
-    private inner class Accounts(settings: SettingsData = SettingsData()) {
+    private inner class Accounts(settings: AccountSettings = AccountSettings()) {
         val store = MemoryAccounts()
         val settings = MemorySettings(settings)
         val troubles = RecordingTroubles()
         val provider = ScriptedProvider()
-        val registry = AuthProviderRegistry(listOf(provider, RenewingProvider(), NameOnly()))
-        val directory = AccountDirectory(store, this.settings, { _, write -> write() }, scope)
+        val registry = AuthProviderRegistry(listOf(provider, RenewingProvider()))
+        val directory = AccountDirectory(store, this.settings, scope)
         val session = SessionStore(
             store, this.settings, registry, SessionRenewals(registry), troubles, scope, directory::refresh,
         )
         val signIns = SignIns(
             registry  = registry,
             accounts  = store,
-            settings  = this.settings,
             session   = session,
             directory = directory,
             scope     = scope,
@@ -109,7 +106,7 @@ class SignInsTest {
 
     @Test
     fun `a sign-in not kept is who the launcher is signed in as, whatever accounts are stored`() {
-        val accounts = Accounts(SettingsData(preferredFaceProvider = "microsoft"))
+        val accounts = Accounts(AccountSettings(face = "microsoft"))
         accounts.store.byProvider["microsoft"] = SessionData(playerName = "Alex", uuid = "0123456789abcdef0123456789abcdef", refreshToken = "r")
         accounts.provider.logins += steve
         accounts.password("Steve", "secret", remember = false)
@@ -186,14 +183,14 @@ class SignInsTest {
         store.byProvider["microsoft"] = alex
         refusing.logins += AuthException(AuthStatus.WRONG_PASSWORD, "Wrong password")
         renewing.answers += alex.copy(accessToken = "fresh", refreshToken = "r+")
-        val settings = MemorySettings(SettingsData(preferredFaceProvider = "smartycraft"))
-        val registry = AuthProviderRegistry(listOf(refusing, renewing, NameOnly()))
+        val settings = MemorySettings(AccountSettings(face = "smartycraft"))
+        val registry = AuthProviderRegistry(listOf(refusing, renewing))
         val session = SessionStore(store, settings, registry, SessionRenewals(registry), RecordingTroubles(), scope)
         await(session.state, "the start") { it !is SessionState.Resolving }
         assertEquals("fresh", session.signedIn("microsoft")?.session?.accessToken)
         assertEquals(listOf("login Steve"), refusing.asked.toList(), "asked once")
         assertEquals("changed-since", store.accountFor("smartycraft")?.cachedPassword, "the refused account stays stored")
-        assertEquals("smartycraft", settings.current.preferredFaceProvider, "and stays the one the person chose")
+        assertEquals("smartycraft", settings.value.value.face, "and stays the one the person chose")
     }
 
     @Test
@@ -204,7 +201,7 @@ class SignInsTest {
             ScriptedProvider(id).apply { logins += AuthException(AuthStatus.WRONG_PASSWORD, "Wrong password") }
         }
         val registry = AuthProviderRegistry(providers)
-        val settings = MemorySettings(SettingsData(preferredFaceProvider = "second"))
+        val settings = MemorySettings(AccountSettings(face = "second"))
         val session = SessionStore(store, settings, registry, SessionRenewals(registry), RecordingTroubles(), scope)
         await(session.state, "the start") { it !is SessionState.Resolving }
         assertEquals(SessionState.SignedOut, session.state.value)
@@ -213,7 +210,7 @@ class SignInsTest {
 
     @Test
     fun `a sign-in lands on the face the person chose, not on the account just added`() {
-        val accounts = Accounts(SettingsData(preferredFaceProvider = "microsoft"))
+        val accounts = Accounts(AccountSettings(face = "microsoft"))
         accounts.store.byProvider["microsoft"] = SessionData(playerName = "Alex", uuid = "0123456789abcdef0123456789abcdef", refreshToken = "r")
         accounts.provider.logins += steve
         accounts.password("Steve", "secret")
@@ -307,7 +304,7 @@ class SignInsTest {
         val plain = ScriptedProvider(secondFactor = false)
         plain.logins += TwoFactorRequiredException("uid-1")
         val signIns = SignIns(
-            AuthProviderRegistry(listOf(plain)), accounts.store, accounts.settings,
+            AuthProviderRegistry(listOf(plain)), accounts.store,
             accounts.session, accounts.directory, scope,
         )
         signIns.password(PasswordSignIn("smartycraft", "Steve", "secret", remember = true))
@@ -342,12 +339,12 @@ class SignInsTest {
         accounts.store.byProvider["smartycraft"] = steve
         accounts.directory.playAs(AccountRef("microsoft", "0123456789abcdef0123456789abcdef"), accounts.session)
         await(accounts.session.state, "the choice made") { it.name() == "Alex" }
-        assertEquals("microsoft", accounts.settings.current.preferredFaceProvider)
+        assertEquals("microsoft", accounts.settings.value.value.face)
 
         accounts.directory.remove(AccountRemoval("microsoft", "t1"), accounts.session)
         await(accounts.directory.removals, "the removal") { it["microsoft"] == RemovalView("t1", RemovalOutcome.Moved) }
         assertEquals("Steve", accounts.session.state.value.name())
-        assertNull(accounts.settings.current.preferredFaceProvider, "the choice went with the account it named")
+        assertNull(accounts.settings.value.value.face, "the choice went with the account it named")
         await(accounts.directory.list, "the list read again") { it?.map { a -> a.providerKey } == listOf("smartycraft") }
     }
 
@@ -369,30 +366,6 @@ class SignInsTest {
     }
 
     @Test
-    fun `a read of the accounts that began before a choice does not take it back`() {
-        val accounts = Accounts()
-        accounts.store.byProvider["microsoft"] = SessionData(playerName = "Alex", uuid = "0123456789abcdef0123456789abcdef", refreshToken = "r")
-        await(accounts.directory.list, "the first read") { it != null }
-        val read = CountDownLatch(1)
-        val chosen = CountDownLatch(1)
-        accounts.settings.onRead = {
-            accounts.settings.onRead = {}
-            read.countDown()
-            chosen.await(5, TimeUnit.SECONDS)
-        }
-        accounts.directory.refresh()
-        assertTrue(read.await(5, TimeUnit.SECONDS), "the read has the settings of before")
-        accounts.directory.playAs(AccountRef("microsoft", "0123456789abcdef0123456789abcdef"), accounts.session)
-        accounts.directory.setRemember(false)
-        await(accounts.session.state, "the choice made") { it.name() == "Alex" }
-        chosen.countDown()
-        runBlocking { delay(300) }
-        assertEquals("microsoft", accounts.settings.current.preferredFaceProvider)
-        assertEquals("Alex", accounts.session.state.value.name())
-        assertEquals(false, accounts.directory.remember.value)
-    }
-
-    @Test
     fun `a removal asked right behind a choice of who plays lands after it`() {
         val accounts = Accounts()
         val alex = SessionData(playerName = "Alex", uuid = "0123456789abcdef0123456789abcdef", refreshToken = "r")
@@ -410,14 +383,14 @@ class SignInsTest {
         assertTrue(held.await(5, TimeUnit.SECONDS), "the choice found its face")
         Thread.sleep(100)
         assertEquals("Steve", accounts.session.state.value.name())
-        assertNull(accounts.settings.current.preferredFaceProvider, "the choice went with the account it named")
+        assertNull(accounts.settings.value.value.face, "the choice went with the account it named")
     }
 
     // A keyring that fails half way lists two accounts and gives no face for them. The
-    // removal must not take the account that is left, or the names, without asking.
+    // removal must not take the account that is left without asking.
     @Test
     fun `a removal that leaves no face clears nothing else and says so, for the sign-out question`() {
-        val accounts = Accounts(SettingsData(offlinePlayerName = "Steve"))
+        val accounts = Accounts()
         accounts.store.byProvider["microsoft"] = SessionData(playerName = "Alex", uuid = "0123456789abcdef0123456789abcdef", refreshToken = "r")
         accounts.store.byProvider["smartycraft"] = steve
         accounts.session.signIn(accounts.store.byProvider.getValue("microsoft"), "microsoft")
@@ -426,18 +399,17 @@ class SignInsTest {
         accounts.directory.remove(AccountRemoval("microsoft", "t2"), accounts.session)
         await(accounts.directory.removals, "the removal") { it["microsoft"] == RemovalView("t2", RemovalOutcome.NoFaceLeft) }
         assertEquals(steve, accounts.store.accountFor("smartycraft"), "the account that is left stays")
-        assertEquals("Steve", accounts.settings.current.offlinePlayerName, "and so does the offline name")
         assertEquals("Alex", accounts.session.state.value.name(), "the launcher stays as it was until the person answers")
     }
 
     @Test
     fun `a sign-out takes who fronted the launcher with the accounts`() {
-        val accounts = Accounts(SettingsData(preferredFaceProvider = "microsoft"))
+        val accounts = Accounts(AccountSettings(face = "microsoft"))
         accounts.store.byProvider["microsoft"] = SessionData(playerName = "Alex", uuid = "0123456789abcdef0123456789abcdef", refreshToken = "r")
         accounts.directory.refresh()
         await(accounts.directory.list, "the account read") { it?.size == 1 }
         runBlocking { withTimeout(5.seconds) { accounts.session.signOut().join() } }
-        assertNull(accounts.settings.current.preferredFaceProvider)
+        assertNull(accounts.settings.value.value.face)
         await(accounts.directory.list, "the accounts gone") { it?.isEmpty() == true }
     }
 

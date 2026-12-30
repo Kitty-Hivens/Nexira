@@ -46,8 +46,7 @@ class AccountNoticesTest {
         board.dismiss("accounts:sign-out")
         notices.failed(AccountTrouble.SignOut, IllegalStateException())
         assertEquals(mapOf<String, Pair<String, String?>>("accounts:sign-out" to ("trouble.signOut" to "trouble.unknown")), board.up)
-        notices.failed(AccountTrouble.NameKept, IllegalStateException("disk"))
         notices.cleared(AccountTrouble.SignOut)
-        assertEquals(mapOf<String, Pair<String, String?>>("accounts:sign-out:name" to ("trouble.nameKept" to "trouble.nameKept.next")), board.up)
+        assertEquals(emptyMap(), board.up)
     }
 }

@@ -103,9 +103,9 @@ class ThirdProviderTest {
         assertEquals(listOf(ProviderView("third", "Third", ProviderView.PASSWORD, licensed = true)), providersOf(registry))
 
         val settings = MemorySettings()
-        val directory = AccountDirectory(store, settings, { _, write -> write() }, scope)
+        val directory = AccountDirectory(store, settings, scope)
         val session = SessionStore(store, settings, registry, SessionRenewals(registry), RecordingTroubles(), scope, directory::refresh)
-        val signIns = SignIns(registry, store, settings, session, directory, scope)
+        val signIns = SignIns(registry, store, session, directory, scope)
         await(session.state) { it !is SessionState.Resolving }
         signIns.password(PasswordSignIn("third", "Steve", "secret", remember = true))
         assertEquals("third", assertIs<SessionState.SignedIn>(await(session.state) { it is SessionState.SignedIn }).session.providerKey)

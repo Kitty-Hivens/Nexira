@@ -9,10 +9,8 @@ data class SessionView(
     val name: String,
     /** The player's uuid without dashes, or empty where the provider gave none. */
     val uuid: String,
-    /** The provider the session came from, by [ProviderView.key], or [AccountKeys.OFFLINE]. */
+    /** The provider the session came from, by [ProviderView.key]. */
     val providerKey: String,
-    /** Whether it is an offline identity, a name with no provider behind it. */
-    val offline: Boolean,
 )
 
 /** Where the launcher's session stands. */
@@ -33,7 +31,7 @@ data class AccountView(
     val accountId: String,
     val name: String,
     val uuid: String,
-    /** Whether the account holds a session its provider issued, rather than a name alone. */
+    /** Whether the account holds a session its provider issued. */
     val online: Boolean = false,
 )
 
@@ -42,8 +40,8 @@ data class AccountRef(val providerKey: String, val accountId: String)
 
 /**
  * A provider a person can sign in with. [kind] says how: `password` takes a name and
- * a password, `device-code` hands out a code to enter elsewhere, `offline` takes a
- * name alone. A reader treats a kind it does not know as one it cannot offer.
+ * a password, `device-code` hands out a code to enter elsewhere. A reader treats a
+ * kind it does not know as one it cannot offer.
  */
 data class ProviderView(
     val key: String,
@@ -60,7 +58,6 @@ data class ProviderView(
     companion object {
         const val PASSWORD: String = "password"
         const val DEVICE_CODE: String = "device-code"
-        const val OFFLINE: String = "offline"
     }
 }
 
