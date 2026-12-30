@@ -119,7 +119,8 @@ class CleanroomResolver(
         LoaderStart(
             bootsThrough = { "foundation" in it.artifact || ForgeFamily.bootsThrough(it) },
             splash = ForgeFamily.SPLASH,
-            codeProperties = ForgeFamily.CODE_PROPERTIES,
+            codeProperties = ForgeFamily.CODE_PROPERTIES + EXTRA_MODS,
+            remade = ForgeFamily.remadeByLaunchwrapper(mcVersion),
         )
 
     override suspend fun availableVersions(mcVersion: String): List<LoaderVersionOption> =
@@ -214,5 +215,8 @@ class CleanroomResolver(
         const val CLEANROOM_MINECRAFT = "1.12.2"
         /** What upstream's documentation asks for, for a build whose installer names none. */
         const val CLEANROOM_JAVA_MAJOR = 25
+
+        /** Names jars to load as mods from anywhere. Cleanroom alone reads it. */
+        private const val EXTRA_MODS = "crl.dev.extrapath"
     }
 }

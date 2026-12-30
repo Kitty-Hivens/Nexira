@@ -68,4 +68,12 @@ class ForgeStartTest {
             assertTrue("fml.coreMods.load" in each.startOf("1.20.1").codeProperties)
         }
     }
+
+    @Test
+    fun `what each keeps of the mods is named for its version`() {
+        assertEquals(setOf("mods/memory_repo", "mods/mod_list.json", "mods/1.12.2/mod_list.json"), ForgeLegacyResolver(setup).startOf("1.12.2").remade)
+        for (each in listOf(ModernInstallerResolver.forge(setup), ModernInstallerResolver.neoforge(setup))) {
+            assertEquals(setOf(".cache/jij", "mods/.connector", ".cache/connector"), each.startOf("1.21.1").remade)
+        }
+    }
 }

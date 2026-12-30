@@ -11,6 +11,9 @@ import dev.hivens.accounts.provider.api.GameTerms
 import dev.hivens.accounts.provider.api.SessionData
 import dev.hivens.jvm.AutomaticHeap
 import dev.hivens.jvm.JavaFlags
+import dev.hivens.files.deleteTree
+import dev.hivens.files.fileOpRetry
+import dev.hivens.files.resolveWithinRoot
 import dev.hivens.machine.SystemMemory
 import dev.hivens.launch.LaunchError
 import dev.hivens.launch.SpawnResult
@@ -226,7 +229,9 @@ class LauncherService(
         // the command is built, and nothing else stands between here and the
         // game reading mods/.
         val handle = try {
-            if (seal != null && !seal()) {
+            // What is left of it can only be checked by making it again, so a launch with a token does not start over it.
+            val clean = !boundLaunch || startAnew(clientRootPath, resolved.start.remade)
+            if (seal != null && !(clean && seal())) {
                 log.error("Refusing to spawn {}: the instance no longer matches the pack", displayName)
                 throw PackPrepBlocked(LaunchError.ContentChangedDuringLaunch)
             }
@@ -245,6 +250,15 @@ class LauncherService(
     } catch (e: Exception) {
         log.error("Pack launch failed for {}", displayName, e)
         SpawnResult.Failed(LaunchError.Internal(e.message ?: ""))
+    }
+
+    /** Removes [remade] of [gameDir], which the loader makes again, and answers whether all of it is gone. */
+    private suspend fun startAnew(gameDir: Path, remade: Set<String>): Boolean = withContext(Dispatchers.IO) {
+        remade.map { path ->
+            runCatching { fileOpRetry("remake $path") { deleteTree(resolveWithinRoot(gameDir, path)) } }
+                .onFailure { log.warn("Could not remove {} for the loader to make it again", path, it) }
+                .isSuccess
+        }.all { it }
     }
 
     /**

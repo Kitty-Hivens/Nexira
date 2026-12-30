@@ -47,6 +47,13 @@ class CleanroomResolverTest {
     }
 
     @Test
+    fun `what loads mods from elsewhere and what is kept of the mods is named`() {
+        val start = resolver.start("1.12.2", realProfile())
+        assertTrue(start.codeProperties.containsAll(setOf("crl.dev.extrapath", "forge.lib_folder", "fml.coreMods.load")))
+        assertTrue("mods/memory_repo" in start.remade)
+    }
+
+    @Test
     fun `main class and tweaker come from the installer json`() {
         val p = realProfile()
         assertEquals("top.outlands.foundation.boot.Foundation", p.mainClass)

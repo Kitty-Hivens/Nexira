@@ -63,6 +63,12 @@ class LoaderStart(
      */
     val codeProperties: Set<String> = emptySet(),
     /**
+     * What it makes of the mods, or reads beside them, and runs on a later start without comparing it with the mods again:
+     * files and folders, from the folder of the game with forward slashes. A launch that carries a session's token removes
+     * them first, and the loader makes them anew.
+     */
+    val remade: Set<String> = emptySet(),
+    /**
      * The one of [LoaderProfile.placeOnlyFiles] that holds the resources of the client and none of its classes, null where
      * there is none. It goes on the class path for a mod that reads `version.json` there, which a client loaded from
      * elsewhere leaves without one.

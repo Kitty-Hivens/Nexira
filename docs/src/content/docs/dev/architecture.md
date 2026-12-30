@@ -462,7 +462,7 @@ What else sets one loader apart is asked of it too, as plain values with default
 
 - `LoaderContribution.serves`: the versions of Minecraft it is installed for. It is offered for those alone, and a pack that names it on another is refused by its name.
 - `LoaderContribution.mods`: the loaders whose builds of a mod it runs, whose manifests inside a jar it reads, the ids it answers itself, and how it unpacks the libraries its mods carry. An install, an update check, the check of what a mod needs and the guard of `mods/` go by it.
-- `LoaderContribution.loadingScreen` and `LoaderResolver.start`: the window it opens while mods load and how that is turned off, for a person to choose and for the resolved build to be started with. `start` also names the jars it boots through and the properties that load code.
+- `LoaderContribution.loadingScreen` and `LoaderResolver.start`: the window it opens while mods load and how that is turned off, for a person to choose and for the resolved build to be started with. `start` also names the jars it boots through, the properties that load code, and what the loader keeps of the mods between two starts without checking it. A launch that carries a session's token refuses the first and removes the second, and the loader makes it anew.
 - `LoaderContribution.movesToLwjgl3`: that it runs a game made for LWJGL 2 on LWJGL 3. A launch refused for want of natives names the loaders that answer so for its version of the game.
 - `LoaderContribution.alsoCalled` and `look`: what archives call it, and its colour and mark. A page reads them with its name from `LaunchKeys.Loaders`.
 

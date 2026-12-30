@@ -72,7 +72,7 @@ class FabricLikeResolver(
         }
 
     override fun start(mcVersion: String, profile: LoaderProfile): LoaderStart =
-        LoaderStart(bootsThrough = { "asm" in it.artifact })
+        LoaderStart(bootsThrough = { "asm" in it.artifact }, codeProperties = CODE_PROPERTIES, remade = REMADE)
 
     override suspend fun availableVersions(mcVersion: String): List<LoaderVersionOption> = withContext(Dispatchers.IO) {
         val url = "${metaBaseUrl.trimEnd('/')}/versions/loader/$mcVersion"
@@ -124,6 +124,18 @@ class FabricLikeResolver(
         const val QUILT_META = "https://meta.quiltmc.org/v3"
         const val LEGACY_FABRIC_META = "https://meta.legacyfabric.net/v2"
         const val MAVEN_CENTRAL = "https://repo1.maven.org/maven2"
+
+        /** What names mods, the game or its libraries on the command line: Fabric's own, and Quilt's, which reads both. */
+        private val CODE_PROPERTIES = setOf(
+            "fabric.addMods", "fabric.modsFolder", "fabric.gameJarPath", "fabric.gameJarPath.client", "fabric.gameLibraries",
+            "fabric.systemLibraries", "fabric.remapClasspathFile", "fabric.mappingPath",
+            "loader.addMods", "loader.modsDir", "loader.cacheDir", "loader.gameJarPath", "loader.gameJarPath.client",
+            "loader.systemLibraries", "loader.remapClasspathFile", "loader.boot.library_root",
+            "loader.experimental.minecraft.mojmapPath",
+        )
+
+        /** The mods it took out of other mods and the game it renamed, of Fabric and of Quilt. */
+        private val REMADE = setOf(".fabric", ".cache/quilt_loader")
     }
 }
 

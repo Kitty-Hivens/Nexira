@@ -28,24 +28,27 @@ override fun start(mcVersion: String, profile: LoaderProfile): LoaderStart = Loa
     bootsThrough = ForgeFamily::bootsThrough,
     splash = ForgeFamily.SPLASH,
     codeProperties = ForgeFamily.CODE_PROPERTIES,
+    remade = ForgeFamily.remadeByLaunchwrapper(mcVersion),
 )
 ```
 
 ## What is in it
 
-| Name                               | What it answers                                                                      |
-|------------------------------------|--------------------------------------------------------------------------------------|
-| `ForgeFamily.launchwrapperMods`    | Forge's builds, Forge's manifest, the ids FML answers, and the libraries it unpacks. |
-| `ForgeFamily.IDS`                  | The ids FML answers alone, for a loader that differs in the rest.                    |
-| `ForgeFamily.CONTAINED_DEPS`       | How FML lays out what a mod carries, up to 1.12.2.                                   |
-| `ForgeFamily.bootsThrough`         | launchwrapper and ASM, which stand ahead of the client.                              |
-| `ForgeFamily.CODE_PROPERTIES`      | The property that loads a coremod, refused on a launch with a session.               |
-| `ForgeFamily.SPLASH`               | The key that turns the splash on LWJGL 2 off.                                        |
-| `ForgeFamily.ANY_CLIENT_SIGNATURE` | The argument that has FML start on a client jar of any signature.                    |
-| `extractTweakClassArgs`            | The `--tweakClass` pairs of a profile's arguments.                                   |
-| `MOJANG_LIBRARIES`                 | Where Mojang keeps a library that is named with no address.                          |
-| `publishedSha1`                    | The sha1 a maven publishes beside a file, null where it publishes none.              |
-| `githubReleaseVersions`            | The releases of a repository as versions.                                            |
+| Name                                | What it answers                                                                      |
+|-------------------------------------|--------------------------------------------------------------------------------------|
+| `ForgeFamily.launchwrapperMods`     | Forge's builds, Forge's manifest, the ids FML answers, and the libraries it unpacks. |
+| `ForgeFamily.IDS`                   | The ids FML answers alone, for a loader that differs in the rest.                    |
+| `ForgeFamily.CONTAINED_DEPS`        | How FML lays out what a mod carries, up to 1.12.2.                                   |
+| `ForgeFamily.bootsThrough`          | launchwrapper and ASM, which stand ahead of the client.                              |
+| `ForgeFamily.CODE_PROPERTIES`       | The properties that load code, refused on a launch with a session.                   |
+| `ForgeFamily.remadeByLaunchwrapper` | What FML up to 1.12.2 keeps of the mods, removed before a launch with a session.     |
+| `ForgeFamily.REMADE`                | The same for 1.13 and later, with what Connector keeps.                              |
+| `ForgeFamily.SPLASH`                | The key that turns the splash on LWJGL 2 off.                                        |
+| `ForgeFamily.ANY_CLIENT_SIGNATURE`  | The argument that has FML start on a client jar of any signature.                    |
+| `extractTweakClassArgs`             | The `--tweakClass` pairs of a profile's arguments.                                   |
+| `MOJANG_LIBRARIES`                  | Where Mojang keeps a library that is named with no address.                          |
+| `publishedSha1`                     | The sha1 a maven publishes beside a file, null where it publishes none.              |
+| `githubReleaseVersions`             | The releases of a repository as versions.                                            |
 
 ## Worth knowing
 

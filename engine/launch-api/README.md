@@ -71,14 +71,14 @@ object MyLoader : LoaderContribution {
 
 Nothing outside its module names a loader, so what it does differently it says itself. Each of these has a default that means nothing special, and is asked again at every question.
 
-| Answer                             | What it is for                                                                                                                              |
-|------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------|
-| `LoaderContribution.mods`          | Whose builds of a mod it runs, whose manifests it reads, the ids it answers itself and the libraries it unpacks.                            |
-| `LoaderContribution.loadingScreen` | The window it opens while mods load, for the switch in the settings of a pack.                                                              |
-| `LoaderContribution.movesToLwjgl3` | That it runs a game made for LWJGL 2 on LWJGL 3, for a person whose device has no natives for the first.                                    |
-| `LoaderContribution.alsoCalled`    | Its names in other formats, `fabric-loader` in a `.mrpack`.                                                                                 |
-| `LoaderContribution.look`          | Its colour and its mark, as plain data. Without it the loader is shown by its label.                                                        |
-| `LoaderResolver.start`             | For one resolved build: the jars it boots through, its screens, the properties that would load somebody's code, and the client's resources. |
+| Answer                             | What it is for                                                                                                                                                                            |
+|------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `LoaderContribution.mods`          | Whose builds of a mod it runs, whose manifests it reads, the ids it answers itself and the libraries it unpacks.                                                                          |
+| `LoaderContribution.loadingScreen` | The window it opens while mods load, for the switch in the settings of a pack.                                                                                                            |
+| `LoaderContribution.movesToLwjgl3` | That it runs a game made for LWJGL 2 on LWJGL 3, for a person whose device has no natives for the first.                                                                                  |
+| `LoaderContribution.alsoCalled`    | Its names in other formats, `fabric-loader` in a `.mrpack`.                                                                                                                               |
+| `LoaderContribution.look`          | Its colour and its mark, as plain data. Without it the loader is shown by its label.                                                                                                      |
+| `LoaderResolver.start`             | For one resolved build: the jars it boots through, its screens, the properties that would load somebody's code, what it keeps of the mods between two starts, and the client's resources. |
 
 ```kotlin
 override fun mods(mcVersion: String) = LoaderMods(
@@ -90,4 +90,4 @@ override fun mods(mcVersion: String) = LoaderMods(
 
 ## Who answers it
 
-[`launch`](../launch/README.md). A module outside this tree names the API in its manifest as `nexira.launch=1.6`.
+[`launch`](../launch/README.md). A module outside this tree names the API in its manifest as `nexira.launch=1.7`.

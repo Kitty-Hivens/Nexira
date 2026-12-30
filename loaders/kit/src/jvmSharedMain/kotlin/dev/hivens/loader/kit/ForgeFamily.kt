@@ -19,8 +19,26 @@ object ForgeFamily {
      */
     val CONTAINED_DEPS: UnpackedLibraries = UnpackedLibraries("ContainedDeps", listOf("", "META-INF/libraries/"))
 
-    /** What names a coremod to load on the command line. It reads like an ordinary setting. */
-    val CODE_PROPERTIES: Set<String> = setOf("fml.coreMods.load")
+    /**
+     * What names code to load on the command line, across every FML and the Connector mod that runs Fabric's mods on it: a
+     * coremod, a folder of mods, the libraries and the class path. Each reads like an ordinary setting.
+     */
+    val CODE_PROPERTIES: Set<String> = setOf(
+        "fml.coreMods.load", "fml.modFolders",
+        "forge.lib_folder", "forge.enable_auto_mod_movement",
+        "libraryDirectory", "legacyClassPath", "legacyClassPath.file",
+        "connector.additionalModLocations", "connector.clean.path",
+    )
+
+    /**
+     * What the FML of [mcVersion] up to 1.12.2 keeps of the mods: the libraries it took out of them, and the lists that
+     * name jars from elsewhere.
+     */
+    fun remadeByLaunchwrapper(mcVersion: String): Set<String> =
+        setOf("mods/memory_repo", "mods/mod_list.json", "mods/$mcVersion/mod_list.json")
+
+    /** What the FML of 1.13 and later keeps of the mods, with what Connector does: up to Minecraft 1.20.1 in the first of its two folders. */
+    val REMADE: Set<String> = setOf(".cache/jij", "mods/.connector", ".cache/connector")
 
     /** Has FML up to Minecraft 1.12.2 start on a client jar whose signature it does not find, a repacked one of an older launcher. */
     const val ANY_CLIENT_SIGNATURE: String = "-Dfml.ignoreInvalidMinecraftCertificates=true"

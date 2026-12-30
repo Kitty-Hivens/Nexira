@@ -212,7 +212,12 @@ class ForgeLegacyResolver(
     }
 
     override fun start(mcVersion: String, profile: LoaderProfile): LoaderStart =
-        LoaderStart(bootsThrough = ForgeFamily::bootsThrough, splash = ForgeFamily.SPLASH, codeProperties = ForgeFamily.CODE_PROPERTIES)
+        LoaderStart(
+            bootsThrough = ForgeFamily::bootsThrough,
+            splash = ForgeFamily.SPLASH,
+            codeProperties = ForgeFamily.CODE_PROPERTIES,
+            remade = ForgeFamily.remadeByLaunchwrapper(mcVersion),
+        )
 
     /** Every Forge build for [mcVersion], newest first, the promoted one marked, which one maven serves for both eras. */
     override suspend fun availableVersions(mcVersion: String): List<LoaderVersionOption> = withContext(Dispatchers.IO) {

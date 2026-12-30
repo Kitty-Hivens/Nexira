@@ -87,6 +87,7 @@ class ModernInstallerResolver(
             else -> null
         },
         codeProperties = ForgeFamily.CODE_PROPERTIES,
+        remade = ForgeFamily.REMADE,
         // The installer splits the client in two, and this half is `client-<version>-extra.jar`: version.json and the assets.
         clientResources = profile.placeOnlyFiles.firstOrNull { it.relPath.startsWith("net/minecraft/client/") && it.relPath.endsWith("-extra.jar") },
     )

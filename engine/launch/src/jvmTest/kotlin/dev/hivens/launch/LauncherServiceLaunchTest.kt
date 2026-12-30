@@ -6,6 +6,7 @@ import dev.hivens.launch.api.loader.LoaderChoice
 import dev.hivens.launch.api.loader.LoaderContribution
 import dev.hivens.launch.api.loader.LoaderResolver
 import dev.hivens.launch.api.loader.LoaderSetup
+import dev.hivens.launch.api.loader.LoaderStart
 import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launch.runtime.loader.LoadersBrought
 import dev.hivens.machine.SystemMemory
@@ -215,6 +216,7 @@ class LauncherServiceLaunchTest {
         terms: GameTerms = GameTerms(),
         token: String = this@LauncherServiceLaunchTest.token,
         target: LaunchTarget? = null,
+        bound: Boolean = true,
     ): SpawnResult = launchPackClient(
         sessionData = SessionData(playerName = "Steve", uuid = "00000000000000000000000000000001", accessToken = token),
         manifest = manifest,
@@ -222,6 +224,7 @@ class LauncherServiceLaunchTest {
         clientRootPath = clientRoot,
         adaptiveEnabled = adaptive,
         terms = terms,
+        boundLaunch = bound,
         seal = seal,
         displayName = "Test pack",
         onLog = { line, _ -> said += line },
@@ -438,6 +441,35 @@ class LauncherServiceLaunchTest {
         val result = service(host).launch(seal = { false })
 
         assertEquals(SpawnResult.Failed(LaunchError.ContentChangedDuringLaunch), result)
+        assertTrue(host.launches.isEmpty())
+    }
+
+    /** The loader runs it again without a look at it, so a launch with a token has it made anew, and a pack of one's own keeps it. */
+    @Test
+    fun `what the loader keeps of the mods is gone before a launch with a token is checked, and stays for any other`() = runTest {
+        val kept = clientRoot.resolve(".kept/mods")
+        val list = clientRoot.resolve("mods/list.json")
+        val mod = clientRoot.resolve("mods/a.jar")
+        fun lay() = listOf(kept.resolve("a.jar"), list, mod).forEach { Files.createDirectories(it.parent); Files.writeString(it, "x") }
+        val runs = resolved.copy(start = LoaderStart(remade = setOf(".kept/mods", "mods/list.json", "absent")))
+
+        lay()
+        var leftAtTheCheck: List<Path>? = null
+        val result = service(FakeHost(), runs).launch(seal = { leftAtTheCheck = listOf(kept, list, mod).filter { Files.exists(it) }; true })
+        assertIs<SpawnResult.Started>(result)
+        assertEquals(listOf(mod), leftAtTheCheck)
+
+        lay()
+        assertIs<SpawnResult.Started>(service(FakeHost(), runs).launch(bound = false))
+        assertTrue(listOf(kept.resolve("a.jar"), list, mod).all { Files.exists(it) })
+    }
+
+    @Test
+    fun `a launch with a token does not start over what could not be removed`() = runTest {
+        val host = FakeHost()
+        val outside = resolved.copy(start = LoaderStart(remade = setOf("../elsewhere")))
+
+        assertEquals(SpawnResult.Failed(LaunchError.ContentChangedDuringLaunch), service(host, outside).launch(seal = { true }))
         assertTrue(host.launches.isEmpty())
     }
 

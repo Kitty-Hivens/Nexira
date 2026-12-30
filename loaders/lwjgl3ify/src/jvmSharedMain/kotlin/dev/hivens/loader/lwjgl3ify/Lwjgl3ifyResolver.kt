@@ -88,7 +88,11 @@ class Lwjgl3ifyResolver(
         }
 
     override fun start(mcVersion: String, profile: LoaderProfile): LoaderStart =
-        LoaderStart(bootsThrough = ForgeFamily::bootsThrough, codeProperties = ForgeFamily.CODE_PROPERTIES)
+        LoaderStart(
+            bootsThrough = ForgeFamily::bootsThrough,
+            codeProperties = ForgeFamily.CODE_PROPERTIES,
+            remade = ForgeFamily.remadeByLaunchwrapper(mcVersion),
+        )
 
     override suspend fun availableVersions(mcVersion: String): List<LoaderVersionOption> =
         if (mcVersion != LWJGL3IFY_MINECRAFT) emptyList()

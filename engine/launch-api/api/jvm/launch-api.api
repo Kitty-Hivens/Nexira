@@ -318,12 +318,13 @@ public abstract interface class dev/hivens/launch/api/loader/LoaderSetup {
 
 public final class dev/hivens/launch/api/loader/LoaderStart {
 	public fun <init> ()V
-	public fun <init> (Lkotlin/jvm/functions/Function1;Ldev/hivens/launch/api/loader/ScreenSwitch;Ldev/hivens/launch/api/loader/ScreenSwitch;Ljava/util/Set;Ldev/hivens/launch/api/loader/PlaceOnlyFile;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;Ldev/hivens/launch/api/loader/ScreenSwitch;Ldev/hivens/launch/api/loader/ScreenSwitch;Ljava/util/Set;Ldev/hivens/launch/api/loader/PlaceOnlyFile;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlin/jvm/functions/Function1;Ldev/hivens/launch/api/loader/ScreenSwitch;Ldev/hivens/launch/api/loader/ScreenSwitch;Ljava/util/Set;Ljava/util/Set;Ldev/hivens/launch/api/loader/PlaceOnlyFile;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;Ldev/hivens/launch/api/loader/ScreenSwitch;Ldev/hivens/launch/api/loader/ScreenSwitch;Ljava/util/Set;Ljava/util/Set;Ldev/hivens/launch/api/loader/PlaceOnlyFile;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getBootsThrough ()Lkotlin/jvm/functions/Function1;
 	public final fun getClientResources ()Ldev/hivens/launch/api/loader/PlaceOnlyFile;
 	public final fun getCodeProperties ()Ljava/util/Set;
 	public final fun getLoadingScreen ()Ldev/hivens/launch/api/loader/ScreenSwitch;
+	public final fun getRemade ()Ljava/util/Set;
 	public final fun getSplash ()Ldev/hivens/launch/api/loader/ScreenSwitch;
 }
 

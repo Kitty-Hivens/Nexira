@@ -43,7 +43,9 @@ roster, a launch, the watch of a session):
 - only `.jar` / `.zip` (`ModArchives.isLoadable`): a loader executes those and
   nothing else under `mods/`
 - dot-directories are not walked (`.connector` remapped jars, `.nexira-blocks`
-  block maps). A dot-NAMED file in `mods/` is still swept, since the loader reads
+  block maps). What a loader keeps of the mods and runs again is named by the
+  loader, `LoaderStart.remade`, and a launch that carries a token removes it right
+  before the last check, so the loader makes it anew. A dot-NAMED file in `mods/` is still swept, since the loader reads
   it like any other
 - directories are never removed
 - a delete that fails lands in `blocked`, which makes the verdict unverified:

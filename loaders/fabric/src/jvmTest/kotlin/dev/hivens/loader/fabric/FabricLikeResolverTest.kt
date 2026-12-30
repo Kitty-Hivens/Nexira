@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import java.nio.file.Files
 import kotlin.test.Test
+import dev.hivens.launch.api.loader.LoaderProfile
 import dev.hivens.launch.api.loader.MavenCoord
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -16,6 +17,14 @@ import kotlin.test.assertTrue
 class FabricLikeResolverTest {
 
     private val json = Json { ignoreUnknownKeys = true }
+
+    @Test
+    fun `what loads mods from elsewhere and what is kept of the mods is named`() {
+        val resolver = FabricLikeResolver(testSetup(MockEngine { respond("", HttpStatusCode.OK) }, json), "fabric", "https://meta.test/v2")
+        val start = resolver.start("26.3", LoaderProfile(libraries = emptyList(), mainClass = "Main", version = "1"))
+        assertTrue(start.codeProperties.containsAll(setOf("fabric.addMods", "fabric.modsFolder", "loader.addMods")))
+        assertEquals(setOf(".fabric", ".cache/quilt_loader"), start.remade)
+    }
 
     @Test
     fun `resolve maps profile libs to base-plus-path urls and keeps mainClass`() = runTest {

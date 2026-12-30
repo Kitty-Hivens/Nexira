@@ -24,8 +24,9 @@ import java.util.Locale
  * The rule works on names and digests alone. Which files a build ships is the caller's to say, as `mods/`
  * file name to sha1.
  *
- * Only what a loader would execute is judged. Everything else under `mods/` is data, such as a mod's
- * cache or the remapped jars Connector keeps, and removing it protects nothing and costs a rebuild.
+ * Only what a loader would take for a mod is judged. Everything else under `mods/` is a mod's own data. What
+ * a loader makes of the mods and keeps there is not judged here: the build does not name it, the loader does
+ * (`LoaderStart.remade`), and a launch that carries a token removes it for the loader to make again.
  */
 class ModRoster(
     /**
@@ -325,9 +326,8 @@ class ModRoster(
                 if (p == modsDir) return@forEach
                 // Dot-directories are tooling state, not content: Connector keeps its
                 // remapped jars in `.connector`, we keep block maps in
-                // `.nexira-blocks`. Emptying them makes the next launch rebuild
-                // everything and defends against nothing: no loader reads them as
-                // mods. Directories are never removed, for the same reason.
+                // `.nexira-blocks`. No loader looks for mods in them, and a sync or a
+                // check has no reason to make the next launch rebuild everything.
                 val rel = modsDir.relativize(p)
                 // Inside a dot-DIRECTORY, not merely dot-named: `.connector/x.jar` is
                 // tooling state, while `.cheat.jar` sitting in mods/ is a mod the
