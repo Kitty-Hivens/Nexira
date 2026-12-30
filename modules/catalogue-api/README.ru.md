@@ -59,7 +59,8 @@ DisposableEffect(show, hide) {
 - **Рисуйте старые результаты, пока нет новых.** Если очищать страницу на каждую букву, она мигает.
 - **Фильтров, которых у источника нет, нет и в `Browse`.** Рисуйте то, что предлагает view, и ничего по имени.
 - **Канал сборки это `VersionChannel.of(build.versionType, build.versionNumber)`.** Сборка без канала или с незнакомым каналом читается как канал, который подразумевает её номер.
+- **Какая сборка считается обновлением, решает `UpdateChannel`.** Он идёт от релизов к бетам и альфам и останавливается на первом канале, где что-то есть. `effectiveChannel` начинает с канала того, что установлено. Даты сравнивает `comparePublished`, как текст их не сравнивают.
 
 ## Кто отвечает
 
-[`catalogue`](../catalogue/README.ru.md) поверх [`source-mirror`](../source-mirror/README.ru.md) и [`source-modrinth`](../source-modrinth/README.ru.md). Модуль вне этого дерева называет API в своём манифесте как `nexira.catalogue=7.0`.
+[`catalogue`](../catalogue/README.ru.md) поверх [`source-mirror`](../source-mirror/README.ru.md) и [`source-modrinth`](../source-modrinth/README.ru.md). Модуль вне этого дерева называет API в своём манифесте как `nexira.catalogue=7.1`.

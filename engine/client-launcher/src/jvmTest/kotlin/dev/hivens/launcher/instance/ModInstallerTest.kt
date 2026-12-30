@@ -201,7 +201,7 @@ class ModInstallerTest {
                 if (it.fileName.toString() in unhashable) null else runCatching { sha1(Files.readAllBytes(it)) }.getOrNull()
             }
             val core = ContentInstaller(transfers, index, InstanceContentManager(), work, running)
-            return ModInstaller(core, index, repo, data, ::buildsFor)
+            return ModInstaller(core, index, repo, data, ::keepsMods, ::buildsFor)
         }
 
         suspend fun install(p: Pack, v: ProjectBuild, loader: String = "neoforge", mc: String = "1.21.1", depth: Int = ContentInstaller.MAX_DEPTH) =
@@ -830,6 +830,9 @@ class ModInstallerTest {
 
     // ── which packs a project can go into ───────────────────────────────────
 
+    /** What the mirror states of itself, and no other source does. */
+    private fun keepsMods(origin: PackOrigin): Boolean = origin == EngineSources.Mirror
+
     /** Quilt runs Fabric's builds, any other loader its own, and a pack with none runs no mods. */
     private fun buildsFor(loader: String, mcVersion: String): List<String> =
         if (loader == "quilt") listOf("quilt", "fabric") else LoaderRegistry().buildsFor(loader, mcVersion)
@@ -840,6 +843,7 @@ class ModInstallerTest {
         },
         repo,
         data,
+        ::keepsMods,
         ::buildsFor,
     )
 

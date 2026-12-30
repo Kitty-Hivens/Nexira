@@ -1,5 +1,6 @@
 package dev.hivens.launcher.instance
 
+import dev.hivens.catalogue.api.effectiveChannel
 import dev.hivens.pack.scan.pathIn
 import dev.hivens.pack.scan.InstalledContent
 import dev.hivens.pack.content.InstanceContentManager
@@ -18,8 +19,8 @@ import dev.hivens.catalogue.api.BuildRuntime
 import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.ProjectBuilds
 import dev.hivens.catalogue.api.ProjectKind
-import dev.hivens.launcher.content.ModUpdateChannel
-import dev.hivens.launcher.content.comparePublished
+import dev.hivens.catalogue.api.UpdateChannel
+import dev.hivens.catalogue.api.comparePublished
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -151,7 +152,7 @@ class InstanceContentUpdater(
         sourceOf: (ContentKind) -> ProjectBuilds?,
         mcVersion: String,
         runs: List<String>,
-        channel: ModUpdateChannel = ModUpdateChannel.Release,
+        channel: UpdateChannel = UpdateChannel.Release,
         force: Boolean = false,
         context: List<InstalledContent> = emptyList(),
     ): CheckOutcome = withContext(Dispatchers.IO) {

@@ -59,7 +59,8 @@ Implement `PackSourceContribution` for packs, `ProjectSourceContribution` for mo
 - **Draw the old results until the new ones are there.** Clearing the page at every letter makes it flash.
 - **Filters a source does not have are not in `Browse`.** Draw what the view offers and nothing by name.
 - **A build's channel is `VersionChannel.of(build.versionType, build.versionNumber)`.** A build with no channel, or one this build does not know, reads as the channel its number implies.
+- **Which build is an update is `UpdateChannel`'s to say.** It widens from releases to betas to alphas and stops at the first that has any. `effectiveChannel` starts it at the channel of what is installed. Dates are compared with `comparePublished`, never as text.
 
 ## What answers it
 
-[`catalogue`](../catalogue/README.md), over [`source-mirror`](../source-mirror/README.md) and [`source-modrinth`](../source-modrinth/README.md). A module outside this tree names the API in its manifest as `nexira.catalogue=7.0`.
+[`catalogue`](../catalogue/README.md), over [`source-mirror`](../source-mirror/README.md) and [`source-modrinth`](../source-modrinth/README.md). A module outside this tree names the API in its manifest as `nexira.catalogue=7.1`.

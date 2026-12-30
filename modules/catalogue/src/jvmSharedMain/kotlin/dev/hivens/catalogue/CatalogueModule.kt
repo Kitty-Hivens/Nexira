@@ -1,5 +1,7 @@
 package dev.hivens.catalogue
 
+import dev.hivens.packs.api.PackWorks
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.app.files.api.AppFilesApi
 import dev.hivens.app.files.api.AppFiles
 import dev.hivens.cache.CacheConfig
@@ -165,6 +167,7 @@ object CatalogueKeysContribution : KeyContribution {
                 instancesDir = host.instancesDir(),
                 scope = context.coroutineScope,
                 buildsFor = host::buildsFor,
+                keepsMods = host::keepsMods,
             )
         }
         keys.service(ScopeLevel.Window) { context ->
@@ -353,6 +356,9 @@ private fun LevelServices.modsOf(loader: String?, mcVersion: String): LoaderMods
 /** The loaders whose builds of a mod [loader] runs on [mcVersion]. */
 private fun LevelServices.buildsFor(loader: String, mcVersion: String): List<String> = modsOf(loader, mcVersion).builds
 
+/** Whether the source [origin] holds the mods of its packs to their build, as the source states it now. */
+private fun LevelServices.keepsMods(origin: PackOrigin): Boolean = find<PackWorks>()?.work(origin)?.keepsModsToTheBuild == true
+
 private val log = LoggerFactory.getLogger("dev.hivens.catalogue.Module")
 
 /**
@@ -396,7 +402,7 @@ internal class EngineInstallWork(private val host: LevelServices) : InstallWork 
     override suspend fun packOf(id: String): PackInstance? = host.get<PackRepository>().get(id)
 
     override fun destinationOf(pack: PackInstance): ContentDestination.Pack =
-        ContentDestination.Pack.of(pack, host.instancesDir(), host::buildsFor)
+        ContentDestination.Pack.of(pack, host.instancesDir(), host::keepsMods, host::buildsFor)
 }
 
 /** What the palette shows the results on: one project, found. */

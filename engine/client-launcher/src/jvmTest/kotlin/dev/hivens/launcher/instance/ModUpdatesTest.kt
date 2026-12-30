@@ -1,5 +1,6 @@
 package dev.hivens.launcher.instance
 
+import dev.hivens.catalogue.api.effectiveChannel
 import dev.hivens.pack.content.InstanceContentManager
 import dev.hivens.pack.content.ContentKind
 import dev.hivens.pack.content.ContentRef
@@ -18,7 +19,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-import dev.hivens.launcher.content.ModUpdateChannel
+import dev.hivens.catalogue.api.UpdateChannel
 
 /**
  * What counts as an update, and what the replace does to the folder.
@@ -158,21 +159,21 @@ class ModUpdatesTest {
 
     @Test
     fun `a beta on disk is asked about betas`() {
-        assertEquals(ModUpdateChannel.Beta, effectiveChannel(ModUpdateChannel.Release, "beta"))
-        assertEquals(ModUpdateChannel.Alpha, effectiveChannel(ModUpdateChannel.Release, "alpha"))
+        assertEquals(UpdateChannel.Beta, effectiveChannel(UpdateChannel.Release, "beta"))
+        assertEquals(UpdateChannel.Alpha, effectiveChannel(UpdateChannel.Release, "alpha"))
     }
 
     @Test
     fun `a release on disk keeps the instance preference`() {
-        assertEquals(ModUpdateChannel.Release, effectiveChannel(ModUpdateChannel.Release, "release"))
-        assertEquals(ModUpdateChannel.Release, effectiveChannel(ModUpdateChannel.Release, null))
-        assertEquals(ModUpdateChannel.Beta, effectiveChannel(ModUpdateChannel.Beta, "release"))
+        assertEquals(UpdateChannel.Release, effectiveChannel(UpdateChannel.Release, "release"))
+        assertEquals(UpdateChannel.Release, effectiveChannel(UpdateChannel.Release, null))
+        assertEquals(UpdateChannel.Beta, effectiveChannel(UpdateChannel.Beta, "release"))
     }
 
     @Test
     fun `the preference is a floor, never lowered by what is installed`() {
-        assertEquals(ModUpdateChannel.Alpha, effectiveChannel(ModUpdateChannel.Alpha, "beta"))
-        assertEquals(ModUpdateChannel.Alpha, effectiveChannel(ModUpdateChannel.Alpha, "release"))
+        assertEquals(UpdateChannel.Alpha, effectiveChannel(UpdateChannel.Alpha, "beta"))
+        assertEquals(UpdateChannel.Alpha, effectiveChannel(UpdateChannel.Alpha, "release"))
     }
 
     // ── what an install has to drag along ────────────────────────────────────
@@ -228,9 +229,9 @@ class ModUpdatesTest {
     @Test
     fun `the release ladder widens one rung at a time`() {
         val (release, beta, alpha) = VersionChannel.entries
-        assertEquals(listOf(setOf(release), setOf(beta), setOf(alpha)), ModUpdateChannel.Release.rungs)
-        assertEquals(listOf(setOf(release, beta), setOf(alpha)), ModUpdateChannel.Beta.rungs)
-        assertEquals(listOf(setOf(release, beta, alpha)), ModUpdateChannel.Alpha.rungs)
+        assertEquals(listOf(setOf(release), setOf(beta), setOf(alpha)), UpdateChannel.Release.rungs)
+        assertEquals(listOf(setOf(release, beta), setOf(alpha)), UpdateChannel.Beta.rungs)
+        assertEquals(listOf(setOf(release, beta, alpha)), UpdateChannel.Alpha.rungs)
     }
 
     // ── the swap on disk ─────────────────────────────────────────────────────

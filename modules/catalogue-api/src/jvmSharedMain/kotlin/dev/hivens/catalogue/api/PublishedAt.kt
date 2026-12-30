@@ -1,4 +1,4 @@
-package dev.hivens.launcher.content
+package dev.hivens.catalogue.api
 
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -15,4 +15,4 @@ fun publishedAt(date: String?): Instant? = try {
 }
 
 /** Where a build of the date [a] stands to one of the date [b], see [publishedAt]. */
-internal fun comparePublished(a: String?, b: String?): Int = compareValues(publishedAt(a), publishedAt(b))
+fun comparePublished(a: String?, b: String?): Int = compareValues(publishedAt(a), publishedAt(b))

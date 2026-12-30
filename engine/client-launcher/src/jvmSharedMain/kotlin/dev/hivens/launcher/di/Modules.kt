@@ -197,9 +197,9 @@ fun Declarations.packs() {
     // used to fetch the one jar that was clicked and leave the player to meet the
     // missing dependency on the loading screen.
     single { ContentInstaller(transfers = get(), index = get(), manager = InstanceContentManager(), work = get(), running = get()) }
-    single { ModInstaller(core = get(), index = get(), repository = get(), dataDir = get(), buildsFor = get<LoaderRegistry>()::buildsFor) }
+    single { ModInstaller(core = get(), index = get(), repository = get(), dataDir = get(), keepsMods = { find<PackWorks>()?.work(it)?.keepsModsToTheBuild == true }, buildsFor = get<LoaderRegistry>()::buildsFor) }
     // Which packs a project found outside any pack could go into, for the install that asks.
-    single { InstallTargets(index = get(), repository = get(), dataDir = get(), buildsFor = get<LoaderRegistry>()::buildsFor) }
+    single { InstallTargets(index = get(), repository = get(), dataDir = get(), keepsMods = { find<PackWorks>()?.work(it)?.keepsModsToTheBuild == true }, buildsFor = get<LoaderRegistry>()::buildsFor) }
 
     // What a source lists, a pack's page and its builds are the source modules' own,
     // which the catalogue module takes as contributions. Nothing here lists them.

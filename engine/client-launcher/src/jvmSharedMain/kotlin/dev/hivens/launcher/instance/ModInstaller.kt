@@ -1,5 +1,6 @@
 package dev.hivens.launcher.instance
 
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.InstanceFolders
 import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.ProjectBuilds
@@ -30,6 +31,8 @@ class ModInstaller(
     private val repository: PackRepository,
     /** The launcher's data directory, whose `instances/` holds every pack's folder. */
     private val dataDir: Path,
+    /** Whether the source of a pack holds `mods/` to its build, which the source states. */
+    private val keepsMods: (PackOrigin) -> Boolean,
     /** The loaders whose builds a loader runs on a Minecraft version. */
     private val buildsFor: (loader: String, mcVersion: String) -> List<String>,
 ) {
@@ -118,7 +121,7 @@ class ModInstaller(
         val instance = withContext(Dispatchers.IO) {
             repository.list().firstOrNull { instancesDir.resolve(it.instanceDirName).toAbsolutePath().normalize() == wanted }
         } ?: return null
-        return ContentDestination.Pack.of(instance, instancesDir, buildsFor)
+        return ContentDestination.Pack.of(instance, instancesDir, keepsMods, buildsFor)
             .copy(mcVersion = mcVersion, loader = loader, runs = buildsFor(loader, mcVersion))
     }
 

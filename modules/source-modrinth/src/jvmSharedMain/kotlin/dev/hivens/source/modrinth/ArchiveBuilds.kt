@@ -1,9 +1,9 @@
 package dev.hivens.source.modrinth
 
 import dev.hivens.catalogue.api.VersionChannel
-import dev.hivens.launcher.content.ModUpdateChannel
-import dev.hivens.launcher.content.publishedAt
-import dev.hivens.launcher.instance.effectiveChannel
+import dev.hivens.catalogue.api.UpdateChannel
+import dev.hivens.catalogue.api.publishedAt
+import dev.hivens.catalogue.api.effectiveChannel
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.PackInstance
 
@@ -41,7 +41,7 @@ internal fun List<ArchiveBuild>.picked(target: String, instance: PackInstance): 
  */
 internal fun List<ArchiveBuild>.followedBy(instance: PackInstance): ArchiveBuild? {
     val installed = maybeInstalledOn(instance).maxOfOrNull { it.channel }
-    val newest = effectiveChannel(ModUpdateChannel.Release, installed?.wire).newestOf(this, { it.channel }, { it.datePublished }) ?: return null
+    val newest = effectiveChannel(UpdateChannel.Release, installed?.wire).newestOf(this, { it.channel }, { it.datePublished }) ?: return null
     val alike = newestFirst().numberedAs(newest.versionNumber).filter { it.channel == newest.channel }
     return alike.firstOrNull { it.fits(instance.cachedManifest) } ?: alike.firstOrNull { it.runsLoaderOf(instance.cachedManifest) } ?: newest
 }

@@ -4,7 +4,7 @@ import dev.hivens.catalogue.api.BuildContent
 import dev.hivens.catalogue.api.BuildFile
 import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.VersionChannel
-import dev.hivens.launcher.content.ModUpdateChannel
+import dev.hivens.catalogue.api.UpdateChannel
 import dev.hivens.pack.content.ContentKind
 
 /*
@@ -91,7 +91,7 @@ fun chooseBuild(
     listing: List<ProjectBuild>,
     mcVersion: String,
     runs: List<String>,
-    channel: ModUpdateChannel = ModUpdateChannel.Release,
+    channel: UpdateChannel = UpdateChannel.Release,
 ): ProjectBuild? {
     val fitting = listing.filter { v ->
         v.installable != null &&

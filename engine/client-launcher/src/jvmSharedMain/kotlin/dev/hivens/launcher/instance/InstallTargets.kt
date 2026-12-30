@@ -1,5 +1,6 @@
 package dev.hivens.launcher.instance
 
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.InstanceFolders
 import dev.hivens.pack.content.PackFileRecord
 import dev.hivens.catalogue.api.ProjectBuild
@@ -35,6 +36,8 @@ class InstallTargets(
     private val repository: PackRepository,
     /** The launcher's data directory, whose `instances/` holds every pack's folder. */
     private val dataDir: Path,
+    /** Whether the source of a pack holds `mods/` to its build, which the source states. */
+    private val keepsMods: (PackOrigin) -> Boolean,
     /** The loaders whose builds a loader runs on a Minecraft version. */
     private val buildsFor: (loader: String, mcVersion: String) -> List<String>,
 ) {
@@ -75,7 +78,7 @@ class InstallTargets(
         coroutineScope {
             packs.map { pack ->
                 async {
-                    val destination = ContentDestination.Pack.of(pack, instancesDir, buildsFor)
+                    val destination = ContentDestination.Pack.of(pack, instancesDir, keepsMods, buildsFor)
                     Candidate(pack, destination, gate.withPermit { verdictFor(projectId, listing, destination) })
                 }
             }.awaitAll()
@@ -103,7 +106,7 @@ class InstallTargets(
             ?: return Verdict.NotFit(Unfit.NoBuild)
         val kind = (build.placementIn(destination.runs) as Placement.Into).kind
         val keepsRecord = PackFileRecord.placedIn(destination.dir) != null
-        if (!takesFromPlayer(destination.origin, kind, keepsRecord)) return Verdict.NotFit(Unfit.NotTaken)
+        if (!destination.takesFromPlayer(kind, keepsRecord)) return Verdict.NotFit(Unfit.NotTaken)
         return Verdict.Fits(build)
     }
 

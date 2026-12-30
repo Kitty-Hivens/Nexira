@@ -1,12 +1,10 @@
 package dev.hivens.launcher.instance
 
-import dev.hivens.pack.content.ContentKind
 import dev.hivens.pack.content.ContentRef
 import dev.hivens.catalogue.api.BuildDependency
 import dev.hivens.catalogue.api.DependencyKind
 import dev.hivens.catalogue.api.ProjectBuild
-import dev.hivens.launcher.content.ModUpdateChannel
-import dev.hivens.launcher.content.comparePublished
+import dev.hivens.catalogue.api.comparePublished
 
 /** An available newer file for something already installed. */
 data class ModUpdate(
@@ -78,24 +76,6 @@ fun updateFrom(
         datePublished    = newest.datePublished,
     )
 }
-
-/**
- * The channel a check should ask about for a file, given what the instance
- * prefers and what the file actually IS. A whole pack goes by it too, with the
- * build it is on in the place of the file.
- *
- * A player on a beta gets asked about betas. The preference is a floor, not a
- * ceiling: someone who installed a prerelease build by hand has already said
- * which channel they are on for that mod, and holding them to the stabler
- * setting means either silence or, worse, an offer to move them backwards onto
- * the newest release.
- */
-fun effectiveChannel(preferred: ModUpdateChannel, installedType: String?): ModUpdateChannel =
-    when (installedType?.lowercase()) {
-        "alpha" -> ModUpdateChannel.Alpha
-        "beta"  -> if (preferred == ModUpdateChannel.Alpha) preferred else ModUpdateChannel.Beta
-        else    -> preferred
-    }
 
 /**
  * The same swap an update describes, for a version somebody picked by hand.

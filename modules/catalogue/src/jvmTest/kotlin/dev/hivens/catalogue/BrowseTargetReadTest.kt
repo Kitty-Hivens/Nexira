@@ -58,7 +58,7 @@ class BrowseTargetReadTest {
         listOf(SourceView("Shelf", "test.shelf", "name"), SourceView("Searched", "test.searched", "name", packType = ProjectTypes.MODPACK)),
     )
 
-    private val browse = BrowseState(sources, { answer() }, instancesDir, scope)
+    private val browse = BrowseState(sources, { answer() }, instancesDir, scope, keepsMods = { it == PackOrigin("Mirror") })
 
     private fun await(what: String, until: (BrowseView) -> Boolean): BrowseView = runBlocking {
         try {
@@ -134,9 +134,9 @@ class BrowseTargetReadTest {
     @Test
     fun `a pack whose source keeps its mods takes none and a pack with no loader runs none`() {
         // The engine still installs the mirror's packs itself, and keeps their mods.
-        val mirror = ContentDestination.Pack.of(pack("1.21.1", PackOrigin("Mirror")), instancesDir) { loader, _ -> listOf(loader) }
+        val mirror = ContentDestination.Pack.of(pack("1.21.1", PackOrigin("Mirror")), instancesDir, { true }) { loader, _ -> listOf(loader) }
         assertEquals(listOf(ProjectKind.ResourcePack, ProjectKind.ShaderPack), BrowseState.kindsFor(mirror))
-        val vanilla = ContentDestination.Pack.of(pack("1.21.1"), instancesDir) { _, _ -> emptyList() }
+        val vanilla = ContentDestination.Pack.of(pack("1.21.1"), instancesDir, { false }) { _, _ -> emptyList() }
         assertFalse(ProjectKind.Mod in BrowseState.kindsFor(vanilla))
     }
 

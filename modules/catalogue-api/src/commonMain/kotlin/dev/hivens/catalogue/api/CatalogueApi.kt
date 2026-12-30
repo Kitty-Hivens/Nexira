@@ -42,6 +42,8 @@ object CatalogueApi {
      * and whose file a file is. `ProjectSource` and `MirrorProject` are gone, any source answers with [ProjectDetails].
      * `ProjectIcons`, the pictures of the projects files are of. [CatalogueKeys.Aim] takes a [BrowseAim], which may name
      * the kind the browse opens on.
+     *
+     * 7.1: [UpdateChannel], which builds an update may be drawn from, with [effectiveChannel] and [publishedAt] that go with it.
      */
-    val VERSION: ApiVersion = ApiVersion(7, 0)
+    val VERSION: ApiVersion = ApiVersion(7, 1)
 }

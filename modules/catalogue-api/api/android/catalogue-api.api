@@ -1687,6 +1687,11 @@ public final class dev/hivens/catalogue/api/ProjectVisit {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/hivens/catalogue/api/PublishedAtKt {
+	public static final fun comparePublished (Ljava/lang/String;Ljava/lang/String;)I
+	public static final fun publishedAt (Ljava/lang/String;)Ljava/time/Instant;
+}
+
 public final class dev/hivens/catalogue/api/ResultsScroll {
 	public fun <init> (Ldev/hivens/catalogue/api/SearchQuestion;Ldev/hivens/catalogue/api/ScrollMark;)V
 	public final fun component1 ()Ldev/hivens/catalogue/api/SearchQuestion;
@@ -1994,6 +1999,21 @@ public final class dev/hivens/catalogue/api/TagSearch {
 	public final fun getType ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/UpdateChannel : java/lang/Enum {
+	public static final field Alpha Ldev/hivens/catalogue/api/UpdateChannel;
+	public static final field Beta Ldev/hivens/catalogue/api/UpdateChannel;
+	public static final field Release Ldev/hivens/catalogue/api/UpdateChannel;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getRungs ()Ljava/util/List;
+	public final fun newestOf (Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/catalogue/api/UpdateChannel;
+	public static fun values ()[Ldev/hivens/catalogue/api/UpdateChannel;
+}
+
+public final class dev/hivens/catalogue/api/UpdateChannelKt {
+	public static final fun effectiveChannel (Ldev/hivens/catalogue/api/UpdateChannel;Ljava/lang/String;)Ldev/hivens/catalogue/api/UpdateChannel;
 }
 
 public final class dev/hivens/catalogue/api/VersionChannel : java/lang/Enum {

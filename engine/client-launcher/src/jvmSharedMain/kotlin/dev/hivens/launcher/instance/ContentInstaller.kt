@@ -17,7 +17,6 @@ import dev.hivens.packs.api.PackOrigin
 import dev.hivens.manifest.flatten
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launch.RunningPackSource
-import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.transfer.TransferEngine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -44,18 +43,20 @@ sealed interface ContentDestination {
         /** The loaders whose builds of a mod the pack runs, its own first. Empty for a pack that runs none. */
         val runs: List<String>,
         /**
-         * The files the pack itself placed, by path, where the pack's record says so:
-         * a mirror pack's installed build. Null where the instance keeps a record of
+         * The files the pack itself placed, by path, where the pack's record says so. Null where the instance keeps a record of
          * its own on disk instead, or none at all.
          */
         val packFiles: Set<String>? = null,
+        /** Whether the pack's source holds `mods/` to its build, so that a mod of the player's would not stay. */
+        val keepsMods: Boolean = false,
     ) : ContentDestination {
         companion object {
             /**
              * The pack [instance] as a destination, its files under [instancesDir]. [buildsFor] answers the loaders whose
-             * builds a loader runs on a Minecraft version, which is the loader's to state.
+             * builds a loader runs on a Minecraft version, which is the loader's to state, and [keepsMods] whether a source
+             * holds `mods/` to its build, which is the source's.
              */
-            fun of(instance: PackInstance, instancesDir: Path, buildsFor: (loader: String, mcVersion: String) -> List<String>): Pack {
+            fun of(instance: PackInstance, instancesDir: Path, keepsMods: (PackOrigin) -> Boolean, buildsFor: (loader: String, mcVersion: String) -> List<String>): Pack {
                 val mcVersion = instance.cachedManifest?.minecraftVersion.orEmpty()
                 val loader = instance.cachedManifest?.loaderName
                     ?.takeIf { it.isNotBlank() && !it.equals("vanilla", ignoreCase = true) }
@@ -68,7 +69,8 @@ sealed interface ContentDestination {
                     mcVersion = mcVersion,
                     loader = loader,
                     runs = buildsFor(loader, mcVersion),
-                    packFiles = if (instance.packRef.origin == EngineSources.Mirror) instance.installedManifest?.flatten()?.keys else null,
+                    packFiles = instance.installedManifest?.flatten()?.keys,
+                    keepsMods = keepsMods(instance.packRef.origin),
                 )
             }
         }
@@ -95,8 +97,8 @@ sealed interface ContentDestination {
  * installed, whatever it is called.
  *
  * What a pack takes is decided by where it came from. A pack of the player's own
- * takes anything. A mirror pack takes resource and shader packs only: before a
- * bound launch the mirror deletes every mod its roster does not name. Another
+ * takes anything. A pack whose source holds `mods/` to its build takes resource and
+ * shader packs only: a mod the build does not name is deleted before a launch. Another
  * tracked pack takes the player's files only when it keeps a record of its own,
  * since an update retires what the record names and nothing else.
  */
@@ -272,8 +274,8 @@ class ContentInstaller(
         }
         val recorded = withContext(Dispatchers.IO) { PackFileRecord.placedIn(destination.dir) }
         val keepsRecord = recorded != null
-        // A mirror pack names its files in its installed build rather than in a
-        // record on disk, and a resource pack it ships comes back on its next sync
+        // Some packs name their files in the installed build rather than in a
+        // record on disk, and a resource pack one ships comes back on its next sync
         // or repair however it was replaced.
         val packFiles = destination.packFiles ?: recorded
         // A dependency is present when a file of it is on. One only switched off is
@@ -304,7 +306,7 @@ class ContentInstaller(
                     continue
                 }
                 val kind = (placement as Placement.Into).kind
-                if (!takesFromPlayer(destination.origin, kind, keepsRecord)) {
+                if (!destination.takesFromPlayer(kind, keepsRecord)) {
                     skipped += Skip.NotAllowed(v.projectId, kind)
                     continue
                 }
@@ -498,12 +500,12 @@ class ContentInstaller(
 }
 
 /**
- * Whether a pack from [origin] takes a file of [kind] from the player.
+ * Whether the pack takes a file of [kind] from the player.
  * [keepsRecord] is whether the instance has a record of what its pack placed. See
- * [ContentInstaller] for why each origin answers as it does.
+ * [ContentInstaller] for why.
  */
-fun takesFromPlayer(origin: PackOrigin, kind: ContentKind, keepsRecord: Boolean): Boolean = when (origin) {
-    PackOrigin.Local -> true
-    EngineSources.Mirror -> kind != ContentKind.Mod
+fun ContentDestination.Pack.takesFromPlayer(kind: ContentKind, keepsRecord: Boolean): Boolean = when {
+    origin == PackOrigin.Local -> true
+    keepsMods -> kind != ContentKind.Mod
     else -> keepsRecord
 }

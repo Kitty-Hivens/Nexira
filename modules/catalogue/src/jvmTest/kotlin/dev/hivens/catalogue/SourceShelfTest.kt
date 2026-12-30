@@ -252,6 +252,7 @@ class SourceShelfTest {
     private val pack = ContentDestination.Pack.of(
         PackInstance("p", PackReference(PackOrigin.Local, "p"), "P", "p", 0),
         Path.of("/nonexistent"),
+        { false },
     ) { _, _ -> emptyList() }
 
     @Test

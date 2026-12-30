@@ -1,5 +1,6 @@
 package dev.hivens.catalogue
 
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.pack.content.PackFileRecord
 import dev.hivens.catalogue.api.BROWSE_KINDS
 import dev.hivens.catalogue.api.BrowseAim
@@ -64,6 +65,8 @@ class BrowseState(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     /** The loaders whose builds a loader runs on a Minecraft version. With no launch in the build each runs its own. */
     private val buildsFor: (loader: String, mcVersion: String) -> List<String> = LoaderRegistry()::buildsFor,
+    /** Whether the source of a pack holds `mods/` to its build. With no packs module nobody states it. */
+    private val keepsMods: (PackOrigin) -> Boolean = { false },
 ) {
     constructor(
         sources: StateFlow<List<SourceView>>,
@@ -71,7 +74,8 @@ class BrowseState(
         instancesDir: Path,
         scope: CoroutineScope,
         buildsFor: (loader: String, mcVersion: String) -> List<String>,
-    ) : this(sources, { id -> packs.get(id) }, instancesDir, scope, buildsFor = buildsFor)
+        keepsMods: (PackOrigin) -> Boolean,
+    ) : this(sources, { id -> packs.get(id) }, instancesDir, scope, buildsFor = buildsFor, keepsMods = keepsMods)
 
     private data class State(
         val kind: ProjectKind? = null,
@@ -246,7 +250,7 @@ class BrowseState(
             return
         }
         val resolved = withContext(io) {
-            val destination = ContentDestination.Pack.of(pack, instancesDir, buildsFor)
+            val destination = ContentDestination.Pack.of(pack, instancesDir, keepsMods, buildsFor)
             Resolved(
                 view = BrowseTarget(pack.id, pack.displayName, destination.mcVersion, destination.loader, kindsFor(destination)),
                 destination = destination,
@@ -315,7 +319,7 @@ class BrowseState(
         fun kindsFor(target: ContentDestination.Pack): List<ProjectKind> {
             val keepsRecord = Files.isDirectory(target.dir) && PackFileRecord.placedIn(target.dir) != null
             return BROWSE_KINDS.filterNotNull().filter { kind ->
-                takesFromPlayer(target.origin, kind.toContentKind(), keepsRecord) &&
+                target.takesFromPlayer(kind.toContentKind(), keepsRecord) &&
                     (kind != ProjectKind.Mod || target.runs.isNotEmpty())
             }
         }
