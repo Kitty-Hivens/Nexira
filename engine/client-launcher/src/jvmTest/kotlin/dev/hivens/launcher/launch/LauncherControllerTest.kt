@@ -882,10 +882,11 @@ class LauncherControllerTest {
         val handle = gameHandle()
         coEvery { handle.awaitExit() } returns 0
         val launched = slot<InstanceRuntime>()
+        val follows = slot<Boolean>()
         coEvery {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = capture(launched), clientRootPath = any(),
-                adaptiveEnabled = any(), terms = any(), boundLaunch = any(),
+                adaptiveEnabled = capture(follows), terms = any(), boundLaunch = any(),
                 seal = any(), displayName = any(), onLog = any(),
             )
         } returns SpawnResult.Started(handle)
@@ -895,13 +896,14 @@ class LauncherControllerTest {
         coEvery { packRepository.get(any()) } returns instance
 
         val controller = newController(this, defaults = { defaults })
-        defaults = LaunchDefaults(memoryMb = 6144, jvmArgs = "-XX:+UseZGC")
+        defaults = LaunchDefaults(memoryMb = 6144, jvmArgs = "-XX:+UseZGC", memoryFollowsSessions = false)
         controller.launchPackInstance(instance)
         advanceUntilIdle()
 
         assertEquals(6144, launched.captured.memoryMb)
         assertTrue(launched.captured.fixedMemory)
         assertEquals("-XX:+UseZGC", launched.captured.jvmArgs)
+        assertEquals(false, follows.captured)
     }
 
     /**

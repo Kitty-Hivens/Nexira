@@ -8,7 +8,6 @@ import dev.hivens.packs.api.PackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.packs.api.InstanceWorkRegistry
 import dev.hivens.core.api.interfaces.ReadingLanguage
-import dev.hivens.launch.ProfilerProfileStore
 import dev.hivens.launcher.cache.CacheFactory
 import dev.hivens.launcher.cache.FileHashes
 import dev.hivens.launcher.imports.LocalPackCreator
@@ -86,7 +85,6 @@ internal val HostOffers: List<KClass<*>> = listOf(
     LocalPackCreator::class,
     // The digests of files, which the catalogue looks for the project of an installed file by.
     FileHashes::class,
-    ProfilerProfileStore::class,
     CacheFactory::class,
     // The client everything goes out on, and the downloads over it, which the media module fetches what it plays with.
     HttpClientProvider::class,

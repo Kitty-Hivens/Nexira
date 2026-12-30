@@ -75,8 +75,6 @@ private val log = LoggerFactory.getLogger("AdvancedSection")
 @Composable
 internal fun AdvancedSection(
     dataDir: Path,
-    form: SettingsFormState,
-    save: () -> Unit,
 ) {
     val s = strings(SettingsPageModule.ID)
     val host = rememberHostActions()
@@ -149,13 +147,18 @@ internal fun AdvancedSection(
         Spacer(Modifier.height(16.dp))
     }
 
-    NxSection(s.text("settingsSectionLaunch")) {
-        NxToggle(s.text("settingsAdaptiveMemory"), form.adaptiveMemoryEnabled, description = s.text("settingsAdaptiveMemoryDesc"), icon = NxIcon.Memory) {
-            form.adaptiveMemoryEnabled = it; save()
+    // The launch keeps this in its own settings.
+    val launch = rememberScopedSource(LaunchKeys.Defaults).valueOrNull()
+    val changeLaunch = rememberScopedCommand(LaunchKeys.UpdateDefaults)
+    if (launch != null) {
+        NxSection(s.text("settingsSectionLaunch")) {
+            NxToggle(s.text("settingsAdaptiveMemory"), launch.memoryFollowsSessions, description = s.text("settingsAdaptiveMemoryDesc"), icon = NxIcon.Memory) { on ->
+                changeLaunch?.invoke(SettingsChange { it.copy(memoryFollowsSessions = on) })
+            }
         }
-    }
 
-    Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(16.dp))
+    }
 
     NewsAddresses()
 

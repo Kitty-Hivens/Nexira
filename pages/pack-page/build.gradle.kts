@@ -70,7 +70,6 @@ kotlin {
                 implementation(project(":artifacts:machine"))
                 implementation(project(":artifacts:jvm-args"))
                 implementation(project(":engine:launch"))
-                implementation(project(":engine:client-core"))
                 implementation(project(":modules:app-files-api"))
                 implementation(project(":modules:pack-mods-api"))
                 implementation(project(":engine:client-launcher"))

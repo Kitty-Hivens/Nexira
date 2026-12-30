@@ -155,11 +155,7 @@ fun SettingsScreen(
                             onLanguageChanged            = onLanguageChanged,
                         )
                         SettingsCategory.Console -> ConsoleSection()
-                        SettingsCategory.Advanced -> AdvancedSection(
-                            dataDir = dataDir,
-                            form  = form,
-                            save  = ::save,
-                        )
+                        SettingsCategory.Advanced -> AdvancedSection(dataDir)
                         SettingsCategory.Diagnostics -> DiagnosticsSection(
                             dataDir     = dataDir,
                             onOpenAbout = onOpenAbout,

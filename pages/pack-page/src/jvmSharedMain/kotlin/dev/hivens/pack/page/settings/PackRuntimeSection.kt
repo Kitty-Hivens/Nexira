@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -70,8 +69,6 @@ internal fun PackRuntimeSection(
 ) {
     val s = strings(PackPageModule.ID)
     val engine = packPageEngine()
-    val profilerStore = engine.profiles
-    val settingsService = engine.settings
     val runtimes = engine.runtimes
     val runtime = pack.runtime
     val defaults = rememberScopedSource(LaunchKeys.Defaults).valueOrNull() ?: LaunchDefaults()
@@ -99,14 +96,9 @@ internal fun PackRuntimeSection(
         )
     }
 
-    // What the next launch takes, worked out as it does it: from the sessions where the
-    // adaptive heap is on and there were any, else from the machine's memory.
-    var resolvedAutoMb by remember { mutableIntStateOf(AutomaticHeap.compute(SystemMemory.heapBudgetMb())) }
-    LaunchedEffect(instanceDir) {
-        val adaptiveOn = settingsService.getSettings().adaptiveMemoryEnabled
-        val baseMb = AutomaticHeap.compute(SystemMemory.heapBudgetMb())
-        val derivedMb = if (adaptiveOn) withContext(Dispatchers.IO) { profilerStore.nextProfile(instanceDir, baseMb).derivedHeapMb } else null
-        resolvedAutoMb = derivedMb ?: baseMb
+    // What the next launch takes, in the launch's own words. The machine's share until it has answered.
+    val resolvedAutoMb by produceState(AutomaticHeap.compute(SystemMemory.heapBudgetMb()), runtimes, instanceDir, defaults) {
+        runtimes?.let { value = it.automaticHeapMb(instanceDir) }
     }
 
     // The launch's own answer: the loader decides it, then the pack's author, then the version of the game.

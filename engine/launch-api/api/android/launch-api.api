@@ -12,19 +12,21 @@ public final class dev/hivens/launch/api/LaunchDefaults {
 	public static final field AUTOMATIC_MEMORY I
 	public static final field Companion Ldev/hivens/launch/api/LaunchDefaults$Companion;
 	public fun <init> ()V
-	public fun <init> (ILjava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;)V
-	public synthetic fun <init> (ILjava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ILjava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;Z)V
+	public synthetic fun <init> (ILjava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Z
 	public final fun component4 ()Ljava/lang/Integer;
 	public final fun component5 ()Ljava/lang/Integer;
-	public final fun copy (ILjava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;)Ldev/hivens/launch/api/LaunchDefaults;
-	public static synthetic fun copy$default (Ldev/hivens/launch/api/LaunchDefaults;ILjava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)Ldev/hivens/launch/api/LaunchDefaults;
+	public final fun component6 ()Z
+	public final fun copy (ILjava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;Z)Ldev/hivens/launch/api/LaunchDefaults;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/LaunchDefaults;ILjava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;ZILjava/lang/Object;)Ldev/hivens/launch/api/LaunchDefaults;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFullScreen ()Z
 	public final fun getHasWindowSize ()Z
 	public final fun getJvmArgs ()Ljava/lang/String;
+	public final fun getMemoryFollowsSessions ()Z
 	public final fun getMemoryMb ()I
 	public final fun getSetsMemory ()Z
 	public final fun getSetsWindow ()Z
@@ -132,6 +134,7 @@ public final class dev/hivens/launch/api/LaunchView$Stopping : dev/hivens/launch
 }
 
 public abstract interface class dev/hivens/launch/api/RuntimeChoices {
+	public abstract fun automaticHeapMb (Ljava/nio/file/Path;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun gameVersions (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun javaMajor (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun javaMajor$default (Ldev/hivens/launch/api/RuntimeChoices;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;

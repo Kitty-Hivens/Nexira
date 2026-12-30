@@ -623,8 +623,8 @@ class LauncherController(
             return Prepared.Bail
         }
 
-        val settings = settingsService.getSettings()
-        val offline = settings.isOfflineMode || askedOffline
+        val defaults = launchDefaults()
+        val offline = settingsService.getSettings().isOfflineMode || askedOffline
 
         // 1. Resolve the manifest snapshot. Stored on the instance after
         // install; one-shot fetch + write-back covers instances that predate
@@ -755,9 +755,9 @@ class LauncherController(
                     // so what the service is told and the guards below cannot answer
                     // the binding question two ways.
                     manifest             = manifestSnapshot,
-                    runtime              = refreshedInstance.runtime.filledFrom(launchDefaults()),
+                    runtime              = refreshedInstance.runtime.filledFrom(defaults),
                     clientRootPath       = clientDir,
-                    adaptiveEnabled      = settings.adaptiveMemoryEnabled,
+                    adaptiveEnabled      = defaults.memoryFollowsSessions,
                     terms                = terms,
                     // Same partition the roster sweep uses, and for the same
                     // reason: a bound launch is handed a token, so the loader

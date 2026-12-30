@@ -1,6 +1,7 @@
 package dev.hivens.launch
 
 import dev.hivens.files.readUtf8
+import dev.hivens.jvm.AutomaticHeap
 import dev.hivens.jvm.HeapDeriver
 import dev.hivens.jvm.HeapProfile
 import dev.hivens.jvm.ProfilerMetrics
@@ -68,6 +69,12 @@ class ProfilerProfileStore(private val json: Json) {
             samples, SystemMemory.heapBudgetMb(), floorMb = 1024, current = kept.derivedHeapMb ?: baselineMb,
         )
         return kept.copy(derivedHeapMb = derived, recentSamples = samples)
+    }
+
+    /** The heap in MB a launch of [instanceDir] takes with none set: the machine's share, and what its sessions make of it where it [followsSessions]. */
+    fun automaticHeapMb(instanceDir: Path, followsSessions: Boolean): Int {
+        val baseline = AutomaticHeap.compute(SystemMemory.heapBudgetMb())
+        return if (followsSessions) nextProfile(instanceDir, baseline).derivedHeapMb ?: baseline else baseline
     }
 
     fun writeProfile(instanceDir: Path, profile: HeapProfile) {

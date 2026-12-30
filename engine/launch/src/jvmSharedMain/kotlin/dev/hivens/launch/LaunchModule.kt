@@ -37,6 +37,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import java.nio.file.Path
 
 /**
  * Starting a game, as the application carries it: compiled in.
@@ -106,7 +108,7 @@ object LaunchKeysContribution : KeyContribution {
                 compiledIn = contributions?.compiledIn.orEmpty(),
             )
         }
-        keys.service(ScopeLevel.App) { context -> ProvisionedChoices(context.services.get<RuntimeProvisioner>()) as RuntimeChoices }
+        keys.service(ScopeLevel.App) { context -> ProvisionedChoices(context.services.get<RuntimeProvisioner>(), context.services.get<LaunchDefaultsNow>()) as RuntimeChoices }
         keys.settings(LaunchSettingsDomain, LaunchKeys.Defaults, LaunchKeys.UpdateDefaults)
         keys.service(ScopeLevel.App) { context -> LaunchDefaultsNow(context.services.get<SettingsStores>().of(LaunchSettingsDomain)) }
         keys.source(LaunchKeys.Loaders, sample = { emptyList() }) { app ->
@@ -124,7 +126,12 @@ object LaunchKeysContribution : KeyContribution {
 }
 
 /** What [provisioner] can prepare. */
-private class ProvisionedChoices(private val provisioner: RuntimeProvisioner) : RuntimeChoices {
+private class ProvisionedChoices(private val provisioner: RuntimeProvisioner, private val defaults: LaunchDefaultsNow) : RuntimeChoices {
+    private val profiles = ProfilerProfileStore(Json { ignoreUnknownKeys = true })
+
+    override suspend fun automaticHeapMb(instanceDir: Path): Int =
+        withContext(Dispatchers.IO) { profiles.automaticHeapMb(instanceDir, defaults().memoryFollowsSessions) }
+
     override suspend fun gameVersions(): List<String> = withContext(Dispatchers.IO) { provisioner.availableMinecraftVersions() }
 
     override fun loaders(gameVersion: String): List<LoaderChoice> = provisioner.availableLoaders(gameVersion)

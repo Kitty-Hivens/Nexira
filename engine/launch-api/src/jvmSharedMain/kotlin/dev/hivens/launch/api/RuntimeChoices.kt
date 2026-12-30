@@ -4,6 +4,7 @@ import dev.hivens.launch.api.loader.LoaderChoice
 import dev.hivens.launch.api.loader.LoaderMods
 import dev.hivens.launch.api.loader.LoaderVersionOption
 import dev.hivens.launch.api.loader.ScreenSwitch
+import java.nio.file.Path
 
 /**
  * What a pack can be made to run on: the versions of Minecraft and the loaders the modules brought in, and the Java they take.
@@ -34,6 +35,9 @@ interface RuntimeChoices {
      * over the network, so before a loader was fetched for the first time it is the loader's best word.
      */
     suspend fun javaMajor(gameVersion: String, loader: String?, loaderVersion: String = "", declared: Int? = null): Int
+
+    /** The heap in MB the next launch of the instance in [instanceDir] takes where neither its pack nor the defaults set one. */
+    suspend fun automaticHeapMb(instanceDir: Path): Int
 
     /** The builds [loader] publishes for [gameVersion], newest first. Empty for a loader that has no listing. */
     suspend fun loaderVersions(loader: String, gameVersion: String): List<LoaderVersionOption>

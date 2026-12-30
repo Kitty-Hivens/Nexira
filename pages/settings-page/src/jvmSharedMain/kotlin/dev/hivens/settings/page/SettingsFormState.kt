@@ -24,7 +24,6 @@ import dev.hivens.core.data.SettingsData
 class SettingsFormState(initial: SettingsData) {
     var closeAfterStart        by mutableStateOf(initial.closeAfterStart)
     var isOfflineMode          by mutableStateOf(initial.isOfflineMode)
-    var adaptiveMemoryEnabled  by mutableStateOf(initial.adaptiveMemoryEnabled)
 
     /**
      * Build a [SettingsData] suitable for persistence by overlaying this
@@ -35,7 +34,6 @@ class SettingsFormState(initial: SettingsData) {
         return current.copy(
             closeAfterStart             = closeAfterStart,
             isOfflineMode               = isOfflineMode,
-            adaptiveMemoryEnabled       = adaptiveMemoryEnabled,
         )
     }
 }

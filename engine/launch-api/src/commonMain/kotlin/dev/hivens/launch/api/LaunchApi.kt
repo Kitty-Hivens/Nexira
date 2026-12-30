@@ -40,7 +40,8 @@ object LaunchApi {
      * 1.6: what is peculiar to a loader is its own answer: `LoaderMods`, `LoaderStart`, `ScreenSwitch` and `LoaderLook`, with
      *    `LaunchKeys.Loaders`, the loaders brought in, for whoever names and draws one. `CurrentLaunch`, the state of the
      *    launch for a service, which reads no key. `MojangArguments.defaultUserJvm`.
-     * 1.7: `LoaderStart.remade`, what a loader keeps of the mods between two starts and does not check.
+     * 1.7: `LoaderStart.remade`, what a loader keeps of the mods between two starts and does not check. `LaunchDefaults.memoryFollowsSessions`,
+     *    and `RuntimeChoices.automaticHeapMb`, the memory the next launch works out.
      */
     val VERSION: ApiVersion = ApiVersion(1, 7)
 }

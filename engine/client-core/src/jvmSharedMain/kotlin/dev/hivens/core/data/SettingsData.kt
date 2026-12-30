@@ -1,7 +1,5 @@
 package dev.hivens.core.data
 
-import dev.hivens.packs.api.PackInstance
-import dev.hivens.packs.api.InstanceRuntime
 import kotlinx.serialization.Serializable
 
 /**
@@ -106,15 +104,7 @@ data class SettingsData(
     val autoUpdatePacks: Boolean = true,
     val amberUpdatePolicy: String = "Ask",
 
-    /**
-     * Adaptive memory: let the profiler agent size each instance's heap from its
-     * observed live-set + peak instead of the static per-instance heap. On by
-     * default, and the switch that governs EVERY instance -- this is the normal
-     * path a heap is decided by, not an alternative one. An instance opts out
-     * only by pinning a specific RAM value ([InstanceRuntime.fixedMemory]);
-     * turning this off forces every instance back to the
-     * machine-derived baseline.
-     */
+    /** Whether a pack's automatic memory follows its sessions. Kept by the launch module now, and written here for a build from before it. */
     val adaptiveMemoryEnabled: Boolean = true,
 
     /**
