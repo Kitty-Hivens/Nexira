@@ -146,7 +146,28 @@ class HeapDeriverTest {
     }
 
     @Test
-    fun `without a reliable live set the heap may rise but not fall`() {
+    fun `a heap full of garbage does not ask for a larger one`() {
+        // Real sessions of one pack: each filled what it was given and got a tenth more.
+        fun played(live: Int, peak: Int, ran: Int) = ProfilerMetrics(liveSetMb = live, peakHeapMb = peak, ranXmxMb = ran, liveSetReliable = true, sessionMs = PLAYED)
+        val event = listOf(played(1556, 5804, 6144), played(1614, 5950, 6384), played(1770, 6182, 6546))
+        assertEquals(4425, HeapDeriver.derive(event, machineRamMb = 23747, floorMb = 1024, current = 6545))
+        val light = listOf(played(187, 1760, 1762), played(187, 1934, 1936))
+        assertEquals(1024, HeapDeriver.derive(light, machineRamMb = 23747, floorMb = 1024, current = 2127))
+    }
+
+    @Test
+    fun `the heap settles where the same session is played again`() {
+        var heap = 6144
+        val seen = (1..6).map {
+            val filled = ProfilerMetrics(liveSetMb = 1770, peakHeapMb = heap - 200, liveSetReliable = true, sessionMs = PLAYED)
+            heap = HeapDeriver.derive(listOf(filled), machineRamMb = 23747, floorMb = 1024, current = heap)!!
+            heap
+        }
+        assertEquals(listOf(4425), seen.distinct())
+    }
+
+    @Test
+    fun `without a reliable live set the heap neither rises nor falls`() {
         // A roomy heap never fills, so no major GC settles the live set and the peak sits
         // far below the demand. Read as the answer it walks the heap down every session.
         val unreliable = listOf(ProfilerMetrics(liveSetMb = 0, peakHeapMb = 551, liveSetReliable = false, sessionMs = PLAYED))
@@ -155,6 +176,8 @@ class HeapDeriverTest {
             HeapDeriver.derive(unreliable, machineRamMb = 16384, floorMb = 1024, current = 4096),
             "peak alone would say 1024",
         )
+        val full = listOf(ProfilerMetrics(liveSetMb = 0, peakHeapMb = 3581, liveSetReliable = false, sessionMs = PLAYED))
+        assertEquals(3592, HeapDeriver.derive(full, machineRamMb = 16384, floorMb = 1024, current = 3592))
     }
 
     @Test

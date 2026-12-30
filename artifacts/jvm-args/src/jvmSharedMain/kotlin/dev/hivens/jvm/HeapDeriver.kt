@@ -9,13 +9,21 @@ package dev.hivens.jvm
  * [DEFAULT_PEAK_HEADROOM]) -- whichever is larger -- so it never lands below a
  * heap the session actually reached. Real data motivated the peak term:
  * `liveSet * 1.5` alone can fall just under the observed peak on packs whose churn
- * is heavy relative to the retained set. Result is clamped to the floor, and to
+ * is heavy relative to the retained set.
+ *
+ * The peak is read as a collection starts, so it counts the garbage waiting for it, and a
+ * roomy heap fills with garbage to the brim whatever the pack needs. Past [PEAK_OVER_LIVE]
+ * times the live set it says how much heap there was, and following it there gave every
+ * session a tenth more than the one before. Result is clamped to the floor, and to
  * three quarters of the machine or [UPPER_BOUND_MB], whichever is less.
  */
 object HeapDeriver {
 
     const val DEFAULT_HEADROOM = 1.5       // multiplier over the live set
     const val DEFAULT_PEAK_HEADROOM = 1.1  // multiplier over the observed peak
+
+    /** How far above the live set the peak still speaks of the pack and not of the heap it was given. */
+    const val PEAK_OVER_LIVE = 2.5
 
     /** The most an automatic heap comes to, whatever the sessions say. More is a person's own choice. */
     const val UPPER_BOUND_MB = 8192
@@ -30,8 +38,8 @@ object HeapDeriver {
     /**
      * Single-sample derive. [liveSetMb] is the post-major-GC retained heap (pass 0
      * when no reliable live set was observed -- e.g. a concurrent collector that
-     * never reports a major cycle); [peakHeapMb] is the high-water usage, valid
-     * even without a major GC. The larger of the two headroomed terms wins.
+     * never reports a major cycle); [peakHeapMb] is the high-water usage, all there
+     * is to go by then. The larger of the two headroomed terms wins.
      */
     fun derive(
         liveSetMb: Int,
@@ -41,7 +49,9 @@ object HeapDeriver {
         headroom: Double = DEFAULT_HEADROOM,
         peakHeadroom: Double = DEFAULT_PEAK_HEADROOM,
     ): Int {
-        val want = maxOf((liveSetMb * headroom).toInt(), (peakHeapMb * peakHeadroom).toInt())
+        val peak = (peakHeapMb * peakHeadroom).toInt()
+        val told = if (liveSetMb > 0) minOf(peak, (liveSetMb * PEAK_OVER_LIVE).toInt()) else peak
+        val want = maxOf((liveSetMb * headroom).toInt(), told)
         return want.coerceIn(floorMb, ceiling(machineRamMb, floorMb))
     }
 
@@ -53,9 +63,9 @@ object HeapDeriver {
      * Rolling derive over recent sessions: the largest RELIABLE live set and the
      * largest peak across the window, so one light session can't shrink the heap
      * below what a heavier one needed. The live-set term counts only sessions with
-     * `liveSetReliable = true`; the peak term counts every session -- peak is valid
-     * even when no major GC let the live set settle (ZGC / Shenandoah). Returns null
-     * only when neither signal exists (caller then keeps the current heap).
+     * `liveSetReliable = true`, and the peak term counts every session. With no reliable
+     * live set the [current] heap stays. Returns null only when neither signal exists
+     * (caller then keeps the current heap).
      */
     fun derive(
         recent: List<ProfilerMetrics>,
@@ -69,15 +79,11 @@ object HeapDeriver {
         val maxPeak = recent.filter { it.peakHeapMb > 0 }.maxOfOrNull { it.peakHeapMb } ?: 0
         if (maxLive == 0 && maxPeak == 0) return null
         val want = derive(maxLive, maxPeak, machineRamMb, floorMb, headroom, peakHeadroom)
-        // Peak alone is a floor under the demand, not a measure of it: a heap
-        // roomy enough never fills, so the collector never runs, the live set is
-        // never established and the high-water mark sits far below what the pack
-        // would use if it were asked. Reading that as the answer walks the heap
-        // down every session, and the smaller it gets the more it looks justified.
-        // Without one reliable live set in the window the heap may rise, never
-        // fall.
-        val measured = recent.any { it.liveSetReliable && it.liveSetMb > 0 }
-        return if (measured || current == null) want else maxOf(want, current).coerceAtMost(ceiling(machineRamMb, floorMb))
+        // Peak alone measures nothing in either direction. In a heap with room it sits
+        // below the demand, and reading it walks the heap down every session. In one the
+        // young collections fill it is garbage, and reading it walks the heap up. A heap
+        // the pack does not fit in has whole collections, and those settle the live set.
+        return if (maxLive > 0 || current == null) want else current.coerceIn(floorMb, ceiling(machineRamMb, floorMb))
     }
 
     /**
