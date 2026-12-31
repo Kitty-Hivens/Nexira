@@ -37,7 +37,7 @@ object ForgeFamily {
     fun remadeByLaunchwrapper(mcVersion: String): Set<String> =
         setOf("mods/memory_repo", "mods/mod_list.json", "mods/$mcVersion/mod_list.json")
 
-    /** What the FML of 1.13 and later keeps of the mods, with what Connector does: up to Minecraft 1.20.1 in the first of its two folders. */
+    /** What the FML of 1.13 and later keeps of the mods, with what Connector does, in one of its two folders by its version. */
     val REMADE: Set<String> = setOf(".cache/jij", "mods/.connector", ".cache/connector")
 
     /** Has FML up to Minecraft 1.12.2 start on a client jar whose signature it does not find, a repacked one of an older launcher. */
